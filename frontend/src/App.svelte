@@ -6183,13 +6183,7 @@
   // compares it to the startFreq & endFreq from waterfall.js and if all that //
   // passes, then a Band Button is printed to the SDR interface. //
   function printBandButton(startFreq, endFreq, publish) {
-    let sdrStartFreq = siteSDRBaseFrequency;
-    let sdrBandwidth = siteSDRBandwidth;
-    if (publish) {
-      return endFreq >= sdrStartFreq && endFreq <= sdrStartFreq + sdrBandwidth;
-    } else {
-      return false;
-    }
+    return true;
   }
 
   // Audio demodulation selection

@@ -98,35 +98,32 @@
         opacity: 0;
         pointer-events: none;
       }
-      #websdr-loading .wl-spinner {
-        width: 54px;
-        height: 54px;
-        border: 5px solid rgba(120, 170, 255, 0.18);
-        border-top-color: #58a6ff;
-        border-radius: 50%;
-        /* clockwise rotation */
-        animation: wl-spin 0.9s linear infinite;
-      }
-      #websdr-loading .wl-text {
-        font-size: 1.25rem;
-        letter-spacing: 0.02em;
-        font-weight: 500;
-      }
-      #websdr-loading .wl-sub {
-        font-size: 0.85rem;
-        opacity: 0.55;
-      }
-      @keyframes wl-spin {
-        to { transform: rotate(360deg); }
-      }
+     .wl-logo {
+  width: 240px;          /* подгоните размер под вашу картинку */
+  height: auto;
+  margin-bottom: 18px;
+  object-fit: contain;
+  animation: wl-pulse 1.8s infinite ease-in-out;
+}
+
+@keyframes wl-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+}
     </style>
   </head>
   <body>
     <!-- Initial loading overlay — removed by the script at the bottom of <body> -->
     <div id="websdr-loading">
-      <div class="wl-spinner"></div>
-      <div class="wl-text">WebSDR is loading&nbsp;&hellip;</div>
-      <div class="wl-sub">connecting to receiver</div>
+      <img src="loader.png" alt="Satcom SDR" class="wl-logo" />
+      <div class="wl-text">Satcom WebSDR</div>
+      <div class="wl-sub">подключение к приёмнику&nbsp;&hellip;</div>
     </div>
 
     <div id="app"></div>
