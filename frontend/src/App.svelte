@@ -11166,38 +11166,14 @@
           class="min-h-screen bg-custom-dark text-gray-200"
           style="padding-top: 3px;"
         >
-          <div class="max-w-screen-lg mx-auto">
+          <div class="w-full max-w-ful">
 
             <!--Titel Box with Admin Infos, to be personalized-->
             <div
               class="flex flex-col rounded p-2 justify-center"
               id="chat-column"
             >
-              <div
-                class="p-3 sm:p-5 flex flex-col bg-gray-800 border border-gray-700 rounded-lg w-full mb-2 screw-panel"
-                id="chat-box"
-                style="opacity: 0.85;"
-              >
-                <!-- Header -->
-
-                <h4
-                  class="text-xl sm:text-2xl font-semibold text-gray-100 mb-2 sm:mb-4"
-                >
-                  WebSDR <a
-                    href="https://www.qrz.com/db/{encodeURIComponent(siteCallsign)}"
-                    target="new"
-                    style="color:rgba(0, 225, 255, 0.993)">{siteSysop}</a
-                  >, located in
-                  <a
-                    href="http://k7fry.com/grid/?qth={siteGridSquare}"
-                    target="new"
-                    style="color:rgba(0, 225, 255, 0.993)"
-                    >{siteCity}, {siteGridSquare}</a
-                  >
-                </h4>
-
               
-        </div>
 
               <style>
                 /* No .hidden here: Tailwind already defines it, and a copy in
@@ -16772,190 +16748,7 @@ Slider: share of denoised audio, the rest is the original"
               </div>
             </div>
 
-            {#if siteChatEnabled}
-              <!--Beginn of Chatbox -->
-              <!--To disable Chatbox: Delte Code from here to .. -->
-
-              <div
-                class="flex flex-col rounded p-2 justify-center"
-                id="chat-column"
-              >
-                <div
-                  class="p-3 sm:p-5 flex flex-col bg-gray-800 border border-gray-700 rounded-lg w-full mb-2 screw-panel"
-                  id="chat-box"
-                >
-                  <h2
-                    class="text-xl sm:text-2xl font-semibold text-gray-100 mb-2 sm:mb-4"
-                  >
-                    Chat
-                  </h2>
-
-                  <!-- Chat Messages -->
-                  <div
-                    class="bg-gray-900 rounded-lg p-2 sm:p-3 mb-2 sm:mb-4 h-48 sm:h-64 overflow-y-auto custom-scrollbar"
-                    bind:this={chatMessages}
-                    use:srFeed={{ name: "Chat", kind: "chat" }}
-                  >
-                    {#each threadedMessages as { msg: { id, text }, depth, quote } (id)}
-                      {@const formattedMessage = formatFrequencyMessage(
-                        stripReplyMarker(text),
-                      )}
-                      <div
-                        class="mb-2 sm:mb-3 text-left"
-                        class:chat-reply={depth > 0}
-                        data-chat-id={id}
-                        in:fly={{ y: 20, duration: 300, easing: quintOut }}
-                      >
-                        <div
-                          class="inline-block bg-gray-800 rounded-lg p-2 max-w-full"
-                        >
-                          {#if quote}
-                            <p class="chat-quote">
-                              ↪ {quote.username}
-                              <span class="text-gray-500">{quote.time}</span>
-                              {#if quote.snippet}: <em>{quote.snippet}</em>{/if}
-                            </p>
-                          {/if}
-                          <p class="text-white text-xs sm:text-sm break-words">
-                            <span class="font-semibold text-blue-300"
-                              >{formattedMessage.username}</span
-                            >
-                            <span class="text-xs text-gray-400 ml-2"
-                              >{formattedMessage.timestamp}</span
-                            >
-                            {#if formattedMessage.timestamp}
-                              <button
-                                class="chat-reply-btn"
-                                title="Reply to this message"
-                                on:click={() => startReply(text)}>↪ Reply</button
-                              >
-                            {/if}
-                          </p>
-                          <p
-                            class="text-white text-xs sm:text-sm break-words mt-1"
-                          >
-                            {#if formattedMessage.isFormatted}
-                              {@html renderParts(formattedMessage.beforeFreq)}
-                              <a
-                                href="#"
-                                class="text-blue-300 hover:underline"
-                                on:click|preventDefault={() =>
-                                  handleFrequencyClick(
-                                    formattedMessage.frequency,
-                                    formattedMessage.demodulation,
-                                  )}
-                              >
-                                {(formattedMessage.frequency / 1000).toFixed(3)}
-                                kHz ({formattedMessage.demodulation})
-                              </a>
-                              {@html renderParts(formattedMessage.afterFreq)}
-                            {:else}
-                              {@html renderParts(formattedMessage.parts)}
-                            {/if}
-                          </p>
-                        </div>
-                      </div>
-                    {/each}
-                  </div>
-
-                  {#if replyingTo}
-                    <div class="chat-replying">
-                      <span class="truncate"
-                        >↪ Replying to <b>{replyingTo.parsed.username}</b
-                        >{#if replyingTo.snippet}: <em>{replyingTo.snippet}</em
-                          >{/if}</span
-                      >
-                      <button
-                        title="Cancel reply (Esc)"
-                        on:click={() => (replyingTo = null)}>✕</button
-                      >
-                    </div>
-                  {/if}
-                  <!-- Message Input and Buttons -->
-                  <div
-                    class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2"
-                  >
-                    <input
-                      id="textInput"
-                      class="glass-input text-white py-2 px-3 rounded-lg outline-none text-xs sm:text-sm flex-grow"
-                      data-role="chat-input"
-                      bind:value={newMessage}
-                      on:keydown={handleEnterKey}
-                      placeholder={replyingTo
-                        ? "Type your reply..."
-                        : "Type a message..."}
-                    />
-                    <div class="flex space-x-2">
-                      <div class="emoji-btn-container">
-                        <button
-                          class="glass-button text-white font-semibold py-2 px-3 rounded-lg flex items-center justify-center text-xs sm:text-sm"
-                          on:click|stopPropagation={toggleEmojiPicker}
-                          title="Emoji"
-                        >
-                          😊
-                        </button>
-                        {#if showEmojiPicker}
-                          <div
-                            class="emoji-picker-wrapper"
-                            on:click|stopPropagation
-                          >
-                            <emoji-picker class="dark" use:emojiAction
-                            ></emoji-picker>
-                          </div>
-                        {/if}
-                      </div>
-                      <button
-                        class="glass-button text-white font-semibold py-2 px-4 rounded-lg flex items-center justify-center text-xs sm:text-sm flex-grow sm:flex-grow-0"
-                        on:click={sendMessage}
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4 mr-2"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"
-                          />
-                        </svg>
-                        Send
-                      </button>
-                      <button title={"Insert the current frequency\ninto the message"}
-                        class="glass-button text-white font-semibold py-2 px-4 rounded-lg flex items-center justify-center text-xs sm:text-sm flex-grow sm:flex-grow-0"
-                        on:click={pasteFrequency}
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4 mr-2"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"
-                          />
-                          <path
-                            d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"
-                          />
-                        </svg>
-                        Paste Freq
-                      </button>
-                    </div>
-                  </div>
-                  <hr class="border-gray-600 my-2" />
-                  <span class="text-xs text-gray-400"
-                    >PhantomSDR+ | v{VERSION} original from
-                    <a
-                      href={ORIGIN_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="underline hover:text-gray-200"
-                      >{ORIGIN_URL.replace("https://", "")}</a
-                    ></span
-                  >
-                </div>
-              </div>
-            {:else}{/if}
-            <!--To disable Chatbox: Delte Code till above this here -->
+           
           </div>
         </div>
         <footer class="mt-4 mb-4 text-center text-gray-400 text-sm">
@@ -21807,191 +21600,7 @@ Slider: share of denoised audio, the rest is the original"
                   </div>
                 {/if}
               </div>
-            </div>
-
-            {#if siteChatEnabled}
-              <!--Beginn of Chatbox -->
-              <!--To disable Chatbox: Delte Code from here to .. -->
-
-              <div
-                class="flex flex-col rounded p-2 justify-center"
-                id="chat-column"
-              >
-                <div
-                  class="p-3 sm:p-5 flex flex-col bg-gray-800 border border-gray-700 rounded-lg w-full mb-2"
-                  id="chat-box"
-                >
-                  <h2
-                    class="text-xl sm:text-2xl font-semibold text-gray-100 mb-2 sm:mb-4"
-                  >
-                    Chat
-                  </h2>
-
-                  <!-- Chat Messages -->
-                  <div
-                    class="bg-gray-900 rounded-lg p-2 sm:p-3 mb-2 sm:mb-4 h-48 sm:h-64 overflow-y-auto custom-scrollbar"
-                    bind:this={chatMessages}
-                    use:srFeed={{ name: "Chat", kind: "chat" }}
-                  >
-                    {#each threadedMessages as { msg: { id, text }, depth, quote } (id)}
-                      {@const formattedMessage = formatFrequencyMessage(
-                        stripReplyMarker(text),
-                      )}
-                      <div
-                        class="mb-2 sm:mb-3 text-left"
-                        class:chat-reply={depth > 0}
-                        data-chat-id={id}
-                        in:fly={{ y: 20, duration: 300, easing: quintOut }}
-                      >
-                        <div
-                          class="inline-block bg-gray-800 rounded-lg p-2 max-w-full"
-                        >
-                          {#if quote}
-                            <p class="chat-quote">
-                              ↪ {quote.username}
-                              <span class="text-gray-500">{quote.time}</span>
-                              {#if quote.snippet}: <em>{quote.snippet}</em>{/if}
-                            </p>
-                          {/if}
-                          <p class="text-white text-xs sm:text-sm break-words">
-                            <span class="font-semibold text-blue-300"
-                              >{formattedMessage.username}</span
-                            >
-                            <span class="text-xs text-gray-400 ml-2"
-                              >{formattedMessage.timestamp}</span
-                            >
-                            {#if formattedMessage.timestamp}
-                              <button
-                                class="chat-reply-btn"
-                                title="Reply to this message"
-                                on:click={() => startReply(text)}>↪ Reply</button
-                              >
-                            {/if}
-                          </p>
-                          <p
-                            class="text-white text-xs sm:text-sm break-words mt-1"
-                          >
-                            {#if formattedMessage.isFormatted}
-                              {@html renderParts(formattedMessage.beforeFreq)}
-                              <a
-                                href="#"
-                                class="text-blue-300 hover:underline"
-                                on:click|preventDefault={() =>
-                                  handleFrequencyClick(
-                                    formattedMessage.frequency,
-                                    formattedMessage.demodulation,
-                                  )}
-                              >
-                                {(formattedMessage.frequency / 1000).toFixed(3)} kHz
-                                ({formattedMessage.demodulation})
-                              </a>
-                              {@html renderParts(formattedMessage.afterFreq)}
-                            {:else}
-                              {@html renderParts(formattedMessage.parts)}
-                            {/if}
-                          </p>
-                        </div>
-                      </div>
-                    {/each}
-                  </div>
-
-                  {#if replyingTo}
-                    <div class="chat-replying">
-                      <span class="truncate"
-                        >↪ Replying to <b>{replyingTo.parsed.username}</b
-                        >{#if replyingTo.snippet}: <em>{replyingTo.snippet}</em
-                          >{/if}</span
-                      >
-                      <button
-                        title="Cancel reply (Esc)"
-                        on:click={() => (replyingTo = null)}>✕</button
-                      >
-                    </div>
-                  {/if}
-                  <!-- Message Input and Buttons -->
-                  <div
-                    class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2"
-                  >
-                    <input
-                      class="glass-input text-white py-2 px-3 rounded-lg outline-none text-xs sm:text-sm flex-grow"
-                      data-role="chat-input"
-                      bind:value={newMessage}
-                      on:keydown={handleEnterKey}
-                      placeholder={replyingTo
-                        ? "Type your reply..."
-                        : "Type a message..."}
-                    />
-                    <div class="flex space-x-2">
-                      <div class="emoji-btn-container">
-                        <button
-                          class="glass-button text-white font-semibold py-2 px-3 rounded-lg flex items-center justify-center text-xs sm:text-sm"
-                          on:click|stopPropagation={toggleEmojiPicker}
-                          title="Emoji"
-                        >
-                          😊
-                        </button>
-                        {#if showEmojiPicker}
-                          <div
-                            class="emoji-picker-wrapper"
-                            on:click|stopPropagation
-                          >
-                            <emoji-picker class="dark" use:emojiAction
-                            ></emoji-picker>
-                          </div>
-                        {/if}
-                      </div>
-                      <button
-                        class="glass-button text-white font-semibold py-2 px-4 rounded-lg flex items-center justify-center text-xs sm:text-sm flex-grow sm:flex-grow-0"
-                        on:click={sendMessage}
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4 mr-2"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"
-                          />
-                        </svg>
-                        Send
-                      </button>
-                      <button title={"Insert the current frequency\ninto the message"}
-                        class="glass-button text-white font-semibold py-2 px-4 rounded-lg flex items-center justify-center text-xs sm:text-sm flex-grow sm:flex-grow-0"
-                        on:click={pasteFrequency}
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4 mr-2"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"
-                          />
-                          <path
-                            d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"
-                          />
-                        </svg>
-                        Paste Freq
-                      </button>
-                    </div>
-                  </div>
-                  <hr class="border-gray-600 my-2" />
-                  <span class="text-xs text-gray-400"
-                    >PhantomSDR+ | v{VERSION} original from
-                    <a
-                      href={ORIGIN_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="underline hover:text-gray-200"
-                      >{ORIGIN_URL.replace("https://", "")}</a
-                    ></span
-                  >
-                </div>
-              </div>
-            {:else}{/if}
-            <!--To disable Chatbox: Delte Code till above this here -->
+            </div>              
           </div>
         </div>
         <footer class="mt-4 mb-4 text-center text-gray-400 text-sm">
@@ -22160,7 +21769,6 @@ Slider: share of denoised audio, the rest is the original"
        edge to edge with it (px-5 dropped so the panels, not the padding,
        make up the width). */
     #middle-column {
-      width: 1380px;
       flex-shrink: 0;
       padding-left: 0;
       padding-right: 0;
@@ -22202,11 +21810,6 @@ Slider: share of denoised audio, the rest is the original"
     padding-top: 0;
     padding-bottom: 0;
   }
-  /* Its mb-2 sat between the chat panel and the waterfall, on top of the
-     waterfall's own margin. */
-  #chat-box {
-    margin-bottom: 0;
-  }
   #outer-waterfall-container {
     margin-top: 3px;
   }
@@ -22230,8 +21833,7 @@ Slider: share of denoised audio, the rest is the original"
   .main-content {
     flex-grow: 1;
     overflow-y: auto;
-    padding: 20px;
-    max-width: 1380px;
+    padding: 20px;    
     margin: auto;
   }
 
@@ -22971,12 +22573,7 @@ Slider: share of denoised audio, the rest is the original"
       0 1px 2px rgba(0, 0, 0, 0.9);
   }
 
-  @media screen and (min-width: 1380px) {
-    #outer-waterfall-container {
-      min-width: 1380px;
-    }
-  }
-
+  
   /* Everything below used to sit inside the 1380px media query above, which
      left the dialogs (shortcuts / users / stats / system stats) completely
      unstyled on anything narrower than a desktop — they rendered as bare text
@@ -23964,15 +23561,7 @@ Slider: share of denoised audio, the rest is the original"
     }
   }
 
-  /* The S-Meter version picker is position:fixed at the top right.  On a
-     desktop it sits in empty space beside the title; below that it lands
-     on top of it, so give the title bar room to clear it. */
-  @media (max-width: 1279px) {
-    #chat-box {
-      padding-top: 52px;
-    }
-  }
-
+  
   @media (max-width: 1023px) {
     /* Band buttons are a fixed h-7 with 16px text in a 5-column grid.
        Under ~600 px per row the longer labels ("11m SSB", "180m AM") wrap

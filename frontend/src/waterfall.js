@@ -322,7 +322,7 @@ export default class SpectrumWaterfall {
     const dpr = window.devicePixelRatio;
     const screenWidth = window.innerWidth;
 
-    let canvasWidth = screenWidth > 1380 ? 1380 : screenWidth;
+    let canvasWidth = screenWidth;// > 1380 ? 1380 : screenWidth;
     canvasWidth *= dpr;
     if (canvasWidth < 1200) {
       this.mobile = true;
@@ -330,23 +330,23 @@ export default class SpectrumWaterfall {
 
 
     this.canvasElem.width = canvasWidth;
-    this.canvasScale = canvasWidth / 1380;
+    this.canvasScale = canvasWidth / screenWidth;
 
     // Aspect ratio is 1380 to 128px; 1.6× taller on the phone layout, where
     // the plain ratio gives a ~35 px spectrum.
     this.spectrumCanvasElem.width = canvasWidth;
-    this.spectrumCanvasElem.height = (canvasWidth / 1380) * 128 * (this.mobileLayout ? 1.6 : 1);
+    this.spectrumCanvasElem.height = (canvasWidth / screenWidth) * 128 * (this.mobileLayout ? 1.6 : 1);
 
     // Aspect ratio is 1380 to 20px
     this.graduationCanvasElem.width = canvasWidth;
-    this.graduationCanvasElem.height = (canvasWidth / 1380) * 30;
+    this.graduationCanvasElem.height = (canvasWidth / screenWidth) * 30;
 
     // Aspect ratio is 1380 to 20px
     this.bandPlanCanvasElem.width = canvasWidth;
-    this.bandPlanCanvasElem.height = (canvasWidth / 1380) * 40;
+    this.bandPlanCanvasElem.height = (canvasWidth / screenWidth) * 40;
 
     this.clientsCanvasElem.width = canvasWidth;
-    this.clientsCanvasElem.height = (canvasWidth / 1380) * 20;
+    this.clientsCanvasElem.height = (canvasWidth / screenWidth) * 20;
 
     this.canvasElem.height = this.wfheight;
     this.canvasWidth = canvasWidth;
