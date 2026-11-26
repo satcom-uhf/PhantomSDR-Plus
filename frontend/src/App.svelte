@@ -11164,7 +11164,7 @@
 
             <!--Titel Box with Admin Infos, to be personalized-->
             <div
-              class="flex flex-col rounded p-2 justify-center"
+              class="flex flex-col rounded justify-center"
               id="chat-column"
             >
               
