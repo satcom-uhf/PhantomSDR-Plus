@@ -123,20 +123,24 @@ export default defineConfig({
   server: {
     proxy: {
       '/audio': {
-        target: 'http://localhost:9002',
-        ws: true
+        target: 'http://192.168.1.6:9000',
+        ws: true,
+        changeOrigin: true,
       },
       '/waterfall': {
-        target: 'http://localhost:9002',
-        ws: true
+        target: 'http://192.168.1.6:9000',
+        ws: true,
+        changeOrigin: true
       },
       '/events': {
-        target: 'http://localhost:9002',
-        ws: true
+        target: 'http://192.168.1.6:9000',
+        ws: true,
+        changeOrigin: true
       },
       '/signal': {
-        target: 'http://localhost:9002',
-        ws: true
+        target: 'http://192.168.1.6:9000',
+        ws: true,
+        changeOrigin: true
       }
     }
   },
