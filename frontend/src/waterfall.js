@@ -190,8 +190,9 @@ export default class SpectrumWaterfall {
       if (resizeTimeout) {
         clearTimeout(resizeTimeout)
       }
-      //this.resizeCallback()
-      //resizeTimeout = setTimeout(this.resizeCallback, 250)
+      resizeTimeout = setTimeout(() => {
+        this.resizeCallback()
+      }, 100)
     })
   }
 
@@ -319,34 +320,28 @@ export default class SpectrumWaterfall {
   }
 
   setCanvasWidth() {
-    const dpr = window.devicePixelRatio;
-    const screenWidth = window.innerWidth;
+    const dpr = window.devicePixelRatio || 1;
+    const container = this.canvasElem?.parentElement;
+    const screenWidth = container ? container.clientWidth : window.innerWidth;
 
-    let canvasWidth = screenWidth;// > 1380 ? 1380 : screenWidth;
-    canvasWidth *= dpr;
-    if (canvasWidth < 1200) {
-      this.mobile = true;
-    }
+     let canvasWidth = Math.floor(screenWidth * dpr);
+    this.mobile = canvasWidth < 1200;
 
 
-    this.canvasElem.width = canvasWidth;
+     this.canvasElem.width = canvasWidth;
     this.canvasScale = canvasWidth / screenWidth;
 
-    // Aspect ratio is 1380 to 128px; 1.6× taller on the phone layout, where
-    // the plain ratio gives a ~35 px spectrum.
     this.spectrumCanvasElem.width = canvasWidth;
-    this.spectrumCanvasElem.height = (canvasWidth / screenWidth) * 128 * (this.mobileLayout ? 1.6 : 1);
+    this.spectrumCanvasElem.height = Math.round(this.canvasScale * 128 * (this.mobileLayout ? 1.6 : 1));
 
-    // Aspect ratio is 1380 to 20px
     this.graduationCanvasElem.width = canvasWidth;
-    this.graduationCanvasElem.height = (canvasWidth / screenWidth) * 30;
+    this.graduationCanvasElem.height = Math.round(this.canvasScale * 30);
 
-    // Aspect ratio is 1380 to 20px
     this.bandPlanCanvasElem.width = canvasWidth;
-    this.bandPlanCanvasElem.height = (canvasWidth / screenWidth) * 40;
+    this.bandPlanCanvasElem.height = Math.round(this.canvasScale * 40);
 
     this.clientsCanvasElem.width = canvasWidth;
-    this.clientsCanvasElem.height = (canvasWidth / screenWidth) * 20;
+    this.clientsCanvasElem.height = Math.round(this.canvasScale * 20);
 
     this.canvasElem.height = this.wfheight;
     this.canvasWidth = canvasWidth;
