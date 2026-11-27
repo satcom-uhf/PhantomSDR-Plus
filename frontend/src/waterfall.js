@@ -332,7 +332,9 @@ export default class SpectrumWaterfall {
     this.canvasScale = canvasWidth / screenWidth;
 
     this.spectrumCanvasElem.width = canvasWidth;
-    this.spectrumCanvasElem.height = Math.round(this.canvasScale * 128);
+    const specDpr = this.mobile ? Math.min(this.canvasScale, 1.25) : this.canvasScale;
+    this.spectrumCanvasElem.height = Math.round(specDpr * 128);
+
 
     this.graduationCanvasElem.width = canvasWidth;
     this.graduationCanvasElem.height = Math.round(this.canvasScale * 30);
