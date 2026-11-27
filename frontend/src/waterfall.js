@@ -332,7 +332,7 @@ export default class SpectrumWaterfall {
     this.canvasScale = canvasWidth / screenWidth;
 
     this.spectrumCanvasElem.width = canvasWidth;
-    this.spectrumCanvasElem.height = Math.round(this.canvasScale * 128 * (this.mobileLayout ? 1.6 : 1));
+    this.spectrumCanvasElem.height = Math.round(this.canvasScale * 128);
 
     this.graduationCanvasElem.width = canvasWidth;
     this.graduationCanvasElem.height = Math.round(this.canvasScale * 30);
@@ -1333,7 +1333,7 @@ export default class SpectrumWaterfall {
     }
 
     if (this.mobile) {
-      this.graduationCtx.font = `${28 * scale}px Inter`
+      this.graduationCtx.font = `${11 * scale}px Inter`
     } else {
       this.graduationCtx.font = `${10 * scale}px Inter`
     }

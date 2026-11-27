@@ -16777,81 +16777,13 @@ Slider: share of denoised audio, the rest is the original"
                   class="text-xs sm:text-sm font-semibold text-gray-100 mb-2 sm:mb-4"
                 >
                   <a
-                    href="https://www.qrz.com/db/{encodeURIComponent(siteCallsign)}"
-                    target="new"
-                    style="color:rgba(0, 225, 255, 0.993)">{siteSysop}</a
-                  >
-                  PhantomSDR+ in
-                  <a
-                    href="http://k7fry.com/grid/?qth={siteGridSquare}"
-                    target="new"
-                    style="color:rgba(0, 225, 255, 0.993)"
-                    >{siteCity}, {siteGridSquare}</a
-                  >
-                  <br />
-                  <button
-                    type="button"
-                    class="glass-button text-white py-1 px-3 mb-2 rounded-lg text-xs"
-                    on:click={openUsers}
-                    title="Connected Users"
-                    aria-haspopup="dialog"
-                    aria-expanded={showUsers}
-                    aria-controls="users-dialog"
-                    style="color:rgba(0, 225, 255, 0.993)"
-                  >
-                    📝 Users
-                  </button>
-                  &nbsp; Other &nbsp;
-                  <a
-                    href="https://sdr-list.xyz/"
-                    target="new"
-                    style="color:rgba(0, 225, 255, 0.993)">Servers</a
-                  >
-                  &nbsp;
-                  <!-- Carries the current tuning across the page load, so the
-                       simplified page opens where this one was tuned. -->
-                  <a
                     href={mobilePageHref}
                     class="glass-button text-white py-1 px-3 mb-1 rounded-lg text-xs"
                     title="Simplified mobile"
                     style="background:rgba(200, 30, 30, 0.95); color:rgb(255, 230, 0)"
-                    >Simplified mobile</a
+                    >Упрощенная версия</a
                   >
-                  {#if receiverPicker}
-                    <!-- Other receivers of this station (lib/receivers.js), on a
-                         row of their own; the current one is yellow. -->
-                    <div
-                      class="flex flex-wrap items-center justify-center gap-1 mt-1"
-                    >
-                      {#each receiverPicker.receivers as r (r.id)}
-                        <a
-                          href={r.url}
-                          class="glass-button py-1 px-2 rounded-lg text-xs"
-                          style="color:{r.id === receiverPicker.current
-                            ? '#ffd166'
-                            : 'rgba(0, 225, 255, 0.993)'}"
-                          title={r.id === receiverPicker.current
-                            ? r.name + ' (this receiver)'
-                            : 'Switch to ' + r.name}
-                          aria-current={r.id === receiverPicker.current
-                            ? "page"
-                            : undefined}>{r.name}</a
-                        >
-                      {/each}
-                      <label
-                        class="glass-button py-1 px-2 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer"
-                        style="color:rgba(0, 225, 255, 0.993)"
-                        title="Show the other receivers under the waterfall; click there to switch"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={showAllReceivers}
-                          on:change={(e) => setShowAllReceivers(e.currentTarget.checked)}
-                        />
-                        Show All
-                      </label>
-                    </div>
-                  {/if}
+                 
                 </div>
               </div>
               <!--End of Titel Box -->
