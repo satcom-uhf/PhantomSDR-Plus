@@ -10127,10 +10127,7 @@
     });
     eventBusUnsubscribers = [];
   });
-
-  // Start DX cluster widget after DOM is ready
-  onMount(() => startDXCluster());
-
+  
   // Added to allow the user to adjust the dynamic audio //
   // buffer limits in the playAudio(pcmArray) function inside //
   // audio.js - the variables inside audio.js to allow this adjustment //
