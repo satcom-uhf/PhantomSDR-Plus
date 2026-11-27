@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" href="/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PhantomSDR+</title>
 
-    <!-- ===== "Full desktop view" (?desktop=1) =====
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="/favicon.ico" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Satcom pirates SDR</title>
+
+  <!-- ===== "Full desktop view" (?desktop=1) =====
          Reached from the /mobile page's view switcher.
 
          App.svelte chooses its mobile vs desktop markup from Device.isMobile
@@ -22,7 +23,7 @@
 
          Deliberately scoped to this one query parameter — without ?desktop=1
          nothing below executes and detection is completely untouched. -->
-    <script>
+  <script>
     (function () {
       try {
         if (!/(^|[?&])desktop=1(&|$)/.test(window.location.search)) return;
@@ -42,8 +43,8 @@
           configurable: true,
           get: function () {
             return 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' +
-                   'AppleWebKit/537.36 (KHTML, like Gecko) ' +
-                   'Chrome/126.0.0.0 Safari/537.36';
+              'AppleWebKit/537.36 (KHTML, like Gecko) ' +
+              'Chrome/126.0.0.0 Safari/537.36';
           }
         });
       } catch (e) {
@@ -51,96 +52,105 @@
         // layout — the wider viewport above still applies.
       }
     })();
-    </script>
-    <!-- Twemoji: renders flag emojis as images on Chrome/Edge/Opera/Windows
+  </script>
+  <!-- Twemoji: renders flag emojis as images on Chrome/Edge/Opera/Windows
          (those browsers ship no flag glyphs and would show bare letters, e.g. "GR").
          Same fix already used in public/users.html. -->
-    <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@15.1.0/dist/twemoji.min.js" crossorigin="anonymous"></script>
-    <style>
-      img.emoji {
-        height: 1.1em;
-        width: 1.1em;
-        margin: 0 .05em 0 .1em;
-        vertical-align: -0.15em;
-        display: inline-block;
-      }
-      /* Raised 3D effect on all text EXCEPT button text.
-         Light highlight on top edge + dark shadow below = letters lift off the surface. */
-      body {
-        text-shadow:
-          0 -1px 0 rgba(255, 255, 255, 0.35),
-          0 1px 1px rgba(0, 0, 0, 0.75),
-          1px 2px 3px rgba(0, 0, 0, 0.45);
-      }
-      button, button * {
-        text-shadow: none;
-      }
+  <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@15.1.0/dist/twemoji.min.js" crossorigin="anonymous"></script>
+  <style>
+    img.emoji {
+      height: 1.1em;
+      width: 1.1em;
+      margin: 0 .05em 0 .1em;
+      vertical-align: -0.15em;
+      display: inline-block;
+    }
 
-      /* ===== Initial loading screen =====
+    /* Raised 3D effect on all text EXCEPT button text.
+         Light highlight on top edge + dark shadow below = letters lift off the surface. */
+    body {
+      text-shadow:
+        0 -1px 0 rgba(255, 255, 255, 0.35),
+        0 1px 1px rgba(0, 0, 0, 0.75),
+        1px 2px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    button,
+    button * {
+      text-shadow: none;
+    }
+
+    /* ===== Initial loading screen =====
          Shown instantly (before the JS bundle downloads) and removed once the
          Svelte app has connected to the backend and is ready to display. */
-      #websdr-loading {
-        position: fixed;
-        inset: 0;
-        z-index: 999999;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 22px;
-        background: #0b1016;
-        color: #cfe3ff;
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        text-shadow: none;
-        transition: opacity 0.45s ease;
+    #websdr-loading {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      background: #0b1016;
+      color: #cfe3ff;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      text-shadow: none;
+      transition: opacity 0.45s ease;
+    }
+
+    #websdr-loading.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .wl-logo {
+      width: 240px;
+      height: auto;
+      margin-bottom: 18px;
+      object-fit: contain;
+      animation: wl-colorize 2.4s infinite ease-in-out;
+    }
+
+    @keyframes wl-colorize {
+
+      0%,
+      100% {
+        filter: grayscale(100%) brightness(0.75);
+        transform: scale(0.98);
       }
-      #websdr-loading.hide {
-        opacity: 0;
-        pointer-events: none;
+
+      50% {
+        filter: grayscale(0%) brightness(1.05);
+        transform: scale(1.02);
       }
-     .wl-logo {
-  width: 240px;          /* подгоните размер под вашу картинку */
-  height: auto;
-  margin-bottom: 18px;
-  object-fit: contain;
-  animation: wl-pulse 1.8s infinite ease-in-out;
-}
+    }
+  </style>
+</head>
 
-@keyframes wl-pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(0.95);
-    opacity: 0.7;
-  }
-}
-    </style>
-  </head>
-  <body>
-    <!-- Initial loading overlay — removed by the script at the bottom of <body> -->
-    <div id="websdr-loading">
-      <img src="loader.png" alt="Satcom SDR" class="wl-logo" />      
-    </div>
+<body>
+  <!-- Initial loading overlay — removed by the script at the bottom of <body> -->
+  <div id="websdr-loading">
+    <img src="loader.png" alt="Satcom pirates SDR" class="wl-logo" />    
+  </div>
 
-    <div id="app"></div>
+  <div id="app"></div>
 
-    <!-- ===== CATsync / KiwiSDR emulation shim ===== -->
+  <!-- ===== CATsync / KiwiSDR emulation shim ===== -->
 
-    <!-- Detection element — CATsync looks for this -->
-    <div id="id-kiwi-container" style="display:none"></div>
+  <!-- Detection element — CATsync looks for this -->
+  <div id="id-kiwi-container" style="display:none"></div>
 
-    <!-- Kiwi frequency box, as on a real KiwiSDR: form "form_freq" holding
+  <!-- Kiwi frequency box, as on a real KiwiSDR: form "form_freq" holding
          input "id-freq-input".  CATsync writes the rig's frequency here and
          calls freqset_complete(), and reads the receiver's frequency back
          from it, so App.svelte keeps its value at the receiver's frequency
          in kHz ("7074.00") whenever the receiver moves. -->
-    <form id="id-freq-form" name="form_freq" style="display:none" onsubmit="freqset_complete(0); return false;">
-      <input type="text" id="id-freq-input" value="" />
-    </form>
+  <form id="id-freq-form" name="form_freq" style="display:none" onsubmit="freqset_complete(0); return false;">
+    <input type="text" id="id-freq-input" value="" />
+  </form>
 
-    <script>
+  <script>
     (function () {
 
       // -------------------------------------------------
@@ -148,7 +158,7 @@
       // Runs BEFORE Svelte loads — queues commands until
       // the real implementations are installed by onMount.
       // -------------------------------------------------
-      window.__catsync_q     = window.__catsync_q     || [];
+      window.__catsync_q = window.__catsync_q || [];
       window.__catsync_state = window.__catsync_state || { hz: null, mode: null };
 
       // The tool re-sends the rig's frequency on every poll.  A repeat of its
@@ -232,7 +242,7 @@
           configurable: true,
           get: function () { var k = window.ext_get_freq_kHz(); return k == null ? "" : Number(k).toFixed(2); }
         });
-      } catch (e) {}
+      } catch (e) { }
 
       window.nominalfreq = function () {
         return (window.__catsync_state.hz == null)
@@ -246,11 +256,11 @@
           : "USB";
 
         // Map PhantomSDR mode names -> Kiwi names
-        if (m === "FM")  return "nbfm";
+        if (m === "FM") return "nbfm";
         if (m === "USB") return "usb";
         if (m === "LSB") return "lsb";
-        if (m === "AM")  return "am";
-        if (m === "CW")  return "cw";
+        if (m === "AM") return "am";
+        if (m === "CW") return "cw";
         return "usb";   // safe fallback
       };
 
@@ -279,17 +289,17 @@
       };
 
     })();
-    </script>
+  </script>
 
-    <!-- ===== Svelte / Vite bundle ===== -->
-    <script type="module" src="/src/main.js"></script>
+  <!-- ===== Svelte / Vite bundle ===== -->
+  <script type="module" src="/src/main.js"></script>
 
-    <!-- ===== Remove the loading overlay once the app is ready =====
+  <!-- ===== Remove the loading overlay once the app is ready =====
          Every App variant sets window.spectrumWaterfall inside onMount only
          after the backend connection is established, so we poll for it.
          A hard fallback timeout hides the overlay even if the backend never
          connects, so the UI is never left stuck behind the spinner. -->
-    <script>
+  <script>
     (function () {
       var overlay = document.getElementById("websdr-loading");
       if (!overlay) return;
@@ -321,7 +331,8 @@
         hide();
       }, 30000);
     })();
-    </script>
+  </script>
 
-  </body>
+</body>
+
 </html>

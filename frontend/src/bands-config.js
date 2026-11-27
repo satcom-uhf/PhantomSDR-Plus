@@ -13,29 +13,55 @@ const MODES = {
 const bands = [
     {
         ITU: 123,
-        name: 'Satcom 245',
+        name: 'Маркер 248',
         min: -30,
         max: 110,
-        initFreq: '245000000', // Частота, на которую встанет VFO при клике на кнопку
-        publishBand: '2',      // '1' — показать кнопку в селекторе
-        startFreq: 240000000,  // 240 МГц
-        endFreq: 250000000,    // 250 МГц
-        stepi: 5000,           // Шаг перестройки колесиком/стрелками (5 кГц)
+        initFreq: '248150000',
+        publishBand: '2',
+        startFreq: 248000000,
+        endFreq: 248500000,
+        stepi: 5000,
         color: 'rgba(50, 168, 72, 0.6)',
-        modes: [{ mode: MODES.FM, startFreq: 240000000, endFreq: 250000000 }]
+        modes: [{ mode: MODES.FM, startFreq: 248000000, endFreq: 248500000 }]
     },
     {
         ITU: 123,
-        name: 'Satcom 255',
+        name: 'Узкие 249',
         min: -30,
         max: 110,
-        initFreq: '255000000', // Центр 255 МГц
+        initFreq: '249325000',
         publishBand: '2',
-        startFreq: 250000000,  // 255 - 5 МГц
-        endFreq: 260000000,    // 255 + 5 МГц
+        startFreq: 248700000,
+        endFreq: 249500000,
+        stepi: 2500,
+        color: 'rgba(224, 92, 40, 0.6)',
+        modes: [{ mode: MODES.FM, startFreq: 248700000, endFreq: 249500000 }]
+    },
+    {
+        ITU: 123,
+        name: '250-252',
+        min: -30,
+        max: 110,
+        initFreq: '252150000',
+        publishBand: '2',
+        startFreq: 250000000,
+        endFreq: 252500000,
         stepi: 5000,
-        color: 'rgba(19, 106, 236, 0.6)',
-        modes: [{ mode: MODES.FM, startFreq: 250000000, endFreq: 260000000 }]
+        color: 'rgba(149, 74, 219, 0.6)',
+        modes: [{ mode: MODES.FM, startFreq: 250000000, endFreq: 252500000 }]
+    },
+    {
+        ITU: 123,
+        name: '253-258',
+        min: -30,
+        max: 110,
+        initFreq: '255550000',
+        publishBand: '2',
+        startFreq: 253000000,
+        endFreq: 258000000,
+        stepi: 5000,
+        color: 'rgba(68, 207, 33, 0.6)',
+        modes: [{ mode: MODES.FM, startFreq: 253000000, endFreq: 258000000 }]
     },
     {
         ITU: 123,
