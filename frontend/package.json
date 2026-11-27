@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:full": "powershell -NoProfile -Command \"npm run build -- --outDir dist --base /; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; $env:PHANTOM_MOBILE_ONLY='1'; npm run build -- --outDir dist --base /; Remove-Item Env:PHANTOM_MOBILE_ONLY -ErrorAction SilentlyContinue; if (Test-Path favicon.ico) { Copy-Item favicon.ico dist/; Copy-Item favicon.ico dist/mobile/ }; if (Test-Path site_information.json) { Copy-Item site_information.json dist/ }\"",
     "preview": "vite preview"
   },
   "devDependencies": {
