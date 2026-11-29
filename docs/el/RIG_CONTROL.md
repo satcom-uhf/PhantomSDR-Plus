@@ -244,7 +244,7 @@ sudo usermod -aG dialout $USER
 sudo apt install libhamlib-utils
 ```
 
-Το πακέτο `.deb` του Desktop PhantomSDR+ το προτείνει, οπότε το `sudo apt install ./phantomsdr-plus-desktop_RXTX_amd64.deb` το φέρνει μαζί· το `dpkg -i` δεν εγκαθιστά προτεινόμενα πακέτα. Οι ενσωματωμένοι οδηγοί και το flrig δεν χρειάζονται Hamlib.
+Το πακέτο `.deb` του Desktop PhantomSDR+ το προτείνει, οπότε το `sudo apt install ./phantomsdr-plus-desktop_6.0.0_amd64.deb` το φέρνει μαζί· το `dpkg -i` δεν εγκαθιστά προτεινόμενα πακέτα. Οι ενσωματωμένοι οδηγοί και το flrig δεν χρειάζονται Hamlib.
 
 ## Windows
 
