@@ -23,7 +23,7 @@ import glob
 import shutil
 import logging
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 
@@ -9708,7 +9708,7 @@ def api_visitor_stats():
     dirs = {}
     for port in _sdr_ports():
         dirs[labels.get(port) or "port %d" % port] = folders.get(port, BASE_DIR) / "logs"
-    today = datetime.utcnow().date()
+    today = datetime.now(timezone.utc).date()
     dates = [(today - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
     sess = {}                                   # (rx, id) -> session
     for rx, d in dirs.items():
@@ -9722,7 +9722,7 @@ def api_visitor_stats():
                 for line in fh:
                     try:
                         ev = json.loads(line)
-                        t = datetime.strptime(ev["ts"], "%Y-%m-%dT%H:%M:%SZ").timestamp()
+                        t = datetime.strptime(ev["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
                     except Exception:
                         continue
                     key = (rx, ev.get("id"))
@@ -9756,13 +9756,13 @@ def api_visitor_stats():
         return best
     per_day = []
     for ds in dates:
-        ds_s = [s for s in S if datetime.utcfromtimestamp(s["start"]).date().isoformat() == ds]
+        ds_s = [s for s in S if datetime.fromtimestamp(s["start"], timezone.utc).date().isoformat() == ds]
         per_day.append({"date": ds, "sessions": len(ds_s), "visitors": len({s["ip"] for s in ds_s}),
                         "hours": round(sum(s["end"] - s["start"] for s in ds_s) / 3600, 1),
                         "peak": peak(ds_s)})
     hours = [0] * 24
     for s in S:
-        hours[datetime.utcfromtimestamp(s["start"]).hour] += 1
+        hours[datetime.fromtimestamp(s["start"], timezone.utc).hour] += 1
     by_cc = {}
     for s in S:
         by_cc.setdefault(_cc_of(s["geo"]) or "?", set()).add(s["ip"])
