@@ -1,3 +1,4 @@
+#include "activity.h"
 #include "compression.h"
 #include "spectrumserver.h"
 
@@ -1037,6 +1038,23 @@ void broadcast_server::on_http(connection_hdl hdl) {
             }
         }).detach();
 
+        return;
+    }
+
+    // /activity.json — SSB/CW/digital signals found in the amateur bands
+    // (activity.cpp), for the markers along the top of the spectrum. Built
+    // once a second by its own thread; this only copies the latest string.
+    if (resource == "/activity.json" || resource.rfind("/activity.json?", 0) == 0) {
+        std::string body = activity_json();
+        con->append_header("Content-Type", "application/json");
+        con->append_header("Cache-Control", "no-store");
+        con->append_header("Access-Control-Allow-Origin", "*");
+        if (body.empty()) {
+            con->set_body("{\"disabled\":true,\"markers\":[]}");
+        } else {
+            con->set_body(body);
+        }
+        con->set_status(websocketpp::http::status_code::ok);
         return;
     }
 

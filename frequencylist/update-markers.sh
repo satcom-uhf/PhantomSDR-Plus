@@ -74,6 +74,7 @@ echo "========================================"
 python3 << 'PYTHON_EOF'
 import json
 import sys
+import os
 
 # Initialize markers array
 markers = []
@@ -172,10 +173,52 @@ markers.extend(my_markers)
 markers.extend(decoder_markers)
 markers.extend(filtered_shortwave)
 
-# Create final structure
+# 5. eliminate blacklisted markers
+# One station name per line in blacklist.txt (case-insensitive). A marker name
+# can hold several stations, one per line ("A\nB"). Each station whose name
+# contains a blacklisted name is taken out; the marker stays with the stations
+# that are left, and is dropped only when none are left.
+# DRM markers (mode "DRM") are never blacklisted.
+print("looking for blacklisted markers ...")
+blacklist = []
+if os.path.exists('blacklist.txt'):
+    with open('blacklist.txt', 'r', encoding='utf-8') as file:
+        blacklist = [l.strip().lower() for l in file if l.strip()]
+else:
+    print("  no blacklist.txt, skipping")
+
+def is_blacklisted_station(station):
+    station = station.lower()
+    return any(b in station for b in blacklist)
+
+kept = []
+removed_count = 0
+trimmed_count = 0
+for m in markers:
+    if not blacklist or str(m.get("mode", "")).upper() == "DRM":
+        kept.append(m)
+        continue
+    stations = m.get("name", "").split("\n")
+    left = [st for st in stations if not is_blacklisted_station(st)]
+    if len(left) == len(stations):
+        kept.append(m)
+    elif left:
+        print("\t" + " / ".join(stations) + "  -->  " + " / ".join(left))
+        m["name"] = "\n".join(left)
+        kept.append(m)
+        trimmed_count += 1
+    else:
+        print("\t" + " / ".join(stations) + "  is blacklisted")
+        removed_count += 1
+markers = kept
+print(f"  removed {removed_count} blacklisted markers, trimmed {trimmed_count} shared ones")
+
+# 6. Create final structure
 output = {
     "markers": markers
 }
+
+
 
 # Write to markers.json in parent directory
 try:

@@ -103,6 +103,8 @@ Beim Laden der Seite sehen Sie:
 
 Die drei Panels unter dem Wasserfall scrollen als eine Seite; in einem schmalen Fenster stapeln sie sich, statt nebeneinander zu stehen. **RADE-v2U**, **RADE-v1L** und **RADE-v1U** sitzen auf der Überschriftenzeile *Modes* selbst, rechts davon.
 
+In einem Browserfenster von 640 bis 1379 px Breite wird die ganze Desktop-Seite wie auf einem breiten Bildschirm gezeigt, nur passend verkleinert (etwa 92 % bei 1280 px, 73 % bei 1024 px, 50 % bei 700 px); erst in schmaleren Fenstern stapeln sich die Panels. Die Seite /mobile bleibt unverändert.
+
 ### 1. Wasserfallanzeige
 
 Der Wasserfall ist eine visuelle Darstellung von Funksignalen:
@@ -282,7 +284,7 @@ Das S-Meter zeigt die Signalstärke:
 
 **Tipp**: Für die beste Tonqualität stimmen Sie auf Signale ab, die S7 oder mehr anzeigen.
 
-**Das Skalenbild wechseln**: Klicken Sie beim analogen Instrument (Zeiger) auf das Instrument selbst — oder wählen Sie es an und drücken Sie Enter oder die Leertaste —, um drei Hintergründe durchzuschalten: dunkles gebürstetes Metall, ein helles blassgraues Zifferblatt und ein warmes Bernstein-Zifferblatt im Vintage-Stil. Ihr Browser merkt sich die Wahl, sie ist also nach einem Neuladen oder Neustart noch da. Sie gilt pro Browser und pro Adresse: Der Aufruf des Empfängers über den Hostnamen und über die IP ergibt zwei getrennte Einstellungen, und ein privates Fenster startet immer mit der Standardeinstellung der Seite.
+**Das Skalenbild wechseln**: Klicken Sie beim analogen Instrument (Zeiger) auf das Instrument selbst — oder wählen Sie es an und drücken Sie Enter oder die Leertaste —, um drei Hintergründe durchzuschalten: dunkles gebürstetes Metall, ein helles blassgraues Zifferblatt und ein warmes Bernstein-Zifferblatt im Vintage-Stil. Ihr Browser merkt sich die Wahl, sie ist also nach einem Neuladen oder Neustart noch da. Sie gilt pro Browser und pro Adresse: Der Aufruf des Empfängers über den Hostnamen und über die IP ergibt zwei getrennte Einstellungen, und ein privates Fenster startet immer mit der Standardeinstellung der Seite. Im hellen Design (siehe *Helles Design*) zeigt das Instrument sein helles Zifferblatt; jedes Design merkt sich sein eigenes Zifferblatt, ein Klick dort ändert also nur das Zifferblatt des hellen Designs.
 
 **Oberhalb von 30 MHz** folgt das S-Meter dem VHF-Standard der IARU Region 1: S9 liegt dort bei −93 dBm statt −73 dBm auf Kurzwelle, weiterhin sechs dB je S-Stufe. Zeiger und Balken stellen sich mit der eingestellten Frequenz von selbst um; die Werte in dBm und dBµV zeigen immer den gemessenen Pegel. Manche Stationen stellen ihre VHF/UHF-Empfänger außerdem so ein, dass die Instrumente **auf einem leeren Kanal auf 0 ruhen**, wie bei einem VHF/UHF-Funkgerät: Oberhalb von 60 MHz schlagen Zeiger und Balken dann erst aus, wenn ein Signal aus dem Rauschen heraustritt. Die Werte in dBm, dBµV, SNR und NF zeigen immer die echten Werte.
 
@@ -341,6 +343,8 @@ Die AGC hält den Ton auf gleichmäßigem Pegel. Die vier Tasten arbeiten wie de
 - **Fast**: keine Haltezeit; die Verstärkung erholt sich in etwa 0,3 s. Zwischen den Worten kommt das Rauschen hoch, schnelles Fading wird eng verfolgt. Gut für CW und um eine schwache Station zwischen starken herauszuhören.
 - **Medium**: hält 0,25 s, erholt sich dann in etwa 1,2 s. Eine gute Alltagseinstellung für SSB.
 - **Slow**: hält 1 s, erholt sich dann in etwa 3 s. Der Hintergrund bleibt zwischen Worten und Durchgängen unten; eine schwache Station direkt nach einer starken klingt einige Sekunden lang leiser.
+
+**In AM und QUAM** folgt die AGC dem Träger der Station statt dem Ton, wie bei einem AM-Empfänger: Die Verstärkung bleibt in den Pausen eines Programms stehen, das Rauschen schwillt also nicht zwischen den Wörtern an, und die Station behält ihre eigene Dynamik. Die Tasten bestimmen hier, wie schnell sich die Verstärkung nach einem Fading erholt: Fast 0,1 s, Auto und Medium 0,3 s, Slow 1 s. Zwischen den Stationen — auf einem leeren Kanal oder bei einem fernen, im Rauschen versunkenen Träger — hören Sie ein leises, gleichmäßiges Rauschen etwa 10–14 dB unter den Stationen, und das Weiterschalten von Kanal zu Kanal gleitet wie bei einem analogen Radio, ohne Lücken. **In FM** ist die Verstärkung fest und der Pegel wird vom Hub bestimmt: Ein lauter Sprecher klingt lauter als ein leiser, und in den Pausen pumpt nichts; ohne Signal hören Sie das übliche FM-Rauschen, bis die Rauschsperre schließt.
 
 **Solange ein Decoder geöffnet ist**, wird die AGC auf Slow gehalten, egal welche Taste gewählt ist: Der Decoder hört denselben Ton wie Sie und braucht eine gleichmäßige Verstärkung. Neben der AGC-Überschrift erscheint der kleine Hinweis **Slow (decoder)**, und Ihre eigene Wahl kehrt zurück, sobald der letzte Decoder geschlossen ist.
 
@@ -435,6 +439,10 @@ Wie bei einem WebSDR wird keinem Hörer die IP-Adresse eines anderen gezeigt —
 
 Das Fenster Users zeigt außerdem, welchen Decoder jeder Hörer gerade nutzt — FT8, CW, DRM, HFDL usw. — als kleine grüne Marke hinter der Betriebsart, und die Nutzerstatistik hat ein Feld **Decoder Popularity**: wie viele Sitzungen welchen Decoder benutzt haben. Im Users-Fenster, das von der Empfängerseite aus geöffnet wurde, stellt **Tune** neben einem Hörer Sie auf das ein, was er hört: dieselbe Frequenz und Betriebsart, seine Filterbandbreite und seinen Decoder — für Sie gestartet, oder Ihrer gestoppt, wenn er keinen verwendet. Danach wird das Band gerahmt wie mit **To Band**: Der Wasserfall zeigt das ganze Band, in dem er sich befindet, mit Helligkeit, Kontrast und Abstimmschritt dieses Bandes.
 
+### Helles Design
+
+Die Schaltfläche **☀️** direkt nach **Open Additional Info** schaltet die Seite auf ein helles Design um; auf der hellen Seite zeigt sie einen Mond und schaltet zurück. Bedienfelder, Schaltflächen, Decoder-Fenster und Pop-up-Fenster werden hellgrau, in den Grautönen des hellen Zifferblatts des analogen S-Meters — und das Instrument selbst zeigt dieses Zifferblatt. Die Anzeigen bleiben bewusst dunkel, wie die Anzeigen eines echten Empfängers: Wasserfall und Spektrum, das Frequenzfeld, die Textfenster der Decoder, der DX-Cluster und die EiBi-Tabelle. Auch das Hintergrundbild der Station bleibt. Voreingestellt ist das dunkle Design; Ihr Browser merkt sich Ihre Wahl.
+
 ### Ausbreitung auf den Bändern
 
 Unter **Open Additional Info**, neben *Current band propagation and statistics:*, öffnet die Schaltfläche **🌐 Propagation** eine Seite mit den Bandbedingungen für den Standort dieses Empfängers. Sie bewertet jedes Band von 160 m bis 6 m als Good, Fair, Poor oder Closed, für fünf Entfernungen (bis 300 km, 300–1000 km, 1000–2000 km, 2000–3000 km und DX über 3000 km). Die Bewertung stützt sich auf die aktuellen Messungen der nächstgelegenen Ionosonden (foF2 und MUF), den Sonnenstand und die Sonnen- und Erdmagnetfelddaten (Solarflux, Kp, Röntgenstrahlung, Sonnenwind). Die Karte ist ein Globus mit der Station in der Mitte: Ziehen dreht ihn, Ziehen mit der rechten Maustaste (oder Strg + Ziehen) neigt ihn, und **2D / 3D** wechselt zu einer flachen Karte. Seine **Band-Reichweite**-Ringe zeigen für jedes offene Band einen gestrichelten Ring, wo seine tote Zone endet, und einen durchgezogenen Ring bei seiner größten Reichweite; die Legende unter der Karte nennt die Spanne jedes Bandes, und ein Klick auf ein Band zeigt nur dessen offenen Bereich, abgestuft nach Good / Fair / Poor. Der Globus zeigt außerdem die MUF- und foF2-Linien, Tag und Nacht mit der Greyline und jede gerade meldende Ionosonde weltweit — hell die hier verwendeten. Die Ebenenschalter in seiner Ecke schalten jedes davon ein und aus. Die Ringe folgen der Ionosphäre Richtung für Richtung — wo der Weg reflektiert wird, die Sonne dort, das Polarlichtoval —, daher reicht ein Band meist in eine Richtung weiter als in eine andere; die Tabelle oben ist der Blick senkrecht nach oben. Der Globus braucht einen Browser mit WebGL2. Die Seite aktualisiert sich alle 10 Minuten. Sie ist eine Schätzung für Verbindungen von diesem Empfänger aus, keine Aufzeichnung dessen, was gerade gehört wird.
@@ -466,6 +474,14 @@ Der Schalter **Auto Adj.** unter den Wasserfall-Bedienelementen stellt Helligkei
 Die Schaltfläche **3D** neben **Reverse** unter den Wasserfall-Bedienelementen zeigt das Spektrum als Relief der letzten Sekunden: die Frequenz in der Breite, die Zeit in die Tiefe des Bildes, die Signalstärke als Höhe. Es verwendet dieselben Farben, dieselbe Helligkeit (Min), denselben Kontrast (Max) und dasselbe Auto Adj. wie der Wasserfall und folgt Zoom und Verschieben wie das flache Spektrum. Ein Klick stimmt ab, Ziehen verschiebt das Band und das Mausrad zoomt, genau wie im flachen Spektrum. Das Relief verjüngt sich nach hinten wie ein schräg betrachteter Tisch, und je weiter hinten eine Zeile liegt, desto niedriger sind ihre Spitzen. Ein Klick auf eine ältere Zeile stimmt auf deren Frequenz ab, und die Frequenzanzeige unter der Maus nennt dann auch das Alter der Zeile (zum Beispiel 7.074.000 · −6 s). Die Schaltfläche **⚙** öffnet zwei Schieberegler: **Angle** (wie steil der Boden nach hinten ansteigt) und **Depth** (wie stark sich das Relief nach hinten verjüngt und seine Zeilen niedriger werden); **Reset** stellt die Vorgaben wieder her, und Ihre Einstellung wird im Browser gespeichert. Die Marken links zeigen, wie viele Sekunden eine Zeile zurückliegt, die rechts, wie viele dB über dem Min-Pegel eine Spitze reicht (bei eingeschaltetem Auto Adj. sind sie ausgeblendet). **✕ 2D** oder ein erneuter Klick auf 3D kehrt zum flachen Spektrum zurück; die Wahl wird im Browser gespeichert. Die Ansicht braucht WebGL2, das jeder aktuelle Browser bietet; ohne WebGL2 erscheint die Schaltfläche nicht. Eine Videoaufnahme bei geöffneter 3D-Ansicht nimmt die 3D-Ansicht anstelle des flachen Spektrums auf. Die 3D-Ansicht ist von PhantomSDR-ORSAT von F1NSK übernommen.
 
 **Cursorlinie.** Wo immer die Maus über dem Spektrum, dem Wasserfall oder der 3D-Ansicht steht, markiert eine gestrichelte gelbe Linie diese Frequenz im Spektrum und im Wasserfall, und das Spektrum zeigt sie in MHz an.
+
+### Aktivitätsmarker
+
+Der Empfänger selbst sucht in den Amateurfunkbändern nach SSB-Sprache, CW und Digitalsignalen, und die Seite markiert sie oben im Spektrum, 2D und 3D: **grün** für SSB, **gelb** für CW, **magenta** für digital. Jeder Balken überspannt sein Signal, trägt eine Beschriftung, wo Platz ist, und verblasst mit dem Alter. Eingeschaltet werden sie mit dem kleinen Schiebeschalter in der linken oberen Ecke des Spektrums; bis dahin bleiben sie aus, und Ihre Wahl merkt sich Ihr Browser. Wie die anderen Marker erscheinen sie bei einer Spanne von 3,5 MHz oder weniger. Ein Klick auf einen Marker stimmt darauf ab, mit der Skalenfrequenz und Betriebsart (USB, LSB oder CW), die der Empfänger ermittelt hat.
+
+Die Marker stammen aus dem Wasserfallspektrum, das der Empfänger ohnehin berechnet: Es wird kein Audio dekodiert. Signale unter etwa 10 dB SNR (schwaches SSB ausgenommen), alles, was breiter als ein Kanal ist, und ein Dauerträger, der 10 Minuten lang nie abreißt, werden weggelassen. Breite Digitalarten wie RADE können als SSB erscheinen.
+
+> **Für den Stationsbetreiber:** Die Marker sind standardmäßig für die Amateurfunkbänder im Empfangsbereich des Empfängers eingeschaltet (auf 2 m: 144,0–144,4 MHz). Um sie abzuschalten oder die Bänder zu wählen, fügen Sie der `config*.toml` des Empfängers einen Abschnitt `[activity]` hinzu — `enabled = false` oder `bands = ["7000000-7200000", "14000000-14350000"]` — und starten Sie den Empfänger neu. Eine noch nicht aktualisierte Station blendet den Schalter einfach aus. Sie lassen sich auch pro Empfänger im Admin-Panel schalten: **Receivers → ✎ CHANGE SETTINGS → ACTIVITY MARKERS**.
 
 ### Audioanalysator
 
@@ -523,9 +539,10 @@ Das vollständige Handbuch — jede Einstellung, die unterstützten Geräte, wie
 
 **Eigenschaften:**
 - 10 kHz breit, wird als Stereopaar statt als Mono-AM decodiert
-- Die Tastenbeschriftung wird von selbst **grün**, sobald der 25-Hz-Stereopilot anliegt — so sehen Sie schon vor dem Umschalten, welche Sender wirklich in Stereo senden
+- Die Tastenbeschriftung wird **grün**, wenn der Empfänger Stereo spielt: Der 25-Hz-Stereopilot der Station ist vorhanden und sauber. Bei einer gewöhnlichen AM-Station, in tiefem Fading oder wenn eine andere Station auf demselben Kanal ins Stereosignal einstreut, spielt er Mono und die Beschriftung wird nicht grün. Stereo setzt etwa zwei Sekunden nach dem Abstimmen ein
+- Zwei Decoder laufen nebeneinander — ein vollständiger C-QUAM-Decoder für die beste Kanaltrennung bei ruhigem Träger und ein robusterer während des Fadings — und der Empfänger wechselt selbst zwischen ihnen. Der 25-Hz-Pilot wird aus dem Ton herausgefiltert
 - Aus AM heraus schaltet ein weiterer Druck auf synchrone AM-Demodulation am Träger um; die Beschriftung wird **gelb** und zeigt `SAM`. Ein dritter Druck führt zurück zu einfachem AM
-- Solange SAM läuft, erscheint unter den Statusanzeigen eine Zeile wie `SAM +3.2 Hz · 97%` (beim digitalen S-Meter unter VFO | Betriebsart | Bandbreite): wie weit der Träger des Senders von der Abstimmung entfernt ist (+ = darüber) und wie gut der Detektor eingerastet ist — gelb ab 85 %, unter 60 % wieder grau. Gelb heißt nur, dass ein stetiger Träger da ist, nicht welche Betriebsart: Auch ein gewöhnlicher AM-Träger auf einer als DRM markierten Frequenz färbt sie gelb
+- Solange SAM läuft, erscheint unter den Statusanzeigen eine Zeile wie `SAM +3.2 Hz · 97%` (beim digitalen S-Meter unter VFO | Betriebsart | Bandbreite): wie weit der Träger des Senders von der Abstimmung entfernt ist (+ = darüber) und wie gut der Detektor eingerastet ist — gelb ab 85 %, unter 60 % wieder grau. Gelb heißt nur, dass ein stetiger Träger da ist, nicht welche Betriebsart: Auch ein gewöhnlicher AM-Träger auf einer als DRM markierten Frequenz färbt sie gelb Da der Empfänger jede Betriebsart genau auf die Skalenfrequenz abstimmt, zeigt ein Sender auf seiner Nennfrequenz nur wenige Zehntel Hertz; ein größerer Wert ist die Ablage des Senders selbst.
 - C-QUAM-Audio wird mit Opus übertragen, alle anderen Betriebsarten nutzen FLAC
 
 **Bewährte Vorgehensweise:**
@@ -561,9 +578,11 @@ Das vollständige Handbuch — jede Einstellung, die unterstützten Geräte, wie
 - Navigationsbaken
 - Zeitzeichensender
 
+**Filter:** CW öffnet 250 Hz breit (±125 Hz um den Ton). Für engeres Hören hat das Fenster **IF Filters** die Tasten **100 Hz** und **250 Hz**, und die Kanten des Durchlassbereichs lassen sich noch enger ziehen; bei 100 Hz muss das Signal auf etwa ±50 Hz genau abgestimmt sein. Der CW-Decoder und die MORSE-Marken stellen, solange sie laufen, ihren eigenen ±250-Hz-Filter ein.
+
 ### CW-L (CW, unteres Seitenband)
 
-Derselbe ±250-Hz-Morsefilter wie **CW**, der Ton wird aber unterhalb statt oberhalb des Trägers entnommen. Nützlich, wenn ein Signal auf der unteren Seite besser aufzunehmen ist oder ein störender Träger direkt über dem gewünschten liegt.
+Derselbe 250-Hz-Morsefilter wie **CW**, der Ton wird aber unterhalb statt oberhalb des Trägers entnommen. Nützlich, wenn ein Signal auf der unteren Seite besser aufzunehmen ist oder ein störender Träger direkt über dem gewünschten liegt.
 
 **Auf der Desktop-Seite gibt es keine CW-L-Taste.** Deren Betriebsartenreihe lautet `USB · LSB · CW · AM · QUAM · FM · IQ`. CW-L wird auf der vereinfachten Seite `/mobile` angeboten; am Desktop lässt es sich weiterhin über einen Link oder ein Lesezeichen setzen, das es benennt.
 

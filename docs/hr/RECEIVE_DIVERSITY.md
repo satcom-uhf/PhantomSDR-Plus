@@ -12,6 +12,8 @@ Drugi prijamnik može biti još jedan PhantomSDR-Plus, KiwiSDR, UberSDR ili WebS
 
 Diverziti ovdje znači **odabir**: u svakom trenutku slušate jednu ili drugu lokaciju, uz kratko preklapanje pri promjeni. Nije riječ o faznom nizu i dva se signala ne zbrajaju.
 
+**Ujednačena glasnoća govora.** Stranica izjednačuje dvije lokacije tako da glas ne skoči pri prebacivanju. Pozadinski šum izjednačuje se cijelo vrijeme; pri svakom prebacivanju lokacija koja preuzima uz to počinje glasnoćom govora one koju zamjenjuje, a zatim se tijekom nekoliko sekundi postupno vraća na svoju razinu. Jača lokacija tako i dalje na kraju zvuči glasnije, kako i treba, ali kad QSB zamijeni dvije lokacije nema naglog skoka. Da biste za usporedbu čuli staro ponašanje, otvorite stranicu s `?divmatch=off` na kraju adrese i ponovno pokrenite diverziti.
+
 Dobitak je stoga **kontinuitet, a ne jačina signala**:
 
 - Na stabilnom putu gdje je jedan prijamnik jednostavno bolji, čut ćete njega i nećete dobiti ništa. To je normalno.

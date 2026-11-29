@@ -10,8 +10,8 @@
 export const DEMOD_DEFAULTS = {
   USB:     { type: 'USB',  offsets: [0, 2700] },
   LSB:     { type: 'LSB',  offsets: [2700, 0] },
-  CW:      { type: 'CW',   offsets: [250, 250] },    // DSB centred on carrier, ±250 Hz
-  'CW-L':  { type: 'CWL',  offsets: [250, 250] },
+  CW:      { type: 'CW',   offsets: [125, 125] },    // DSB centred on carrier, 250 Hz wide (±125 Hz)
+  'CW-L':  { type: 'CWL',  offsets: [125, 125] },
   AM:      { type: 'AM',   offsets: [4500, 4500] },
   // Synchronous AM. Same passband as AM — the difference is the detector the
   // server uses: App.svelte sends "AM-ENV" for envelope AM and the plain "AM"

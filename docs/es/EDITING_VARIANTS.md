@@ -68,7 +68,7 @@ El punto de entrada. Nada más que la instanciación de App y los dos valores `_
 
 Toda la aplicación: cascada, sintonía, decodificadores, marcadores, paneles, disposición de escritorio Y la disposición adaptable para teléfono. Casi todas las modificaciones que haga van aquí.
 
-### `frontend/src/lib/SMeterAnalog.svelte` — 824 líneas
+### `frontend/src/lib/SMeterAnalog.svelte` — 858 líneas
 
 El instrumento de aguja móvil, completo: dibujo de la esfera, aguja, el conmutador de esfera clara/oscura con su clave de localStorage, y el suavizado de la aguja.
 
@@ -113,15 +113,14 @@ Informa del valor actual, fija el nuevo, incrementa el contador de reinicio (sie
 El borrado único del contador se impone a todos, incluidos los visitantes que eligieron deliberadamente su propia esfera. Es intencionado: es la única forma de devolver todo el sitio a un mismo aspecto. Use `--no-reset` si prefiere dejarlos en paz.
 
 
-### `frontend/src/lib/SMeterDigital.svelte` — 184 líneas
+### `frontend/src/lib/SMeterDigital.svelte` — 177 líneas
 
 El instrumento de barra segmentada, completo.
 
-- Props de entrada: `rawDb` — el valor EN BRUTO de `audio.getPowerDb()`
-- `smeterOffset` — `audio.smeter_offset`
+- Props de entrada: `dbm` — los dBm que muestra el instrumento (`smeterShownDbm`)
 - `mobile` — atributos de canvas más pequeños
 
-> **NOTA:** este instrumento se alimenta deliberadamente de la potencia EN BRUTO más el offset, NO del dBm calibrado que usa la esfera analógica. Siempre ha hecho su propia correspondencia. Darle el valor calibrado desplazaría todas las lecturas en cada estación digital. No «unifique» estas dos entradas.
+> **NOTA:** desde la 6.1.0 este instrumento se alimenta de los mismos dBm que la esfera analógica y se enciende hasta esos dBm sobre su escala impresa (`barSegments` en `lib/sUnits.js`), de modo que la barra, la cifra y la aguja coinciden. `audio.smeter_offset` ya no se lee.
 
 ### `frontend/src/lib/BandSelector.svelte` — 69 líneas
 
@@ -164,9 +163,7 @@ Escriba ambas alternativas como literales completos, como arriba. Tailwind rastr
 En el bloque `<script>`: intente NO ramificar en absoluto. El script calcula deliberadamente las entradas de AMBOS instrumentos en cada ciclo —
 
 ```js
-smeterDbm    = powerDb;                    // esfera analógica
-smeterRawDb  = audio.getPowerDb();         // esfera digital
-smeterOffset = audio.smeter_offset;        // esfera digital
+smeterShownDbm = window._lastPowerDb + 5;  // ambas esferas
 ```
 
 — de modo que solo el marcado tiene que elegir. Por eso hay apenas 15 conmutadores de variante en un archivo de 17000 líneas. Manténgalo así; la ramificación a nivel de script fue lo que hizo que los cuatro archivos antiguos divergieran.

@@ -105,6 +105,9 @@ const pr3 = new Uint8Array([
   0,0,0,0,0,0,0,1,1,0,1,0,1,1,0,0,0,1,1,0,
   0,0]);
 
+// The transmitter (lib/tx/wspr.js) uses the very same vector.
+export const WSPR_SYNC = pr3;
+
 // ── 8-bit parity table (tab.cpp) ───────────────────────────────────────────
 const _Partab = new Uint8Array([
   0,1,1,0,1,0,0,1,1,0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,0,1,1,0,1,0,0,1,

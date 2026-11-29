@@ -190,6 +190,8 @@ export class Js8Reassembler {
         from: frame.from,
         to: frame.to,
         grid: frame.grid,
+        // A heartbeat with the alt bit is JS8Call's CQ (formatJs8Message).
+        isAlt: !!frame.isAlt,
         cmd: frame.cmd,
         cmdNum,
         num: frame.num,

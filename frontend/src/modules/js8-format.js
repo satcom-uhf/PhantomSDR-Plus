@@ -14,7 +14,8 @@ export function formatJs8Message(m) {
   if (!m) return '';
 
   if (m.kind === 'heartbeat') {
-    return `${m.from}${m.grid ? ' ' + m.grid : ''}: HB`;
+    // The alt bit marks a CQ (JS8Call's heartbeat-type CQ), otherwise HB.
+    return `${m.from}${m.grid ? ' ' + m.grid : ''}: ${m.isAlt ? 'CQ' : 'HB'}`;
   }
 
   const who = m.from && m.to ? `${m.from}: ${m.to}` : m.from ? `${m.from}:` : '';
@@ -36,7 +37,7 @@ export function formatJs8Parts(m) {
   if (m.kind === 'heartbeat') {
     const parts = [{ text: m.from, call: true }];
     if (m.grid) parts.push({ text: ' ' + m.grid, call: false });
-    parts.push({ text: ': HB', call: false });
+    parts.push({ text: m.isAlt ? ': CQ' : ': HB', call: false });
     return parts;
   }
 
@@ -64,7 +65,7 @@ export function formatJs8Frame(frame) {
   if (!frame) return '';
   switch (frame.kind) {
     case 'heartbeat':
-      return `${frame.from}${frame.grid ? ' ' + frame.grid : ''} HB`;
+      return `${frame.from}${frame.grid ? ' ' + frame.grid : ''} ${frame.isAlt ? 'CQ' : 'HB'}`;
     case 'directed':
       return [`${frame.from}:`, frame.to, frame.cmd, frame.num]
         .filter(Boolean).join(' ');

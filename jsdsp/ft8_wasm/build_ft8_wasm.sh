@@ -32,7 +32,7 @@ for f in "${SOURCES[@]}"; do
     [[ -f "$f" ]] || { echo "[build] ERROR: missing $f"; exit 1; }
 done
 
-EXPORTS='["_ftx_decode","_get_message_text","_get_freq","_get_snr","_get_dt","_malloc","_free"]'
+EXPORTS='["_ftx_decode","_get_message_text","_get_freq","_get_snr","_get_dt","_ftx_encode_text","_malloc","_free"]'
 
 echo "[build] Compiling ${#SOURCES[@]} source files..."
 

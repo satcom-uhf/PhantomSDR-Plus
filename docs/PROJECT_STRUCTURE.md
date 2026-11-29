@@ -158,6 +158,7 @@ The `src/` directory contains the C++ backend implementation.
 - Manages user connections
 - Distributes spectrum data
 - Handles user requests
+- Activity markers (`activity.cpp`): once a second a worker thread classifies SSB voice, CW and digital signals in the amateur bands from the waterfall frames the FFT thread already makes, and serves them as `/activity.json`; `[activity]` in the TOML switches it off or chooses the bands
 
 #### 3. SDR Drivers (`drivers/`)
 - Abstract interface for SDR hardware
@@ -169,6 +170,7 @@ The `src/` directory contains the C++ backend implementation.
 - Demodulation (AM, FM, SSB, CW, etc.)
 - Audio filtering and resampling
 - AGC per listener — Auto (tuned per mode) or transceiver-style Fast / Medium / Slow, chosen with the `agc_speed` command (`utils/audioprocessing.cpp`) — and noise reduction
+- Every mode is cut at the exact dial frequency: the part of the dial below one FFT bin is removed with a fine frequency shift after the IFFT (`signal.cpp`), so SSB, CW, AM, SAM, FM and IQ are no longer up to one bin (14.3 Hz on an RX888) off
 
 #### 5. Web Server (`server/`)
 - WebSocket communication
@@ -193,7 +195,8 @@ The web-based user interface built with Svelte and Vite.
 - Layout structure
 - Component orchestration
 - **Decoders button row** — one button per decoder, on the main panel directly under the Modes; press to start the decoder and open its window, press again to stop. It replaced the former Bandwidth row. RADE-v2U/RADE-v1L/RADE-v1U live in `lib/ModesSelector.svelte` instead, beside the Modes and inside the Modes and Bands pop-ups.
-- **Version line** — "PhantomSDR+ | v6.0.0 original from github.com/sv1btl/PhantomSDR-Plus", with the address as a link; the same line is on the /mobile page. The version number and the address live in `lib/version.js`; the line is an author attribution covered by `ADDITIONAL_TERMS.md`.
+- **Version line** — "PhantomSDR+ | v6.1.0 original from github.com/sv1btl/PhantomSDR-Plus", with the address as a link; the same line is on the /mobile page. The version number and the address live in `lib/version.js`; the line is an author attribution covered by `ADDITIONAL_TERMS.md`.
+- **Scaled desktop page** — in windows 640–1379 px wide `lib/uiZoom.js` zooms the whole desktop layout to fit instead of falling back to the narrow layout; `frontend/postcss-desk-scaled.cjs` keeps the `md:`/`lg:` Tailwind rules of the wide layout in force there, and pointer positions are divided by the zoom ratio
 
 #### 2. Waterfall Display (`waterfall.js` + `lib/`)
 - Canvas-based spectrum and waterfall rendering and colormaps in `waterfall.js` (plain JS, not a component); the **Auto Adj.** brightness/contrast remap is `lib/wfAutoLevel.js`
@@ -201,6 +204,7 @@ The web-based user interface built with Svelte and Vite.
 - Band plan and marker overlays through `lib/FrequencyMarkers.svelte`
 - The audio analyser is `lib/Spectrogram.svelte`, with the SSB audio report in `lib/SsbReport.svelte` and the AM/FM report in `lib/AmFmReport.svelte`; their RF measurements (occupied width, the SSB carrier and opposite sideband, AM depth and FM deviation, the AM/FM RF view) come from `measureOccupied`, `measureSsb`, `measureAmFm` and `getRfSlice` in `waterfall.js`, which while the analyser is open keeps a hidden fine-detail waterfall connection centred on the dial (`detailFollow`), so they work at any zoom; adapted from PhantomSDR-ORSAT by F1NSK
 - The 3D spectrum is `lib/Waterfall3D.svelte` (WebGL2): while it is open, `waterfall.js` hands it every line with the waterfall's own levels (Min/Max and Auto Adj. applied), the zoom range and the colour map through `waterfall.view3d`; adapted from PhantomSDR-ORSAT by F1NSK
+- Activity markers through `lib/ActivityMarkers.svelte`: an overlay along the top of the 2D and 3D spectrum that fetches `/activity.json`, with its slide switch in the top-left corner (remembered in the browser)
 
 #### 3. Controls (`App.svelte` + `lib/`)
 - Frequency input/display — `lib/FrequencyInput.svelte`
@@ -223,6 +227,7 @@ The web-based user interface built with Svelte and Vite.
 - Playback buffer control (`playoutControl.js`): `ArrivalMeter` measures how irregularly packets arrive against the stream's own timeline, and the drift between the receiver's sample clock and the listener's sound card; `CushionController` keeps the smallest buffer seen in the last minute close to the buffer preset's margin, by cutting or repeating one pitch-matched period (`spliceOut` / `spliceIn`) of the audio going to the loudspeaker. Decoders and recordings get the untouched stream. Applies to the scheduled-buffer path that every listener on a plain-http station uses; `?drain=0` switches it off, `?diag=1` shows its figures
 - Distributes raw PCM (taken before the browser's noise reduction and mute; the server AGC is held on Slow while a decoder is open) to the mode decoders
 - AI noise reduction: `lib/rnnoise.js` loads the RNNoise WebAssembly module (`@jitsi/rnnoise-wasm`) on first use; `audio.js` runs it on voice modes only, after the decoder tap, so the decoders never hear it
+- The decoders are told `audioOutputSps`, the rate they really receive after the page's resampler (12000 Hz), not the channel's true rate (about 12016 Hz on an RX888)
 
 #### 4a. Mode decoders and their workers
 
@@ -241,7 +246,7 @@ Each of the heavy mode decoders runs in its own Web Worker so that decoding neve
 - **Selection, not summing.** Two sites hear the same transmission over different ionospheric paths, so their waveforms have unrelated phase; adding them sounds comb-filtered. Coherent combining would need a common clock, which two receivers over the internet cannot share. The two streams are only ever mixed during a 30 ms crossfade
 - Alignment correlates the two **audio envelopes** (log power at 100 Hz), never the waveforms — the envelope survives both the path and any codec. A lock is only trusted once a second, independent search agrees with it, which rejects the confident-but-wrong delay two antiphase-fading sites would otherwise produce
 - The remote is **rate-locked** to the local stream first. Two receivers are two clocks and two decimation chains, so their audio arrives up to 2% apart even when both declare 12 kHz — 240 samples a second of creep, which no correlation can hold. The ratio is measured from how many samples each side actually delivers and applied by a resampler that carries its fractional phase across blocks, so an arbitrary ratio holds indefinitely
-- Site choice uses a percentile SNR measured on **content-aligned** samples, with hysteresis, a dwell timer and a fast escape hatch for a collapsed incumbent. Levels are matched noise-to-noise, so a switch does not change the background hiss
+- Site choice uses a percentile SNR measured on **content-aligned** samples, with hysteresis, a dwell timer and a fast escape hatch for a collapsed incumbent. Levels are matched noise-to-noise, so a switch does not change the background hiss — and at each switch the incoming site is also trimmed to the outgoing site's **voice** level (speech blocks of the last 2 s, noise power removed), easing back with a 6 s time constant, so QSB reversing the two sites gives no step in loudness; `?divmatch=off` keeps the noise match only
 - Decoders keep the **local** stream: FT8, JS8, WSPR and RADE integrate coherently across a slot, and a mid-slot switch is a phase discontinuity that can cost the decode
 
 #### 4c. Diversity sources (`remoteSource.js`, `kiwiSource.js`, `uberSource.js`, `webSdrSource.js`)
@@ -304,11 +309,14 @@ frequencylist/
 ├── generate-current-shortwave.py
 ├── update-eibi.sh            # fetches the EiBi schedule for the EiBi window, at most once a day
 ├── generate-eibi.py          # turns it into frontend/public/eibi.json and frontend/dist/eibi.json
+├── blacklist.txt             # station names left out of the markers, one per line (ships empty)
 ├── update-markers.sh         # refreshes everything above from the online schedules
 └── README.md
 ```
 
 The EiBi window (the **EiBi** button) uses a second, separate list. `update-markers.sh` first runs `update-eibi.sh`, which checks the EiBi schedule (http://www.eibispace.de/dx/) at most once a day and downloads it only when EiBi has published a new one, switching to the next season's list (summer A, winter B) by itself; `generate-eibi.py` turns it into `eibi.json` for the page and works out each station's receiver mode. Run `./frequencylist/update-eibi.sh --force` to fetch it at once. A failed download never stops the markers update. `update.sh` updates both scripts and asks first if you edited them. `update-markers.sh` also tags every HFCC entry it writes to `markers.json` with `"source": "hfcc"`; the EiBi window's **Hide HFCC markers** hides exactly those.
+
+`blacklist.txt` lists the broadcast stations you do not want among the markers, one name per line (capital letters do not matter). `update-markers.sh` leaves out every station whose name contains one of them; where several stations share one frequency, only the blacklisted one is taken out of the label and the others stay. DRM markers are never left out. A missing or empty file changes nothing, and `update.sh` never touches it.
 
 ### Format (`mymarkers.json`, `shortwavestations.json`)
 
@@ -343,6 +351,11 @@ iq = true
 # config without them behaves as it always did. See CONNECTION_LIMITS.md.
 per_ip = 3              # simultaneous listeners from one address
 per_ip_rate = 40        # new sockets per minute from one address
+
+[activity]
+# Activity markers on the spectrum (SSB/CW/digital) — on by default
+enabled = true
+# bands = ["7000000-7200000", "14000000-14350000"]   # default: the amateur bands inside this receiver's coverage
 
 [websdr]
 # Online registration

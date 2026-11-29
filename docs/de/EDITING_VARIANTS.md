@@ -68,7 +68,7 @@ Der Einstiegspunkt. Nichts außer der Instanziierung von App und den zwei `__PHA
 
 Die gesamte Anwendung: Wasserfall, Abstimmung, Dekoder, Lesezeichen, Bedienfelder, Desktop-Layout UND das responsive Handy-Layout. Nahezu jede Änderung, die Sie je vornehmen werden, gehört hierher.
 
-### `frontend/src/lib/SMeterAnalog.svelte` — 824 Zeilen
+### `frontend/src/lib/SMeterAnalog.svelte` — 858 Zeilen
 
 Das Zeigerinstrument, vollständig: Zeichnen des Zifferblatts, Zeiger, die Umschaltung hell/dunkel samt zugehörigem localStorage-Schlüssel und die Zeigerglättung.
 
@@ -113,15 +113,14 @@ Es meldet die aktuelle Vorgabe, setzt die neue, erhöht den Reset-Zähler (immer
 Das einmalige Zurücksetzen des Zählers überschreibt alle, auch Besucher, die bewusst ihr eigenes Skalenbild angeklickt haben. Das ist beabsichtigt: nur so lässt sich die ganze Seite wieder auf ein Aussehen bringen. Mit `--no-reset` lassen Sie sie in Ruhe.
 
 
-### `frontend/src/lib/SMeterDigital.svelte` — 184 Zeilen
+### `frontend/src/lib/SMeterDigital.svelte` — 177 Zeilen
 
 Das Balkeninstrument, vollständig.
 
-- Eingangs-Props: `rawDb` — der ROHE Wert von `audio.getPowerDb()`
-- `smeterOffset` — `audio.smeter_offset`
+- Eingangs-Props: `dbm` — der dBm-Wert, den das Instrument anzeigt (`smeterShownDbm`)
 - `mobile` — kleinere Canvas-Attribute
 
-> **HINWEIS:** Dieses Instrument wird bewusst aus der ROHEN Leistung plus Offset gespeist, NICHT aus dem kalibrierten dBm-Wert des analogen Zifferblatts. Es hat schon immer seine eigene Abbildung gehabt. Ihm den kalibrierten Wert zu geben, würde auf jeder digitalen Station jede Anzeige verschieben. Diese beiden Eingänge nicht „vereinheitlichen“.
+> **HINWEIS:** Seit 6.1.0 wird dieses Instrument aus demselben dBm-Wert wie das analoge Zifferblatt gespeist und leuchtet bis zu diesem Wert auf seiner aufgedruckten Skala (`barSegments` in `lib/sUnits.js`), sodass Balken, Anzeige und Zeiger übereinstimmen. `audio.smeter_offset` wird nicht mehr gelesen.
 
 ### `frontend/src/lib/BandSelector.svelte` — 69 Zeilen
 
@@ -164,9 +163,7 @@ Schreiben Sie beide Alternativen wie oben als vollständige Literale aus. Tailwi
 Im `<script>`-Block: Versuchen Sie, gar nicht zu verzweigen. Das Skript berechnet bewusst bei jedem Tick die Eingaben BEIDER Instrumente —
 
 ```js
-smeterDbm    = powerDb;                    // analoges Zifferblatt
-smeterRawDb  = audio.getPowerDb();         // digitales Instrument
-smeterOffset = audio.smeter_offset;        // digitales Instrument
+smeterShownDbm = window._lastPowerDb + 5;  // beide Instrumente
 ```
 
 — sodass nur das Markup auswählen muss. Deshalb gibt es in einer Datei mit 17000 Zeilen nur 15 Variantenweichen. Halten Sie das so; Verzweigungen auf Skriptebene haben die vier alten Dateien auseinanderdriften lassen.

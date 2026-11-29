@@ -856,3 +856,17 @@ float       get_osd_nhard(int i)    { return (i>=0&&i<s_count)?(float)s_results[
 float       get_bp_err(int i)       { return (i>=0&&i<s_count)?(float)s_results[i].bp_errors:0.0f; }
 #endif
 float       get_dt(int i)           { return (i>=0&&i<s_count)?s_results[i].dt:0.0f; }
+
+/// Transmit: message text -> channel tones (rig station FT8/FT4 TX).
+/// protocol 0 = FT8, 1 = FT4 (FT2 sends FT4 tones at double speed).
+/// Writes FT8_NN (79) or FT4_NN (105) tone numbers to `tones`; returns
+/// that count, or -1 when the text cannot be packed into a 77-bit message.
+/// Hashed calls (<...>) use this module's decode-side hash table.
+int ftx_encode_text(const char *text, int protocol, uint8_t *tones)
+{
+    ftx_message_t msg;
+    if (ftx_message_encode(&msg, &s_hash_if, text) != FTX_MESSAGE_RC_OK) return -1;
+    if (protocol == 0) { ft8_encode(msg.payload, tones); return FT8_NN; }
+    ft4_encode(msg.payload, tones);
+    return FT4_NN;
+}

@@ -9,6 +9,8 @@ const config = {
   plugins: [
     //Some plugins, like tailwindcss/nesting, need to run before Tailwind,
     tailwindcss(),
+    // md:/lg: kept on for the zoomed desktop page (html.desk-scaled)
+    require("./postcss-desk-scaled.cjs")(),
     //But others, like autoprefixer, need to run after,
     autoprefixer(),
     !dev &&

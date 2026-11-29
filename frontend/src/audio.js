@@ -122,6 +122,18 @@ import { js8Period, js8CaptureSamples,
 // ── Decoder Web Worker ────────────────────────────────────────────────────
 // All heavy decoding (FT8, FT4, WSPR) runs off the main thread so audio
 // playback and the UI never freeze at slot boundaries.
+// Rig station audio: packet.data is Float32 mono bytes (see _buildDecoder).
+class PcmPassDecoder {
+  decode(encoded) {
+    if (!encoded || !encoded.byteLength) return new Float32Array(0);
+    const n = Math.floor(encoded.byteLength / 4);
+    const out = new Float32Array(n);
+    out.set(new Float32Array(encoded.buffer.slice(encoded.byteOffset, encoded.byteOffset + n * 4)));
+    return out;
+  }
+  free() {}
+}
+
 const _decoderWorker = new Worker(
   new URL('./decoder.worker.js', import.meta.url),
   { type: 'module' }
@@ -930,7 +942,7 @@ export default class SpectrumAudio {
     this.navtexCallback = null;
     this._navtexDecoder = new FSKWorkerProxy({
       role: 'navtex',
-      sampleRate: () => this.trueAudioSps || this.audioOutputSps || 12000,
+      sampleRate: () => this.decoderPcmSps(),
       callback: (event) => {
         if (typeof this.navtexCallback === 'function') this.navtexCallback(event);
       }
@@ -943,7 +955,7 @@ export default class SpectrumAudio {
     this.decodeHFDL   = false;
     this.hfdlCallback = null;
     this._hfdlDecoder = new HFDLWorkerProxy({
-      sampleRate: () => this.trueAudioSps || this.audioOutputSps || 12000,
+      sampleRate: () => this.decoderPcmSps(),
       callback: (event) => {
         if (typeof this.hfdlCallback === 'function') this.hfdlCallback(event);
       }
@@ -955,7 +967,7 @@ export default class SpectrumAudio {
     this.decodeServices   = false;
     this.servicesCallback = null;
     this._servicesDecoder = new ServicesWorkerProxy({
-      sampleRate: () => this.trueAudioSps || this.audioOutputSps || 12000,
+      sampleRate: () => this.decoderPcmSps(),
       callback: (event) => {
         if (typeof this.servicesCallback === 'function') this.servicesCallback(event);
       }
@@ -988,7 +1000,7 @@ export default class SpectrumAudio {
     this.decodeModeID   = false;
     this.modeIDCallback = null;
     this._modeIdEngine  = new ModeIdWorkerProxy({
-      sampleRate: () => this.trueAudioSps || this.audioOutputSps || 12000,
+      sampleRate: () => this.decoderPcmSps(),
       callback: (event) => {
         if (typeof this.modeIDCallback === 'function') this.modeIDCallback(event);
       }
@@ -1001,7 +1013,7 @@ export default class SpectrumAudio {
     this._fskDecoder = new FSKWorkerProxy({
       role: 'fsk',
       variant: this.fskVariant,
-      sampleRate: () => this.trueAudioSps || this.audioOutputSps || 12000,
+      sampleRate: () => this.decoderPcmSps(),
       callback: (event) => {
         if (typeof this.fskCallback === 'function') this.fskCallback(event);
       }
@@ -3156,7 +3168,12 @@ setAGC(newAGCSpeed) {
       this.decoder = null;
     }
 
-    if (codec === 'opus') {
+    if (codec === 'pcm') {
+      // Rig station (Desktop PhantomSDR+): the local stand-in server sends the
+      // transceiver's own audio as plain Float32 mono at audio_max_sps, already
+      // at the level the decoders expect. No codec, no resampling.
+      this.decoder = new PcmPassDecoder();
+    } else if (codec === 'opus') {
       // Use WASM-based Opus ML decoder for raw Opus frames.  Build it at the
       // current channel count (2 for C-QUAM) up front so we don't create a mono
       // decoder and immediately rebuild it stereo via setChannels().
@@ -3266,7 +3283,7 @@ setAGC(newAGCSpeed) {
   // stereo is active, the configured default — normally FLAC — otherwise).
   // No-op if the codec is unchanged.  A brief audio gap at the swap is expected.
   switchCodec(codec) {
-    const c = (codec === 'opus') ? 'opus' : 'flac';
+    const c = (codec === 'opus') ? 'opus' : (codec === 'pcm') ? 'pcm' : 'flac';
     if (!this.settings) this.settings = {};
     if (this.settings.audio_compression === c) return;
     if (!this.audioCtx) {
@@ -4094,6 +4111,9 @@ setAGC(newAGCSpeed) {
       // Carrier offset (Hz) and lock quality (0..1); only sent while SAM runs.
       this.samOffsetHz = typeof packet.sam_hz === 'number' ? packet.sam_hz : null;
       this.samQuality  = typeof packet.sam_q  === 'number' ? packet.sam_q  : null;
+      // C-QUAM stereo state from the server (newer servers notch the 25 Hz
+      // pilot out of the audio, so the local detector below cannot hear it).
+      this._serverPilot = typeof packet.pilot === 'boolean' ? packet.pilot : null;
 
       // Runtime codec switch: the server tags each audio packet with the codec
       // that produced it (see audio.cpp).  When it changes — e.g. FLAC→Opus as
@@ -4182,7 +4202,14 @@ setAGC(newAGCSpeed) {
     const sc = Number.isFinite(scale) && scale > 1 ? scale : 1
     const lowLat = this.decoder instanceof FlacLowLatencyDecoder
     let pcmArray = lowLat ? this.decoder.decode(encoded, 1 / sc) : this.decoder.decode(encoded)
-    if (!lowLat && sc > 1 && pcmArray && pcmArray.length) {
+    if (!lowLat && sc > 1 && pcmArray && pcmArray.channelData) {
+      // Stereo (C-QUAM on FLAC, ?flac=wasm): one array per channel.
+      pcmArray.channelData = pcmArray.channelData.map((ch) => {
+        const d = new Float32Array(ch.length)
+        for (let i = 0; i < d.length; i++) d[i] = ch[i] / sc
+        return d
+      })
+    } else if (!lowLat && sc > 1 && pcmArray && pcmArray.length) {
       // Not asked for with these decoders; only a stray labelled packet.
       const d = new Float32Array(pcmArray.length)
       for (let i = 0; i < d.length; i++) d[i] = pcmArray[i] / sc
@@ -4247,7 +4274,9 @@ setAGC(newAGCSpeed) {
     // pcmArray is interleaved [L0,R0,L1,R1,...] here.  A genuine C-QUAM
     // transmission carries a 25 Hz pilot in the L−R difference channel; mono AM
     // does not.  Drives the QUAM button's green indicator in the UI.
-    if (this.channels === 2 && this.demodulation !== 'IQ') {
+    if (this.channels === 2 && this.demodulation !== 'IQ' && this._serverPilot !== null) {
+      this.cquamPilotDetected = this._serverPilot
+    } else if (this.channels === 2 && this.demodulation !== 'IQ') {
       this._updateCquamPilot(pcmArray, this.audioOutputSps || 12000)
     } else if (this.cquamPilotDetected || this._pilot) {
       this.cquamPilotDetected = false
@@ -4558,7 +4587,13 @@ setAGC(newAGCSpeed) {
 
     this.diversity = new DiversityCombiner({
       sampleRate: this.audioOutputSps,
-      remoteCalibDb
+      remoteCalibDb,
+      // Voice level matched at each site switch (default).  ?divmatch=off
+      // restores the plain noise match, for comparison.
+      voiceMatch: (() => {
+        try { return new URLSearchParams(window.location.search).get('divmatch') !== 'off' }
+        catch (e) { return true }
+      })()
     })
     this.diversityEndpoint = endpoint
     this.diversityType = type
@@ -5346,6 +5381,12 @@ _updateCTCSSGate(rawPcm) {
   _ftxRenderSpot(mode, message, baseLocation) {
     const row = document.createElement('div');
     row.classList.add('glass-message', 'ftx-grid', 'p-2', 'rounded-lg', 'text-sm');
+    // For the rig station's reply-on-double-click.
+    row.dataset.ftxText = message.text || '';
+    row.dataset.ftxSnr = Number.isFinite(message.snr) ? String(Math.round(message.snr)) : '';
+    row.dataset.ftxFreq = Number.isFinite(message.freq) ? String(Math.round(message.freq)) : '';
+    row.dataset.ftxSlot = String(this._ftxCurSlot || 0);
+    row.dataset.ftxMode = mode;
 
     const cell = (classes, text) => {
       const d = document.createElement('div');
@@ -5423,6 +5464,16 @@ _updateCTCSSGate(rawPcm) {
     // below.
     this._ftxAutoCalibrate(mode, decodedMessages || []);
 
+    // The slot these decodes came from (they arrive during the next one), for
+    // anyone listening - the rig station's FT8/FT4 transmit sequencer.
+    const P = mode === 'FT4' ? 7.5 : mode === 'FT2' ? 3.75 : 15;
+    this._ftxCurSlot = (Math.floor(Date.now() / 1000 / P) - 1) * P;
+    try {
+      window.dispatchEvent(new CustomEvent('ftx-decodes', {
+        detail: { mode, slotStart: this._ftxCurSlot, messages: decodedMessages || [] }
+      }));
+    } catch (e) { /* no listener is fine */ }
+
     const list = document.getElementById('ft8MessagesList');
     if (!list || !decodedMessages || decodedMessages.length === 0) return;
 
@@ -5447,11 +5498,10 @@ _updateCTCSSGate(rawPcm) {
 
   // For FT8
   extractGridLocators(message) {
-    // Regular expression for matching grid locators
-    const regex = /[A-R]{2}[0-9]{2}([A-X]{2})?/gi;
-
-    // Find matches in the provided message
-    const matches = message.match(regex);
+    // Whole words only: inside a callsign ("DL50IPARC") the same letters are
+    // no locator. RR73 is a message (WSJT-X never reads it as a square).
+    const matches = String(message || '').split(/\s+/)
+      .filter((w) => /^[A-R]{2}[0-9]{2}([A-X]{2})?$/i.test(w) && w.toUpperCase() !== 'RR73');
 
     // Ensure unique matches, as the same locator might appear more than once
     const uniqueLocators = matches ? Array.from(new Set(matches)) : [];
@@ -8048,6 +8098,19 @@ js8Pending() {
     this.decodeServices = !!n;
     this._servicesDecoder.setEnabled(this.decodeServices);
     console.log('[SERVICES]', n ? `▶ ${n}` : '■ off');
+  }
+
+  /**
+   * Sample rate of the PCM the decoders get from playAudio(). The codec stage
+   * (FlacLowLatencyDecoder, the wasm Audio wrapper, the Opus adapter) has
+   * already resampled the channel from trueAudioSps to audioOutputSps, so that
+   * is the rate of what they receive — measured on the page: 12002.7 samples/s
+   * over 60 s, while trueAudioSps was 12016.3 (RX888, fft_size 4194304).
+   * Telling them trueAudioSps put every decoder 0.13 % off (2400-Bd PSK lost
+   * its frames). FT8/FT4 and SSTV already used audioOutputSps.
+   */
+  decoderPcmSps() {
+    return this.audioOutputSps || this.trueAudioSps || 12000;
   }
 
   setServicesCallback(fn) {

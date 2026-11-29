@@ -103,6 +103,8 @@ Al cargarse la página verá:
 
 Los tres paneles bajo la cascada se desplazan como una sola página; en una ventana estrecha se apilan en lugar de ponerse uno al lado del otro. **RADE-v2U**, **RADE-v1L** y **RADE-v1U** están en la propia línea del encabezado *Modes*, a su derecha.
 
+En una ventana del navegador de 640 a 1379 px de ancho se muestra la página de escritorio completa como en una pantalla ancha, reducida para que quepa (alrededor del 92 % a 1280 px, 73 % a 1024 px, 50 % a 700 px); solo en ventanas más estrechas se apilan los paneles. La página /mobile no cambia.
+
 ### 1. Cascada (waterfall)
 
 La cascada es una representación visual de las señales de radio:
@@ -282,7 +284,7 @@ El S-metro indica la intensidad de la señal:
 
 **Consejo**: para obtener el mejor audio, sintonice señales que marquen S7 o más.
 
-**Cambiar la esfera del instrumento**: en el S-meter analógico (de aguja), haga clic sobre el propio instrumento —o enfóquelo y pulse Enter o Espacio— para recorrer tres fondos: metal cepillado oscuro, una esfera clara gris pálido y una cálida esfera ámbar de estilo vintage. Su navegador recuerda la elección, así que sigue ahí tras una recarga o un reinicio. Es por navegador y por dirección: abrir el receptor por nombre de host y por IP da dos ajustes separados, y una ventana privada siempre parte del valor por defecto del sitio.
+**Cambiar la esfera del instrumento**: en el S-meter analógico (de aguja), haga clic sobre el propio instrumento —o enfóquelo y pulse Enter o Espacio— para recorrer tres fondos: metal cepillado oscuro, una esfera clara gris pálido y una cálida esfera ámbar de estilo vintage. Su navegador recuerda la elección, así que sigue ahí tras una recarga o un reinicio. Es por navegador y por dirección: abrir el receptor por nombre de host y por IP da dos ajustes separados, y una ventana privada siempre parte del valor por defecto del sitio. En el tema claro (véase *Tema claro*) el instrumento muestra su esfera clara; cada tema guarda su propia esfera, así que un clic allí solo cambia la esfera del tema claro.
 
 **Por encima de 30 MHz** el S-metro sigue la norma de VHF de la IARU Región 1: allí S9 está en −93 dBm en lugar de −73 dBm en HF, igualmente con seis dB por unidad S. La aguja y la barra cambian solas con la frecuencia sintonizada; las cifras en dBm y dBµV muestran siempre el nivel medido. Algunas estaciones configuran además sus receptores de VHF/UHF para que los medidores se queden en **0 con el canal vacío**, como en un transceptor de VHF/UHF: por encima de 60 MHz la aguja y la barra solo suben entonces cuando una señal destaca sobre el ruido. Las cifras de dBm, dBµV, SNR y NF muestran siempre los valores reales.
 
@@ -341,6 +343,8 @@ El AGC mantiene el audio a un nivel estable. Los cuatro botones funcionan como e
 - **Fast**: sin retención; la ganancia se recupera en unos 0,3 s. El ruido sube entre palabras y el desvanecimiento rápido se sigue de cerca. Bueno para CW y para distinguir una estación débil entre otras fuertes.
 - **Medium**: retiene 0,25 s y luego se recupera en unos 1,2 s. Un buen ajuste de uso diario para SSB.
 - **Slow**: retiene 1 s y luego se recupera en unos 3 s. El fondo se mantiene bajo entre palabras y entre pasadas; una estación débil justo después de una fuerte suena más baja durante unos segundos.
+
+**En AM y QUAM** el AGC sigue a la portadora de la emisora y no al audio, como hace un receptor de AM: la ganancia se queda quieta en las pausas del programa, así que el ruido no crece entre palabras y la emisora conserva su propia dinámica. Aquí los botones fijan la rapidez con que la ganancia se recupera tras un desvanecimiento: Fast 0,1 s, Auto y Medium 0,3 s, Slow 1 s. Entre emisoras — un canal vacío o una portadora lejana hundida en el ruido — se oye un soplido débil y constante unos 10–14 dB por debajo de las emisoras, y pasar de canal en canal se desliza como en una radio analógica, sin huecos. **En FM** la ganancia es fija y el nivel lo marca la desviación: quien habla fuerte suena más alto que quien habla bajo y nada bombea en las pausas; sin señal se oye el ruido habitual de FM hasta que el squelch se cierra.
 
 **Mientras haya un decodificador abierto**, el AGC se mantiene en Slow, sea cual sea el botón seleccionado: el decodificador oye el mismo audio que usted y necesita una ganancia estable. Junto al título AGC aparece una pequeña nota **Slow (decoder)**, y su propia elección vuelve en cuanto se cierra el último decodificador.
 
@@ -434,6 +438,10 @@ Como en un WebSDR, la dirección IP de ningún oyente se muestra a los demás �
 
 La ventana Users muestra también qué decodificador usa cada oyente — FT8, CW, DRM, HFDL, etc. — como una pequeña etiqueta verde tras el modo, y las Estadísticas de usuarios tienen un panel **Decoder Popularity**: cuántas sesiones usaron cada decodificador. En la ventana Users abierta desde la página del receptor, **Tune** junto a un oyente le pone en lo que él escucha: la misma frecuencia y modo, su ancho de filtro y su decodificador — que se inicia para usted, o se detiene el suyo si él no usa ninguno. Después la banda se encuadra como con **To Band**: la cascada muestra toda la banda en la que está, con el brillo, el contraste y el paso de sintonía de esa banda.
 
+### Tema claro
+
+El botón **☀️**, justo después de **Open Additional Info**, cambia la página a un tema claro; en la página clara muestra una luna y vuelve al tema oscuro. Los paneles, los botones, las ventanas de los decodificadores y las ventanas emergentes pasan a gris claro, en los grises de la esfera clara del S-meter analógico — y el propio instrumento adopta esa esfera. Las pantallas siguen oscuras a propósito, como las de un receptor real: la cascada y el espectro, la casilla de la frecuencia, las ventanas de texto de los decodificadores, el DX Cluster y la tabla EiBi. La imagen de fondo de la estación también se mantiene. El tema oscuro es el predeterminado; su navegador recuerda la elección.
+
 ### Propagación en las bandas
 
 Bajo **Open Additional Info**, junto a *Current band propagation and statistics:*, el botón **🌐 Propagation** abre una página con las condiciones de las bandas para la ubicación de este receptor. Califica cada banda de 160 m a 6 m como Good, Fair, Poor o Closed, para cinco distancias (hasta 300 km, 300–1000 km, 1000–2000 km, 2000–3000 km y DX a más de 3000 km). La calificación sale de las mediciones en directo de las ionosondas más cercanas (foF2 y MUF), la posición del sol y los datos solares y geomagnéticos (flujo solar, Kp, rayos X, viento solar). El mapa es un globo centrado en la estación: arrástrelo para girarlo, arrastre con el botón derecho (o Ctrl + arrastrar) para inclinarlo, y **2D / 3D** cambia a un mapa plano. Sus anillos de **alcance por banda** muestran, para cada banda abierta, un anillo discontinuo donde termina su zona de salto y uno continuo en su alcance máximo; la leyenda bajo el mapa da el intervalo de cada banda, y un clic en una banda muestra solo su zona abierta, sombreada por Good / Fair / Poor. El globo muestra además las curvas de MUF y foF2, el día y la noche con la línea gris, y todas las ionosondas que informan ahora en el mundo — brillantes las usadas aquí. Los interruptores de capas en su esquina activan o desactivan cada una. Los anillos siguen a la ionosfera dirección por dirección — donde se refleja el trayecto, el sol allí, el óvalo auroral —, así que una banda suele llegar más lejos hacia un lado que hacia otro; la tabla de arriba es la vista justo encima de la estación. El globo necesita un navegador con WebGL2. La página se actualiza sola cada 10 minutos. Es una estimación para trayectos desde este receptor, no un registro de lo que se está oyendo.
@@ -465,6 +473,14 @@ El interruptor **Auto Adj.** de los controles de la cascada ajusta por usted el 
 El botón **3D**, junto a **Reverse** en los controles de la cascada, convierte el espectro en un relieve de los últimos segundos: la frecuencia a lo ancho, el tiempo hacia el fondo de la pantalla y la intensidad de la señal como altura. Usa los mismos colores, el mismo brillo (Min), el mismo contraste (Max) y el mismo Auto Adj. que la cascada, y sigue el zoom y el arrastre como el espectro plano. Un clic sintoniza, arrastrar recorre la banda y la rueda del ratón hace zoom, exactamente como en el espectro plano. El relieve se estrecha hacia el fondo como una mesa vista en ángulo, y cuanto más atrás está una fila, más bajos son sus picos. Un clic en una fila más antigua sintoniza la frecuencia de esa fila, y la frecuencia que se muestra bajo el ratón indica entonces también la edad de la fila (por ejemplo 7.074.000 · −6 s). El botón **⚙** abre dos deslizadores: **Angle** (cuánto sube el suelo hacia el fondo) y **Depth** (cuánto se estrecha el relieve y bajan sus filas hacia el fondo); **Reset** vuelve a los valores por defecto, y su ajuste se recuerda en el navegador. Las marcas de la izquierda indican cuántos segundos atrás está una fila; las de la derecha, cuántos dB por encima del nivel Min llega un pico (se ocultan mientras Auto Adj. está activo). **✕ 2D**, o el botón 3D de nuevo, vuelve al espectro plano, y su elección se recuerda en el navegador. La vista necesita WebGL2, que ofrece cualquier navegador actual; sin él el botón no aparece. Una grabación de vídeo hecha con la vista 3D abierta graba la vista 3D en lugar del espectro plano. La vista 3D está adaptada de PhantomSDR-ORSAT, de F1NSK.
 
 **Línea del cursor.** Dondequiera que esté el ratón sobre el espectro, la cascada o la vista 3D, una línea amarilla discontinua marca esa frecuencia en el espectro y en la cascada, y el espectro la muestra en MHz.
+
+### Marcadores de actividad
+
+El propio receptor busca voz SSB, CW y señales digitales en las bandas de radioaficionado, y la página las marca en la parte superior del espectro, 2D y 3D: **verde** para SSB, **amarillo** para CW, **magenta** para digital. Cada barra abarca su señal, lleva una etiqueta donde hay sitio y se desvanece con el tiempo. Se activan con el pequeño interruptor deslizante de la esquina superior izquierda del espectro; hasta entonces siguen apagados, y su elección se recuerda en su navegador. Como los demás marcadores, aparecen con un tramo de 3,5 MHz o menos. Un clic en un marcador sintoniza allí, con la frecuencia y el modo (USB, LSB o CW) que determinó el receptor.
+
+Los marcadores salen del espectro de cascada que el receptor ya calcula: no se decodifica audio. Se omiten las señales por debajo de unos 10 dB de SNR (salvo SSB débil), todo lo que sea más ancho que un canal y una portadora fija que no se interrumpe en 10 minutos. Los modos digitales anchos como RADE pueden aparecer como SSB.
+
+> **Para el operador de la estación:** los marcadores están activados por defecto para las bandas de radioaficionado dentro de la cobertura del receptor (en 2 m: 144,0–144,4 MHz). Para desactivarlos, o para elegir las bandas, añada una sección `[activity]` al `config*.toml` del receptor — `enabled = false`, o `bands = ["7000000-7200000", "14000000-14350000"]` — y reinicie el receptor. Una estación aún no actualizada simplemente oculta el interruptor. También se pueden activar por receptor en el panel de administración: **Receivers → ✎ CHANGE SETTINGS → ACTIVITY MARKERS**.
 
 ### Analizador de audio
 
@@ -522,9 +538,10 @@ El manual completo — cada ajuste, los equipos admitidos, cómo se evita que lo
 
 **Características:**
 - 10 kHz de ancho, se decodifica como par estéreo en lugar de AM mono
-- La etiqueta del botón se pone **verde** por sí sola cuando está presente el piloto estéreo de 25 Hz, así se ve qué emisoras están realmente en estéreo antes de seleccionarlo
+- La etiqueta del botón se pone **verde** cuando el receptor reproduce en estéreo: el piloto estéreo de 25 Hz de la emisora está presente y limpio. En una emisora de AM corriente, en un desvanecimiento profundo o cuando otra emisora del mismo canal se cuela en la señal estéreo, reproduce en mono y la etiqueta no se pone verde. El estéreo empieza unos dos segundos después de sintonizar
+- Funcionan dos decodificadores a la vez — un decodificador C-QUAM completo para la mejor separación mientras la portadora es estable y otro más robusto mientras se desvanece — y el receptor pasa de uno a otro por sí solo. El piloto de 25 Hz se filtra del sonido
 - Desde AM, pulsar de nuevo el botón pasa a detección síncrona sobre la portadora; la etiqueta se pone **amarilla** y muestra `SAM`. Una tercera pulsación vuelve al AM normal
-- Mientras SAM funciona, bajo los indicadores de estado aparece una línea como `SAM +3.2 Hz · 97%` (con el S-meter digital, bajo VFO | modo | ancho de banda): cuánto se aparta la portadora de la emisora del dial (+ = por encima) y lo bien enganchado que está el detector — amarilla desde el 85 %, gris de nuevo por debajo del 60 %. El amarillo solo indica que hay una portadora estable, no qué modo es: una portadora AM corriente en una frecuencia marcada como DRM también la pone amarilla
+- Mientras SAM funciona, bajo los indicadores de estado aparece una línea como `SAM +3.2 Hz · 97%` (con el S-meter digital, bajo VFO | modo | ancho de banda): cuánto se aparta la portadora de la emisora del dial (+ = por encima) y lo bien enganchado que está el detector — amarilla desde el 85 %, gris de nuevo por debajo del 60 %. El amarillo solo indica que hay una portadora estable, no qué modo es: una portadora AM corriente en una frecuencia marcada como DRM también la pone amarilla Como el receptor sintoniza cada modo exactamente en la frecuencia del dial, una emisora en su frecuencia nominal marca unas pocas décimas de hercio; una cifra mayor es el desvío propio de la emisora.
 - El audio C-QUAM viaja con Opus; el resto de modos usa FLAC
 
 **Buenas prácticas:**
@@ -560,9 +577,11 @@ El manual completo — cada ajuste, los equipos admitidos, cómo se evita que lo
 - radiobalizas de navegación
 - estaciones de señales horarias
 
+**Filtro:** CW se abre con 250 Hz de ancho (±125 Hz alrededor del tono). Para escuchar más estrecho, la ventana **IF Filters** tiene los botones **100 Hz** y **250 Hz**, y los bordes de la banda de paso pueden arrastrarse aún más; a 100 Hz hay que sintonizar la señal con una precisión de unos ±50 Hz. El decodificador CW y las marcas MORSE fijan su propio filtro de ±250 Hz mientras funcionan.
+
 ### CW-L (CW, banda lateral inferior)
 
-El mismo filtro Morse de ±250 Hz que **CW**, pero el tono se toma por debajo de la portadora en lugar de por encima. Úselo cuando una señal se copie mejor por el lado bajo, o cuando una portadora interferente quede justo por encima de la deseada.
+El mismo filtro Morse de 250 Hz que **CW**, pero el tono se toma por debajo de la portadora en lugar de por encima. Úselo cuando una señal se copie mejor por el lado bajo, o cuando una portadora interferente quede justo por encima de la deseada.
 
 **No hay botón CW-L en la página de escritorio.** Su fila de modos es `USB · LSB · CW · AM · QUAM · FM · IQ`. CW-L se ofrece en la página simplificada `/mobile`, y en escritorio todavía puede fijarse mediante un enlace o un marcador que lo nombre.
 

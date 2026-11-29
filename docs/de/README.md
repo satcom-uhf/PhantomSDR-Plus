@@ -258,41 +258,28 @@ Seiten, die nach einem Update neu geladen werden, erhalten das Audio außerdem m
 
 ### S-Meter-Kalibrierung
 
-Die beiden Instrumente laufen absichtlich über **getrennte Ketten** und werden daher mit zwei verschiedenen Stellgrößen abgeglichen.
-
-#### Die zwei Stellgrößen
-
-Beide stehen im Abschnitt `[input]` der Konfigurationsdatei, mit der der Server gestartet wird (`config.toml`, `config-rx888mk2.toml` usw.):
+Seit 6.1.0 kalibriert **eine Einstellung** beide Instrumente: `analog_smeter_offset` im Abschnitt `[input]` der Konfigurationsdatei, mit der der Server gestartet wird (`config.toml`, `config-rx888mk2.toml` usw.). Der analoge Zeiger, der digitale Balken, der Balken von /mobile und die Anzeigen dBm / dBµV / NF folgen ihr.
 
 ```toml
 [input]
-smeter_offset=5         # nur der digitale Balken
-analog_smeter_offset=5  # nur der analoge Zeiger
+analog_smeter_offset=5  # beide Instrumente und ihre dBm-Anzeige
 ```
 
-#### Analoge Kette
+`smeter_offset`, das früher allein den digitalen Balken einstellte, wird nicht mehr verwendet; es kann in der Datei stehen bleiben.
+
+#### So zeigen die Instrumente an
 
 ```
-angezeigte dBm = -130 + (rawDb + analog_smeter_offset + 130) x 1,1
+angezeigte dBm = -130 + (rawDb + analog_smeter_offset + 130) x 1,1 + 5
 ```
 
-#### Digitale Kette
-
-```
-value    = (rawDb / 150) x 100 + smeter_offset   -> begrenzt auf [-100, 0]
-segments = round((value + 100) x 35 / 100) + DIGITAL_BAR_TRIM
-```
-
-#### Die LED-Fenster werden in beiden Instrumenten analog gespeist
-
-Die Fenster dBm / dBµV / SNR / NF lesen in **beiden** Instrumenten den analog kalibrierten Wert und addieren einen festen `VISUAL_DBM_OFFSET` von 5, fest verdrahtet in `SMeterAnalog.svelte` und `SMeterDigital.svelte`. Daraus folgt:
+Zeiger und Balken gehen zu diesem dBm-Wert auf ihrer aufgedruckten Skala: S1 = −121 dBm, S9 = −73 dBm, 6 dB pro S-Stufe bis S9, darüber 20 dB pro Beschriftung bis +60 (−13 dBm); oberhalb von 30 MHz gelten VHF-S-Stufen (S9 = −93 dBm). Anzeige, Zeiger und Balken stimmen daher immer überein. Die 5 dB am Ende sind der feste `VISUAL_DBM_OFFSET` der Instrumente.
 
 #### Vorgehen
 
 1. Einen bekannten Pegel in den Antenneneingang einspeisen (Messsender mit -73 dBm = S9), in SSB/CW mit stabiler Durchlassbreite. Die Anzeige hängt von Bandbreite und AGC ab, also zuerst Modus und Bandbreite festlegen.
-2. Ablesen, was das analoge dBm-Fenster zeigt, dann `analog_smeter_offset ~= 0,91 x (-73 - Anzeige)` setzen. Server neu starten und erneut prüfen. Ein Durchgang sollte genügen; der Zeiger sollte auf S9 stehen.
-3. Auf das digitale Instrument umschalten und `smeter_offset` so setzen, dass die Balkenlänge S9 dorthin legt, wo man es haben will — etwa 3 Einheiten pro Segment. Dieser Schritt ist reine Optik und beeinflusst die Zahlenwerte nicht.
-4. Ohne Messsender ist ein ruhiges Band mit einer Bake bekannten Pegels ein brauchbarer Ersatz, oder man legt schlicht das Grundrauschen auf einen plausiblen Wert (z. B. -120 dBm auf 20 m mit ordentlicher Antenne) — wohl wissend, dass damit die gesamte Kette einschließlich Antennengewinn kalibriert wird, nicht nur der Empfänger.
+2. Ablesen, was das dBm-Fenster zeigt, dann `analog_smeter_offset ~= 0,91 x (-73 - Anzeige)` setzen. Server neu starten und erneut prüfen. Ein Durchgang sollte genügen; Zeiger und Balken sollten beide auf S9 stehen.
+3. Ohne Messsender ist ein ruhiges Band mit einer Bake bekannten Pegels ein brauchbarer Ersatz, oder man legt schlicht das Grundrauschen auf einen plausiblen Wert (z. B. -120 dBm auf 20 m mit ordentlicher Antenne) — wohl wissend, dass damit die gesamte Kette einschließlich Antennengewinn kalibriert wird, nicht nur der Empfänger.
 
 
 ---

@@ -158,6 +158,7 @@ Le répertoire `src/` contient l'implémentation du backend en C++.
 - Gère les connexions des utilisateurs
 - Distribue les données de spectre
 - Traite les requêtes des utilisateurs
+- Marqueurs d'activité (`activity.cpp`) : une fois par seconde, un thread de travail classe la voix SSB, la CW et les signaux numériques des bandes amateur à partir des trames de cascade que le thread FFT produit déjà, et les sert en `/activity.json` ; `[activity]` dans le TOML le désactive ou choisit les bandes
 
 #### 3. Pilotes SDR (`drivers/`)
 - Interface abstraite pour le matériel SDR
@@ -169,6 +170,7 @@ Le répertoire `src/` contient l'implémentation du backend en C++.
 - Démodulation (AM, FM, BLU, CW, etc.)
 - Filtrage et rééchantillonnage audio
 - AGC par auditeur — Auto (réglée par mode) ou Fast / Medium / Slow comme sur un transceiver, choisie par la commande `agc_speed` (`utils/audioprocessing.cpp`) — et réduction de bruit
+- Chaque mode est découpé à la fréquence exacte affichée : la part sous un bin de la FFT est retirée par un fin décalage de fréquence après l'IFFT (`signal.cpp`), si bien que SSB, CW, AM, SAM, FM et IQ ne sont plus décalés jusqu'à un bin (14,3 Hz sur un RX888)
 
 #### 5. Serveur web (`server/`)
 - Communication WebSocket
@@ -193,7 +195,8 @@ L'interface utilisateur web construite avec Svelte et Vite.
 - Structure de la mise en page
 - Orchestration des composants
 - **Rangée de boutons de décodeur** — un bouton par décodeur sur le panneau principal, juste sous le sélecteur de modes ; une pression démarre le décodeur et ouvre sa fenêtre, une seconde l'arrête. Elle a remplacé l'ancienne rangée de largeur de bande. RADE-v2U/RADE-v1L/RADE-v1U se trouvent dans `lib/ModesSelector.svelte`, à côté du sélecteur de modes et dans les fenêtres **Modes** et **Bands**.
-- **Ligne de version** — « PhantomSDR+ | v6.0.0 original from github.com/sv1btl/PhantomSDR-Plus », l'adresse servant de lien ; la même ligne figure sur la page /mobile. Le numéro de version et l'adresse se trouvent dans `lib/version.js` ; la ligne est une attribution d'auteur couverte par `ADDITIONAL_TERMS.md`.
+- **Ligne de version** — « PhantomSDR+ | v6.1.0 original from github.com/sv1btl/PhantomSDR-Plus », l'adresse servant de lien ; la même ligne figure sur la page /mobile. Le numéro de version et l'adresse se trouvent dans `lib/version.js` ; la ligne est une attribution d'auteur couverte par `ADDITIONAL_TERMS.md`.
+- **Page de bureau mise à l'échelle** — dans les fenêtres de 640 à 1379 px de large, `lib/uiZoom.js` réduit toute la mise en page de bureau pour qu'elle tienne, au lieu de basculer vers la mise en page étroite ; `frontend/postcss-desk-scaled.cjs` y maintient les règles Tailwind `md:`/`lg:` de la mise en page large, et les positions du pointeur sont divisées par le rapport de zoom
 
 #### 2. Affichage en cascade (`waterfall.js` + `lib/`)
 - Rendu du spectre et de la cascade sur canevas et palettes de couleurs dans `waterfall.js` (JS pur, pas un composant) ; le remappage luminosité/contraste de **Auto Adj.** est `lib/wfAutoLevel.js`
@@ -201,6 +204,7 @@ L'interface utilisateur web construite avec Svelte et Vite.
 - Superpositions du plan de bandes et des marqueurs via `lib/FrequencyMarkers.svelte`
 - L'analyseur audio est `lib/Spectrogram.svelte`, le bilan audio SSB `lib/SsbReport.svelte` et le bilan AM/FM `lib/AmFmReport.svelte` ; leurs mesures RF (largeur occupée, porteuse et bande opposée en SSB, taux de modulation AM et excursion FM, la vue RF en AM/FM) viennent de `measureOccupied`, `measureSsb`, `measureAmFm` et `getRfSlice` dans `waterfall.js`, qui, analyseur ouvert, garde une connexion de cascade invisible à résolution fine autour de la fréquence d'accord (`detailFollow`), si bien qu'elles fonctionnent à tout zoom ; adapté de PhantomSDR-ORSAT de F1NSK
 - Le spectre 3D est `lib/Waterfall3D.svelte` (WebGL2) : tant qu'il est ouvert, `waterfall.js` lui transmet par `waterfall.view3d` chaque ligne avec les niveaux de la cascade (Min/Max et Auto Adj. appliqués), la plage de zoom et la palette ; adapté de PhantomSDR-ORSAT de F1NSK
+- Marqueurs d'activité via `lib/ActivityMarkers.svelte` : une surcouche en haut du spectre 2D et 3D qui récupère `/activity.json`, avec son interrupteur à glissière dans le coin supérieur gauche (mémorisé dans le navigateur)
 
 #### 3. Commandes (`App.svelte` + `lib/`)
 - Saisie et affichage de la fréquence — `lib/FrequencyInput.svelte`
@@ -224,6 +228,7 @@ L'interface utilisateur web construite avec Svelte et Vite.
 - Réduction de bruit par IA : `lib/rnnoise.js` charge le module WebAssembly RNNoise (`@jitsi/rnnoise-wasm`) à la première utilisation ; `audio.js` ne l'applique qu'aux modes phonie, après la prise des décodeurs, qui ne l'entendent donc jamais
 - Le FLAC passe par `flacLowLatency.js`, qui décode chaque paquet dès qu'il arrive et ramène la fréquence réelle du flux (par exemple 12016,3 Hz) à 12000 Hz avec un rééchantillonneur à 64 coefficients (2,7 ms de retard). Le décodeur WASM de `modules/` livrait le son par blocs fixes de 1024 échantillons et retenait environ 160 ms ; il sert encore pour Opus, pour les sources de diversité et pour le FLAC quand la page est ouverte avec `?flac=wasm`
 - Contrôle du tampon de lecture (`playoutControl.js`) : `ArrivalMeter` mesure l'irrégularité d'arrivée des paquets par rapport à la chronologie propre du flux, ainsi que la dérive entre l'horloge d'échantillonnage du récepteur et la carte son de l'auditeur ; `CushionController` maintient le plus petit tampon de la dernière minute près de la marge du cran de tampon choisi, en coupant ou en répétant une période accordée à la hauteur du son (`spliceOut` / `spliceIn`) dans l'audio envoyé au haut-parleur. Les décodeurs et les enregistrements reçoivent le flux intact. S'applique au chemin à tampons planifiés qu'utilise tout auditeur d'une station en http simple ; `?drain=0` le désactive, `?diag=1` affiche ses valeurs
+- Les décodeurs reçoivent `audioOutputSps`, la cadence qu'ils obtiennent vraiment après le rééchantillonneur de la page (12000 Hz), et non la cadence réelle du canal (environ 12016 Hz sur un RX888)
 
 #### 4a. Décodeurs de modes et leurs workers
 
@@ -242,7 +247,7 @@ Chacun des décodeurs de modes lourds s'exécute dans son propre Web Worker, de 
 - **Sélection, pas addition.** Deux sites entendent la même émission par des trajets ionosphériques différents, donc leurs formes d'onde ont des phases sans rapport ; les additionner donne un filtrage en peigne. Une combinaison cohérente exigerait une horloge commune, que deux récepteurs reliés par internet ne partagent pas. Le mélange n'a lieu que pendant un fondu de 30 ms
 - L'alignement corrèle les deux **enveloppes audio** (puissance logarithmique à 100 Hz), jamais les formes d'onde — l'enveloppe survit au trajet comme à n'importe quel codec. Un verrouillage n'est retenu que si une seconde recherche indépendante concorde, ce qui écarte le décalage assuré mais faux que produiraient deux sites s'évanouissant en opposition
 - Le flux distant est d'abord **verrouillé en cadence** sur le local. Deux récepteurs, ce sont deux horloges et deux chaînes de décimation : leur audio arrive jusqu'à 2% décalé même quand tous deux annoncent 12 kHz — 240 échantillons par seconde de dérive, qu'aucune corrélation ne retient. Le rapport est mesuré d'après le nombre d'échantillons réellement livré de chaque côté et appliqué par un rééchantillonneur qui conserve sa phase fractionnaire d'un bloc à l'autre, si bien qu'un rapport quelconque tient indéfiniment
-- Le choix du site s'appuie sur un SNR par centiles mesuré sur des échantillons **alignés en contenu**, avec hystérésis, temporisation de maintien et une sortie rapide si le site actif s'effondre. Les niveaux sont appariés bruit à bruit, pour qu'un changement ne modifie pas le souffle de fond
+- Le choix du site s'appuie sur un SNR par centiles mesuré sur des échantillons **alignés en contenu**, avec hystérésis, temporisation de maintien et une sortie rapide si le site actif s'effondre. Les niveaux sont appariés bruit à bruit, pour qu'un changement ne modifie pas le souffle de fond — et à chaque bascule le site entrant est en plus ajusté au niveau de **voix** du site sortant (blocs de parole des 2 dernières secondes, puissance du bruit retirée), avec un retour de constante de temps 6 s, si bien qu'un QSB qui inverse les deux sites ne donne pas de marche de volume ; `?divmatch=off` ne garde que l'alignement sur le bruit
 - Les décodeurs conservent le flux **local** : FT8, JS8, WSPR et RADE intègrent de façon cohérente sur un intervalle, et un changement en cours d'intervalle est une discontinuité de phase qui peut coûter le décodage
 
 #### 4c. Sources de diversité (`remoteSource.js`, `kiwiSource.js`, `uberSource.js`, `webSdrSource.js`)
@@ -305,11 +310,14 @@ frequencylist/
 ├── generate-current-shortwave.py
 ├── update-eibi.sh            # récupère la grille EiBi pour la fenêtre EiBi, au plus une fois par jour
 ├── generate-eibi.py          # la transforme en frontend/public/eibi.json et frontend/dist/eibi.json
+├── blacklist.txt             # noms de stations retirés des repères, un par ligne (livré vide)
 ├── update-markers.sh         # actualise tout ce qui précède depuis les grilles en ligne
 └── README.md
 ```
 
 La fenêtre EiBi (le bouton **EiBi**) utilise une seconde liste, distincte. `update-markers.sh` lance d'abord `update-eibi.sh`, qui vérifie la grille EiBi (http://www.eibispace.de/dx/) au plus une fois par jour et ne la télécharge que si EiBi en a publié une nouvelle, en passant de lui-même à la liste de la saison suivante (été A, hiver B) ; `generate-eibi.py` la transforme en `eibi.json` pour la page et déduit le mode de chaque station. Lancez `./frequencylist/update-eibi.sh --force` pour la récupérer tout de suite. Un téléchargement raté n'arrête jamais la mise à jour des marqueurs. `update.sh` met à jour les deux scripts et demande d'abord si vous les avez modifiés. `update-markers.sh` marque aussi chaque entrée HFCC qu'il écrit dans `markers.json` avec `"source": "hfcc"` ; **Hide HFCC markers** de la fenêtre EiBi masque exactement celles-là.
+
+`blacklist.txt` liste les stations de radiodiffusion que vous ne voulez pas parmi les repères, un nom par ligne (majuscules ou minuscules, peu importe). `update-markers.sh` écarte toute station dont le nom contient l’un d’eux ; quand plusieurs stations partagent une fréquence, seule celle de la liste est retirée de l’étiquette et les autres restent. Les repères DRM ne sont jamais écartés. Un fichier absent ou vide ne change rien, et `update.sh` n’y touche jamais.
 
 ### Format (`mymarkers.json`, `shortwavestations.json`)
 
@@ -344,6 +352,11 @@ iq = true
 # une configuration sans elles se comporte comme avant. Voir CONNECTION_LIMITS.md.
 per_ip = 3              # auditeurs simultanés depuis une adresse
 per_ip_rate = 40        # nouvelles connexions par minute depuis une adresse
+
+[activity]
+# Marqueurs d'activité sur le spectre (SSB/CW/numérique) — activés par défaut
+enabled = true
+# bands = ["7000000-7200000", "14000000-14350000"]   # par défaut : les bandes amateur dans la couverture du récepteur
 
 [websdr]
 # Online registration

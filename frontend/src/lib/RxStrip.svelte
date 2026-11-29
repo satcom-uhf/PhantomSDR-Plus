@@ -520,7 +520,10 @@
       const snap = view.base >= 30e6 ? 12500 : 1 / pxPerHz > 500 ? 1000 : 100;
       hz = Math.round((view.base + (x / rect.width) * view.bw) / snap) * snap;
     }
-    return { x: marker ? (marker.f - view.base) * pxPerHz : x, hz, marker };
+    // x is in screen px; the hover line is a CSS left inside the strip, which
+    // differ when the desktop page is zoomed to fit (lib/uiZoom.js).
+    const k = rect.width > 0 ? areaEl.clientWidth / rect.width : 1;
+    return { x: (marker ? (marker.f - view.base) * pxPerHz : x) * k, hz, marker };
   }
 
   function onMove(e) {

@@ -22,6 +22,7 @@
 
 #include "js8_constants.h"
 #include "js8_decode.h"
+#include "js8_encode.h"
 
 #define MAX_RESULTS    32
 /* Decode, remove what was found, and look again. A strong station masks
@@ -142,3 +143,19 @@ int         js8_submode_period(int i)   { return (i >= 0 && i < JS8_NUM_SUBMODES
 int         js8_submode_txdur(int i)    { return (i >= 0 && i < JS8_NUM_SUBMODES) ? kJS8_submodes[i].ntxdur : 0; }
 float       js8_submode_baud(int i)     { return (i >= 0 && i < JS8_NUM_SUBMODES) ? kJS8_submodes[i].baud : 0.0f; }
 float       js8_submode_start_delay(int i) { return (i >= 0 && i < JS8_NUM_SUBMODES) ? kJS8_submodes[i].start_delay : 0.0f; }
+
+/// Transmit (rig station): 75 payload bits (72 frame + 3 i3bit, one bit per
+/// byte, MSB first) -> CRC-12, LDPC(174,87) and the 79 channel tones, through
+/// the same js8_pack_raw / js8_encode174 / js8_tones that
+/// check_against_reference.sh proves bit-identical to JS8Call's genjs8().
+/// `submode` indexes kJS8_submodes (its Costas set). Returns 79, or -1.
+int js8_encode_payload(const uint8_t *payload75, int submode, uint8_t *tones)
+{
+    if (submode < 0 || submode >= JS8_NUM_SUBMODES) return -1;
+    uint8_t bits[JS8_LDPC_K];
+    uint8_t cw[JS8_LDPC_N];
+    js8_pack_raw(payload75, bits);
+    js8_encode174(bits, cw);
+    js8_tones(cw, kJS8_submodes[submode].ncostas, tones);
+    return JS8_NN;
+}

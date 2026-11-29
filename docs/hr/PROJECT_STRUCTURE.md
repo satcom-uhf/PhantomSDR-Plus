@@ -158,6 +158,7 @@ Direktorij `src/` sadrži implementaciju pozadinskog dijela u C++-u.
 - Upravlja korisničkim vezama
 - Distribuira podatke spektra
 - Obrađuje korisničke zahtjeve
+- Oznake aktivnosti (`activity.cpp`): radna nit jednom u sekundi razvrstava SSB govor, CW i digitalne signale u amaterskim opsezima iz okvira vodopada koje FFT nit ionako stvara i poslužuje ih kao `/activity.json`; `[activity]` u TOML-u to isključuje ili bira opsege
 
 #### 3. Upravljački programi za SDR (`drivers/`)
 - Apstraktno sučelje za SDR hardver
@@ -169,6 +170,7 @@ Direktorij `src/` sadrži implementaciju pozadinskog dijela u C++-u.
 - Demodulacija (AM, FM, SSB, CW itd.)
 - Filtriranje i ponovno uzorkovanje zvuka
 - AGC po slušatelju — Auto (podešen po načinu rada) ili Fast / Medium / Slow kao na primopredajniku, odabran naredbom `agc_speed` (`utils/audioprocessing.cpp`) — i smanjenje šuma
+- Svaki način rada izrezuje se točno na frekvenciji skale: dio ispod jednog FFT bina uklanja se finim pomakom frekvencije nakon IFFT-a (`signal.cpp`), pa SSB, CW, AM, SAM, FM i IQ više ne odstupaju do jednog bina (14,3 Hz na RX888)
 
 #### 5. Web-poslužitelj (`server/`)
 - Komunikacija putem WebSocketa
@@ -193,7 +195,8 @@ Web-sučelje izgrađeno pomoću Sveltea i Vitea.
 - Struktura rasporeda
 - Usklađivanje komponenti
 - **Red gumba dekodera** — po jedan gumb za svaki dekoder na glavnoj ploči, odmah ispod izbornika načina rada; jedan pritisak pokreće dekoder i otvara njegov prozor, drugi ga zaustavlja. Zamijenio je dotadašnji red za širinu pojasa. RADE-v2U/RADE-v1L/RADE-v1U su u `lib/ModesSelector.svelte`, uz izbornik načina rada te u skočnim prozorima **Modes** i **Bands**.
-- **Redak verzije** — „PhantomSDR+ | v6.0.0 original from github.com/sv1btl/PhantomSDR-Plus”, s adresom kao poveznicom; isti redak nalazi se i na stranici /mobile. Broj verzije i adresa nalaze se u `lib/version.js`; redak je navođenje autorstva obuhvaćeno datotekom `ADDITIONAL_TERMS.md`.
+- **Redak verzije** — „PhantomSDR+ | v6.1.0 original from github.com/sv1btl/PhantomSDR-Plus”, s adresom kao poveznicom; isti redak nalazi se i na stranici /mobile. Broj verzije i adresa nalaze se u `lib/version.js`; redak je navođenje autorstva obuhvaćeno datotekom `ADDITIONAL_TERMS.md`.
+- **Umanjena desktop stranica** — u prozorima širokim 640–1379 px `lib/uiZoom.js` umanjuje cijeli desktop raspored da stane, umjesto da prijeđe na uski raspored; `frontend/postcss-desk-scaled.cjs` ondje zadržava na snazi Tailwind pravila `md:`/`lg:` širokog rasporeda, a položaji pokazivača dijele se omjerom zuma
 
 #### 2. Prikaz slapa (`waterfall.js` + `lib/`)
 - Iscrtavanje spektra i slapa na platnu (canvas) i palete boja u `waterfall.js` (čisti JS, nije komponenta); preračunavanje svjetline/kontrasta za **Auto Adj.** je `lib/wfAutoLevel.js`
@@ -201,6 +204,7 @@ Web-sučelje izgrađeno pomoću Sveltea i Vitea.
 - Preklopi plana pojaseva i oznaka putem `lib/FrequencyMarkers.svelte`
 - Audio analizator je `lib/Spectrogram.svelte`, SSB audio izvještaj `lib/SsbReport.svelte`, a AM/FM izvještaj `lib/AmFmReport.svelte`; njihova RF mjerenja (zauzeta širina, nosilac i suprotni bočni pojas kod SSB-a, dubina AM-a i devijacija FM-a, RF prikaz u AM/FM) daju `measureOccupied`, `measureSsb`, `measureAmFm` i `getRfSlice` u `waterfall.js`, koji dok je analizator otvoren drži nevidljivu vezu slapa fine rezolucije oko ugođene frekvencije (`detailFollow`), pa rade pri bilo kojem zumu; preuzet iz PhantomSDR-ORSAT autora F1NSK
 - 3D spektar je `lib/Waterfall3D.svelte` (WebGL2): dok je otvoren, `waterfall.js` mu preko `waterfall.view3d` predaje svaki red s razinama slapa (primijenjeni Min/Max i Auto Adj.), raspon zumiranja i paletu boja; preuzet iz PhantomSDR-ORSAT autora F1NSK
+- Oznake aktivnosti kroz `lib/ActivityMarkers.svelte`: sloj na vrhu 2D i 3D spektra koji dohvaća `/activity.json`, s kliznim prekidačem u gornjem lijevom kutu (pamti ga preglednik)
 
 #### 3. Kontrole (`App.svelte` + `lib/`)
 - Unos i prikaz frekvencije — `lib/FrequencyInput.svelte`
@@ -224,6 +228,7 @@ Web-sučelje izgrađeno pomoću Sveltea i Vitea.
 - Smanjenje šuma umjetnom inteligencijom: `lib/rnnoise.js` učitava RNNoise WebAssembly modul (`@jitsi/rnnoise-wasm`) pri prvoj uporabi; `audio.js` ga primjenjuje samo u govornim načinima, iza odvojka za dekodere, pa ga oni nikad ne čuju
 - FLAC ide kroz `flacLowLatency.js`, koji dekodira svaki paket u trenutku kad stigne i stvarnu brzinu toka (na primjer 12016,3 Hz) svodi na 12000 Hz resamplerom sa 64 koeficijenta (2,7 ms kašnjenja). WASM dekoder u `modules/` puštao je zvuk u fiksnim blokovima od 1024 uzorka i zadržavao oko 160 ms; i dalje se koristi za Opus, za izvore diversity prijema i za FLAC kad se stranica otvori s `?flac=wasm`
 - Upravljanje spremnikom reprodukcije (`playoutControl.js`): `ArrivalMeter` mjeri koliko nepravilno paketi stižu u odnosu na vlastitu vremensku os toka te odstupanje između takta uzorkovanja prijamnika i zvučne kartice slušatelja; `CushionController` drži najmanju popunjenost spremnika u posljednjoj minuti blizu rezerve odabranog koraka spremnika tako što izreže ili ponovi jednu periodu usklađenu s visinom tona (`spliceOut` / `spliceIn`) u zvuku koji ide prema zvučniku. Dekoderi i snimke dobivaju netaknut tok. Vrijedi za put s planiranim spremnicima koji koristi svaki slušatelj stanice na običnom http-u; `?drain=0` ga isključuje, `?diag=1` prikazuje njegove vrijednosti
+- Dekoderima se javlja `audioOutputSps`, brzina koju stvarno dobivaju nakon preuzorkovača stranice (12000 Hz), a ne stvarna brzina kanala (oko 12016 Hz na RX888)
 
 #### 4a. Dekoderi načina rada i njihovi workeri
 
@@ -242,7 +247,7 @@ Svaki od zahtjevnih dekodera načina rada izvodi se u vlastitom Web Workeru, pa 
 - **Odabir, ne zbrajanje.** Dvije lokacije čuju isti prijenos preko različitih ionosferskih putova, pa im valni oblici imaju nepovezanu fazu; zbrajanje zvuči češljasto filtrirano. Koherentno spajanje tražilo bi zajednički takt, koji dva prijamnika preko interneta ne dijele. Miješa se samo tijekom preklapanja od 30 ms
 - Poravnanje korelira dvije **zvučne ovojnice** (logaritamska snaga na 100 Hz), nikad valne oblike — ovojnica preživljava i put i bilo koji kodek. Zaključavanje se prihvaća tek kad se druga, neovisna pretraga složi, čime se odbacuje uvjerljivo ali pogrešno kašnjenje koje bi dale dvije lokacije koje blijede u protufazi
 - Udaljeni tok se najprije **zaključava po brzini** na lokalni. Dva prijamnika znače dva takta i dva lanca decimacije, pa im zvuk stiže i do 2% razmaknuto čak i kad oba prijavljuju 12 kHz — 240 uzoraka u sekundi klizanja, što nijedna korelacija ne zadržava. Omjer se mjeri iz toga koliko uzoraka svaka strana stvarno isporuči, a primjenjuje ga preuzorkivač koji nosi svoju razlomljenu fazu preko granica blokova, pa proizvoljan omjer drži neograničeno
-- Odabir lokacije koristi percentilni SNR mjeren na **sadržajno poravnatim** uzorcima, uz histerezu, mjerač zadržavanja i brzi izlaz ako aktivna lokacija propadne. Razine se usklađuju šum na šum, pa promjena ne mijenja pozadinski šum
+- Odabir lokacije koristi percentilni SNR mjeren na **sadržajno poravnatim** uzorcima, uz histerezu, mjerač zadržavanja i brzi izlaz ako aktivna lokacija propadne. Razine se usklađuju šum na šum, pa promjena ne mijenja pozadinski šum — a pri svakom prebacivanju lokacija koja preuzima dodatno se podešava na razinu **govora** one koju zamjenjuje (blokovi govora zadnje 2 s, bez snage šuma), uz povratak s vremenskom konstantom od 6 s, pa QSB koji zamijeni lokacije ne daje skok glasnoće; `?divmatch=off` zadržava samo izjednačavanje šuma
 - Dekoderi zadržavaju **lokalni** tok: FT8, JS8, WSPR i RADE integriraju koherentno kroz odsječak, a promjena usred njega prekid je faze koji može stajati dekodiranja
 
 #### 4c. Izvori diverzitija (`remoteSource.js`, `kiwiSource.js`, `uberSource.js`, `webSdrSource.js`)
@@ -306,11 +311,14 @@ frequencylist/
 ├── generate-current-shortwave.py
 ├── update-eibi.sh            # dohvaća EiBi raspored za EiBi prozor, najviše jednom dnevno
 ├── generate-eibi.py          # pretvara ga u frontend/public/eibi.json i frontend/dist/eibi.json
+├── blacklist.txt             # imena postaja koje se izostavljaju iz oznaka, jedno po retku (isporučuje se prazan)
 ├── update-markers.sh         # osvježava sve navedeno iz mrežnih rasporeda
 └── README.md
 ```
 
 EiBi prozor (gumb **EiBi**) koristi drugi, zaseban popis. `update-markers.sh` najprije pokreće `update-eibi.sh`, koji EiBi raspored (http://www.eibispace.de/dx/) provjerava najviše jednom dnevno i preuzima ga samo kad EiBi objavi novi, a na popis sljedeće sezone (ljeto A, zima B) prelazi sam; `generate-eibi.py` ga pretvara u `eibi.json` za stranicu i određuje način rada svake postaje. Pokrenite `./frequencylist/update-eibi.sh --force` za odmah. Neuspjelo preuzimanje nikad ne zaustavlja ažuriranje markera. `update.sh` ažurira obje skripte i prvo pita ako ste ih mijenjali. `update-markers.sh` također označava svaki HFCC unos koji piše u `markers.json` s `"source": "hfcc"`; **Hide HFCC markers** u EiBi prozoru skriva upravo te.
+
+`blacklist.txt` navodi radiodifuzijske postaje koje ne želite među oznakama, jedno ime po retku (velika i mala slova nisu bitna). `update-markers.sh` izostavlja svaku postaju čije ime sadrži neko od njih; kad više postaja dijeli jednu frekvenciju, iz natpisa se uklanja samo ona s popisa, a ostale ostaju. DRM oznake nikad se ne izostavljaju. Ako datoteke nema ili je prazna, ništa se ne mijenja, a `update.sh` je nikad ne dira.
 
 ### Format (`mymarkers.json`, `shortwavestations.json`)
 
@@ -345,6 +353,11 @@ iq = true
 # pa se postava bez njih ponaša kao i prije. Vidi CONNECTION_LIMITS.md.
 per_ip = 3              # istodobni slušatelji s jedne adrese
 per_ip_rate = 40        # nove veze u minuti s jedne adrese
+
+[activity]
+# Oznake aktivnosti na spektru (SSB/CW/digitalni) — zadano uključene
+enabled = true
+# bands = ["7000000-7200000", "14000000-14350000"]   # zadano: amaterski opsezi unutar pokrivenosti prijemnika
 
 [websdr]
 # Online registration

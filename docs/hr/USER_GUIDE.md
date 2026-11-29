@@ -103,6 +103,8 @@ Kada se stranica učita, vidjet ćete:
 
 Tri ploče ispod slapa pomiču se kao jedna stranica; u uskom se prozoru slažu jedna ispod druge umjesto jedna uz drugu. **RADE-v2U**, **RADE-v1L** i **RADE-v1U** stoje na samom retku naslova *Modes*, njemu zdesna.
 
+U prozoru preglednika širokom od 640 do 1379 px prikazuje se cijela desktop stranica kao na širokom zaslonu, samo smanjena da stane (oko 92 % pri 1280 px, 73 % pri 1024 px, 50 % pri 700 px); tek se u užim prozorima paneli slažu jedan ispod drugoga. Stranica /mobile ostaje ista.
+
 ### 1. Prikaz slapa
 
 Slap je vizualni prikaz radijskih signala:
@@ -281,7 +283,7 @@ S-metar prikazuje jakost signala:
 
 **Savjet**: za najbolji zvuk ugodite se na signale koji pokazuju S7 ili više.
 
-**Promjena izgleda instrumenta**: na analognom (kazaljčnom) S-metru kliknite na sam instrument — ili ga fokusirajte i pritisnite Enter ili Razmaknicu — da biste prošli kroz tri pozadine: tamni brušeni metal, svijetlu blijedosivu skalu i toplu jantarnu skalu u vintage stilu. Vaš preglednik pamti izbor, pa ostaje i nakon osvježavanja ili ponovnog pokretanja. Vrijedi po pregledniku i po adresi: otvaranje prijamnika preko imena računala i preko IP-a daje dvije odvojene postavke, a privatni prozor uvijek kreće od zadane vrijednosti stranice.
+**Promjena izgleda instrumenta**: na analognom (kazaljčnom) S-metru kliknite na sam instrument — ili ga fokusirajte i pritisnite Enter ili Razmaknicu — da biste prošli kroz tri pozadine: tamni brušeni metal, svijetlu blijedosivu skalu i toplu jantarnu skalu u vintage stilu. Vaš preglednik pamti izbor, pa ostaje i nakon osvježavanja ili ponovnog pokretanja. Vrijedi po pregledniku i po adresi: otvaranje prijamnika preko imena računala i preko IP-a daje dvije odvojene postavke, a privatni prozor uvijek kreće od zadane vrijednosti stranice. U svijetloj temi (vidi *Svijetla tema*) instrument pokazuje svoju svijetlu skalu; svaka tema pamti svoju skalu, pa klik ondje mijenja samo skalu svijetle teme.
 
 **Iznad 30 MHz** S-metar slijedi VHF standard IARU Regije 1: ondje je S9 na −93 dBm umjesto −73 dBm na kratkom valu, i dalje sa šest dB po S-jedinici. Kazaljka i traka same se prebacuju prema ugođenoj frekvenciji; vrijednosti u dBm i dBµV uvijek pokazuju izmjerenu razinu. Neke stanice svoje VHF/UHF prijemnike podese i tako da instrumenti **miruju na 0 dok je kanal prazan**, kao na VHF/UHF primopredajniku: iznad 60 MHz kazaljka i traka tada se dižu tek kad signal izađe iz šuma. Vrijednosti dBm, dBµV, SNR i NF uvijek pokazuju stvarne vrijednosti.
 
@@ -340,6 +342,8 @@ AGC drži zvuk na ujednačenoj razini. Četiri tipke rade kao preklopnik AGC-a n
 - **Fast**: bez zadržavanja; pojačanje se oporavlja za oko 0,3 s. Šum se podiže između riječi, a brzi feding prati se izbliza. Dobro za CW i za izdvajanje slabe stanice između jakih.
 - **Medium**: zadržava 0,25 s, zatim se oporavlja za oko 1,2 s. Dobra svakodnevna postavka za SSB.
 - **Slow**: zadržava 1 s, zatim se oporavlja za oko 3 s. Pozadina ostaje niska između riječi i između javljanja; slaba stanica odmah nakon jake nekoliko sekundi zvuči tiše.
+
+**U AM-u i QUAM-u** AGC prati nosilac postaje umjesto zvuka, kao AM prijemnik: pojačanje ostaje mirno u stankama programa, pa šum ne raste između riječi, a postaja zadržava vlastitu dinamiku. Ovdje tipke određuju koliko se brzo pojačanje vraća nakon fedinga: Fast 0,1 s, Auto i Medium 0,3 s, Slow 1 s. Između postaja — na praznom kanalu ili kod udaljenog nosioca utopljenog u šum — čuje se slab, ujednačen šum oko 10–14 dB ispod postaja, a prelazak s kanala na kanal klizi kao na analognom radiju, bez praznina. **U FM-u** je pojačanje fiksno, a razinu određuje devijacija: glasan govornik zvuči glasnije od tihog i ništa ne pumpa u stankama; bez signala čuje se uobičajeni FM šum dok se squelch ne zatvori.
 
 **Dok je dekoder otvoren**, AGC se drži na Slow, bez obzira na odabranu tipku: dekoder čuje isti zvuk kao i vi i treba mu ujednačeno pojačanje. Pokraj naslova AGC pojavljuje se mala napomena **Slow (decoder)**, a vaš se izbor vraća čim se zatvori posljednji dekoder.
 
@@ -434,6 +438,10 @@ Kao na WebSDR-u, IP adresa nijednog slušatelja ne prikazuje se drugima — ni u
 
 Prozor Users prikazuje i koji dekoder pojedini slušatelj koristi — FT8, CW, DRM, HFDL itd. — kao malu zelenu oznaku iza načina rada, a Statistika korisnika ima ploču **Decoder Popularity**: koliko je sesija koristilo koji dekoder. U prozoru Users otvorenom sa stranice prijemnika, **Tune** pokraj slušatelja postavlja vas na ono što on sluša: istu frekvenciju i način rada, širinu njegova filtra i njegov dekoder — pokrenut za vas, ili se vaš zaustavlja kad on ne koristi nijedan. Zatim se pojas uokviruje kao s **To Band**: slap prikazuje cijeli pojas u kojem je, sa svjetlinom, kontrastom i korakom ugađanja tog pojasa.
 
+### Svijetla tema
+
+Gumb **☀️** odmah iza **Open Additional Info** prebacuje stranicu na svijetlu temu; na svijetloj stranici pokazuje mjesec i vraća tamnu. Ploče, gumbi, prozori dekodera i skočni prozori postaju svijetlosivi, u sivim tonovima svijetle skale analognog S-metra — a sam instrument dobiva tu skalu. Zasloni namjerno ostaju tamni, kao zasloni pravog prijemnika: vodopad i spektar, polje frekvencije, tekstualni prozori dekodera, DX Cluster i tablica EiBi. Ostaje i pozadinska slika stanice. Zadana je tamna tema; vaš preglednik pamti vaš izbor.
+
 ### Propagacija na opsezima
 
 Ispod **Open Additional Info**, pokraj *Current band propagation and statistics:*, gumb **🌐 Propagation** otvara stranicu s uvjetima na opsezima za lokaciju ovog prijemnika. Svaki opseg od 160 m do 6 m ocjenjuje kao Good, Fair, Poor ili Closed, za pet udaljenosti (do 300 km, 300–1000 km, 1000–2000 km, 2000–3000 km i DX iznad 3000 km). Ocjene se temelje na trenutnim mjerenjima najbližih ionosondi (foF2 i MUF), položaju sunca te sunčevim i geomagnetskim podacima (sunčev tok, Kp, X-zrake, sunčev vjetar). Karta je globus sa stanicom u središtu: povucite da ga zavrtite, povucite desnom tipkom (ili Ctrl + povlačenje) da ga nagnete, a **2D / 3D** prebacuje na ravnu kartu. Njegovi prstenovi **dometa opsega** za svaki otvoreni opseg pokazuju isprekidani prsten gdje završava njegova mrtva zona i puni prsten na najvećem dometu; legenda ispod karte daje raspon svakog opsega, a klik na opseg prikazuje samo njegovo otvoreno područje, zasjenjeno prema Good / Fair / Poor. Globus prikazuje i krivulje MUF i foF2, dan i noć sa sivom linijom te svaku ionosondu koja sada javlja, u cijelom svijetu — svijetle one korištene ovdje. Prekidači slojeva u njegovu kutu uključuju ili isključuju svaki od njih. Prstenovi prate ionosferu smjer po smjer — gdje se put reflektira, sunce ondje, auroralni oval — pa opseg obično seže dalje u jednom smjeru nego u drugom; tablica iznad je pogled ravno iznad postaje. Globus treba preglednik s WebGL2. Stranica se sama osvježava svakih 10 minuta. To je procjena za veze s ovog prijemnika, a ne zapis onoga što se čuje.
@@ -465,6 +473,14 @@ Prekidač **Auto Adj.** među kontrolama slapa sam podešava svjetlinu i kontras
 Gumb **3D** pokraj **Reverse**, među kontrolama slapa, prikazuje spektar kao reljef posljednjih nekoliko sekundi: frekvencija u širinu, vrijeme u dubinu zaslona, jakost signala kao visina. Koristi iste boje, istu svjetlinu (Min), isti kontrast (Max) i isti Auto Adj. kao slap, a zumiranje i povlačenje prati kao ravni spektar. Klik ugađa, povlačenje pomiče po opsegu, a kotačić miša zumira, točno kao na ravnom spektru. Reljef se prema natrag sužava kao stol gledan pod kutom, a što je red dalje, to su mu vrhovi niži. Klik na stariji red ugađa na frekvenciju tog reda, a frekvencija prikazana ispod miša tada pokazuje i starost reda (na primjer 7.074.000 · −6 s). Gumb **⚙** otvara dva klizača: **Angle** (koliko strmo se dno penje prema natrag) i **Depth** (koliko se reljef sužava i redovi snižavaju prema natrag); **Reset** vraća zadane vrijednosti, a postavka se pamti u pregledniku. Oznake lijevo pokazuju koliko je sekundi neki red star, a desno koliko dB iznad razine Min doseže vrh (skrivene su dok je Auto Adj. uključen). **✕ 2D**, ili ponovno gumb 3D, vraća ravni spektar, a izbor se pamti u pregledniku. Prikaz traži WebGL2, koji nudi svaki današnji preglednik; bez njega se gumb ne pojavljuje. Video snimka napravljena dok je 3D prikaz otvoren snima 3D prikaz umjesto ravnog spektra. 3D prikaz preuzet je iz PhantomSDR-ORSAT autora F1NSK.
 
 **Linija pokazivača.** Gdje god se miš nalazi iznad spektra, slapa ili 3D prikaza, isprekidana žuta linija označava tu frekvenciju i na spektru i na slapu, a spektar je ispisuje u MHz.
+
+### Oznake aktivnosti
+
+Prijemnik sam traži SSB govor, CW i digitalne signale u amaterskim opsezima, a stranica ih označava na vrhu spektra, 2D i 3D: **zeleno** za SSB, **žuto** za CW, **magenta** za digitalne. Svaka traka obuhvaća svoj signal, ima natpis gdje ima mjesta i blijedi kako stari. Uključuju se malim kliznim prekidačem u gornjem lijevom kutu spektra; do tada su isključene, a vaš izbor pamti preglednik. Kao i ostale oznake, pojavljuju se pri rasponu od 3,5 MHz ili manjem. Klik na oznaku ugađa na nju, na frekvenciju i način rada (USB, LSB ili CW) koje je odredio prijemnik.
+
+Oznake dolaze iz spektra vodopada koji prijemnik ionako računa: zvuk se ne dekodira. Izostavljaju se signali ispod otprilike 10 dB SNR-a (osim slabog SSB-a), sve što je šire od jednog kanala i stalni nosilac koji se 10 minuta ne prekida. Široki digitalni načini poput RADE mogu se prikazati kao SSB.
+
+> **Za operatera stanice:** oznake su zadano uključene za amaterske opsege unutar pokrivenosti prijemnika (na 2 m: 144,0–144,4 MHz). Da ih isključite ili odaberete opsege, dodajte odjeljak `[activity]` u `config*.toml` prijemnika — `enabled = false` ili `bands = ["7000000-7200000", "14000000-14350000"]` — i ponovno pokrenite prijemnik. Stanica koja još nije ažurirana jednostavno skriva prekidač. Mogu se uključiti i za svaki prijemnik u administracijskom panelu: **Receivers → ✎ CHANGE SETTINGS → ACTIVITY MARKERS**.
 
 ### Audio analizator
 
@@ -522,9 +538,10 @@ Cijeli priručnik — svaka postavka, podržani uređaji, kako se sprječava da 
 
 **Značajke:**
 - Širina 10 kHz, dekodira se kao stereo par umjesto mono AM-a
-- Natpis na gumbu sam postaje **zelen** kada je prisutan stereo pilot od 25 Hz, pa vidite koje postaje doista emitiraju u stereu prije nego što ga odaberete
+- Natpis na gumbu postaje **zelen** kada prijemnik svira stereo: stereo pilot postaje od 25 Hz prisutan je i čist. Na običnoj AM postaji, u dubokom fedingu ili kada druga postaja na istom kanalu uđe u stereo signal, svira mono i natpis ne postaje zelen. Stereo počinje oko dvije sekunde nakon ugađanja
+- Dva dekodera rade usporedno — potpuni C-QUAM dekoder za najbolje odvajanje kanala dok je nosilac stabilan i robusniji dok slabi — a prijemnik sam prelazi s jednog na drugi. Pilot od 25 Hz filtrira se iz zvuka
 - Iz AM-a novi pritisak prebacuje na sinkronu detekciju na nosiocu; natpis postaje **žut** i prikazuje `SAM`. Treći pritisak vraća na obični AM
-- Dok SAM radi, ispod pokazivača stanja pojavljuje se redak poput `SAM +3.2 Hz · 97%` (kod digitalnog S-metra ispod VFO | način rada | širina pojasa): koliko je nosilac stanice udaljen od ugođene frekvencije (+ = iznad nje) i koliko je dobro detektor zaključan — žut od 85 %, ispod 60 % opet siv. Žuto znači samo da postoji stabilan nosilac, ne i koji je način rada: i obični AM nosilac na frekvenciji označenoj kao DRM boji ga žuto
+- Dok SAM radi, ispod pokazivača stanja pojavljuje se redak poput `SAM +3.2 Hz · 97%` (kod digitalnog S-metra ispod VFO | način rada | širina pojasa): koliko je nosilac stanice udaljen od ugođene frekvencije (+ = iznad nje) i koliko je dobro detektor zaključan — žut od 85 %, ispod 60 % opet siv. Žuto znači samo da postoji stabilan nosilac, ne i koji je način rada: i obični AM nosilac na frekvenciji označenoj kao DRM boji ga žuto Budući da prijemnik svaki način rada ugađa točno na frekvenciju skale, stanica na svojoj nazivnoj frekvenciji pokazuje nekoliko desetinki herca; veća vrijednost je odstupanje same stanice.
 - C-QUAM zvuk prenosi se Opusom; svi ostali načini koriste FLAC
 
 **Preporuke:**
@@ -560,9 +577,11 @@ Cijeli priručnik — svaka postavka, podržani uređaji, kako se sprječava da 
 - navigacijske svjetionike
 - postaje signala točnog vremena
 
+**Filtar:** CW se otvara širine 250 Hz (±125 Hz oko tona). Za uže slušanje prozor **IF Filters** ima tipke **100 Hz** i **250 Hz**, a rubovi propusnog pojasa mogu se povući i uže; na 100 Hz signal treba ugoditi s točnošću od oko ±50 Hz. CW dekoder i oznake MORSE dok rade postavljaju vlastiti filtar od ±250 Hz.
+
 ### CW-L (CW, donji bočni pojas)
 
-Isti Morseov filtar od ±250 Hz kao **CW**, ali se ton uzima ispod nosioca umjesto iznad njega. Korisno kada se signal bolje prima s donje strane ili kada smetajući nosilac leži tik iznad željenoga.
+Isti Morseov filtar od 250 Hz kao **CW**, ali se ton uzima ispod nosioca umjesto iznad njega. Korisno kada se signal bolje prima s donje strane ili kada smetajući nosilac leži tik iznad željenoga.
 
 **Na stolnoj stranici nema gumba CW-L.** Njezin red načina rada je `USB · LSB · CW · AM · QUAM · FM · IQ`. CW-L se nudi na pojednostavljenoj stranici `/mobile`, a na stolnoj se i dalje može postaviti poveznicom ili knjižnom oznakom koja ga imenuje.
 

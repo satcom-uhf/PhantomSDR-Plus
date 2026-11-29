@@ -103,6 +103,8 @@ Au chargement de la page, vous verrez :
 
 Les trois panneaux sous la cascade défilent comme une seule page ; dans une fenêtre étroite ils s'empilent au lieu de se placer côte à côte. **RADE-v2U**, **RADE-v1L** et **RADE-v1U** se trouvent sur la ligne de titre *Modes* elle-même, à sa droite.
 
+Dans une fenêtre de navigateur de 640 à 1379 px de large, la page de bureau entière s'affiche comme sur un écran large, simplement réduite pour tenir (environ 92 % à 1280 px, 73 % à 1024 px, 50 % à 700 px) ; seules les fenêtres plus étroites empilent les panneaux. La page /mobile ne change pas.
+
 ### 1. Affichage en cascade
 
 La cascade est une représentation visuelle des signaux radio :
@@ -281,7 +283,7 @@ Le S-mètre indique la force du signal :
 
 **Astuce** : pour un meilleur son, accordez-vous sur des signaux affichant S7 ou plus.
 
-**Changer le cadran de l'instrument** : sur le S-mètre analogique (à aiguille), cliquez sur l'instrument lui-même — ou sélectionnez-le et appuyez sur Entrée ou Espace — pour faire défiler trois fonds : métal brossé sombre, un cadran clair gris pâle et un cadran ambre chaud de style vintage. Votre navigateur retient le choix : il est toujours là après un rafraîchissement ou un redémarrage. Il vaut par navigateur et par adresse : ouvrir le récepteur par nom d'hôte et par IP donne deux réglages distincts, et une fenêtre privée repart toujours du réglage par défaut du site.
+**Changer le cadran de l'instrument** : sur le S-mètre analogique (à aiguille), cliquez sur l'instrument lui-même — ou sélectionnez-le et appuyez sur Entrée ou Espace — pour faire défiler trois fonds : métal brossé sombre, un cadran clair gris pâle et un cadran ambre chaud de style vintage. Votre navigateur retient le choix : il est toujours là après un rafraîchissement ou un redémarrage. Il vaut par navigateur et par adresse : ouvrir le récepteur par nom d'hôte et par IP donne deux réglages distincts, et une fenêtre privée repart toujours du réglage par défaut du site. En thème clair (voir *Thème clair*), l'instrument affiche son cadran clair ; chaque thème garde son propre cadran, un clic y change donc seulement le cadran du thème clair.
 
 **Au-dessus de 30 MHz**, le S-mètre suit la norme VHF de l'IARU Région 1 : S9 y vaut −93 dBm au lieu de −73 dBm en ondes courtes, toujours avec six dB par point S. L'aiguille et la barre basculent d'elles-mêmes selon la fréquence accordée ; les valeurs en dBm et dBµV indiquent toujours le niveau mesuré. Certaines stations règlent en outre leurs récepteurs VHF/UHF pour que les instruments restent à **0 sur un canal vide**, comme sur un transceiver VHF/UHF : au-dessus de 60 MHz, l'aiguille et la barre ne montent alors que lorsqu'un signal sort du bruit. Les valeurs dBm, dBµV, SNR et NF indiquent toujours les valeurs réelles.
 
@@ -340,6 +342,8 @@ L'AGC maintient l'audio à un niveau stable. Les quatre boutons fonctionnent com
 - **Fast** : pas de maintien ; le gain remonte en 0,3 s environ. Le bruit remonte entre les mots et le fading rapide est suivi de près. Bien pour la CW et pour extraire une station faible entre des fortes.
 - **Medium** : maintient 0,25 s, puis remonte en 1,2 s environ. Un bon réglage de tous les jours pour la BLU.
 - **Slow** : maintient 1 s, puis remonte en 3 s environ. Le fond reste bas entre les mots et entre les passages ; une station faible juste après une forte paraît plus faible pendant quelques secondes.
+
+**En AM et en QUAM**, l'AGC suit la porteuse de la station plutôt que l'audio, comme un récepteur AM : le gain reste immobile pendant les pauses du programme, le bruit ne monte donc pas entre les mots et la station garde sa propre dynamique. Les boutons règlent ici la vitesse à laquelle le gain remonte après un fading : Fast 0,1 s, Auto et Medium 0,3 s, Slow 1 s. Entre les stations — un canal vide, ou une porteuse lointaine noyée dans le bruit — on entend un souffle faible et régulier environ 10 à 14 dB sous les stations, et le passage d'un canal à l'autre glisse comme sur une radio analogique, sans trou. **En FM**, le gain est fixe et le niveau dépend de l'excursion : quelqu'un qui parle fort sonne plus fort que quelqu'un qui parle doucement, et rien ne pompe dans les pauses ; sans signal, on entend le bruit FM habituel jusqu'à ce que le squelch se ferme.
 
 **Tant qu'un décodeur est ouvert**, l'AGC est maintenue sur Slow, quel que soit le bouton choisi : le décodeur entend le même audio que vous et a besoin d'un gain stable. Une petite mention **Slow (decoder)** apparaît à côté du titre AGC, et votre propre choix revient dès que le dernier décodeur est fermé.
 
@@ -435,6 +439,10 @@ Comme sur un WebSDR, l'adresse IP d'aucun auditeur n'est montrée aux autres —
 
 La fenêtre Users montre aussi quel décodeur chaque auditeur utilise — FT8, CW, DRM, HFDL, etc. — sous forme d'une petite étiquette verte après le mode, et les Statistiques des utilisateurs ont un panneau **Decoder Popularity** : combien de sessions ont utilisé chaque décodeur. Dans la fenêtre Users ouverte depuis la page du récepteur, **Tune** à côté d'un auditeur vous place sur ce qu'il écoute : la même fréquence et le même mode, sa largeur de filtre et son décodeur — lancé pour vous, ou le vôtre arrêté s'il n'en utilise aucun. La bande est ensuite cadrée comme avec **To Band** : la cascade montre toute la bande où il se trouve, avec la luminosité, le contraste et le pas d'accord de cette bande.
 
+### Thème clair
+
+Le bouton **☀️**, juste après **Open Additional Info**, passe la page en thème clair ; sur la page claire il affiche une lune et revient au thème sombre. Les panneaux, les boutons, les fenêtres des décodeurs et les fenêtres contextuelles passent en gris clair, dans les gris du cadran clair du S-mètre analogique — et l'instrument lui-même prend ce cadran. Les affichages restent sombres exprès, comme ceux d'un vrai récepteur : la cascade et le spectre, la case de la fréquence, les fenêtres de texte des décodeurs, le DX Cluster et le tableau EiBi. L'image de fond de la station reste aussi. Le thème sombre est celui par défaut ; votre navigateur retient votre choix.
+
 ### Propagation sur les bandes
 
 Sous **Open Additional Info**, à côté de *Current band propagation and statistics:*, le bouton **🌐 Propagation** ouvre une page avec les conditions des bandes pour l'emplacement de ce récepteur. Elle note chaque bande de 160 m à 6 m Good, Fair, Poor ou Closed, pour cinq distances (jusqu'à 300 km, 300–1000 km, 1000–2000 km, 2000–3000 km et DX au-delà de 3000 km). Les notes viennent des mesures en direct des ionosondes les plus proches (foF2 et MUF), de la position du soleil et des données solaires et géomagnétiques (flux solaire, Kp, rayons X, vent solaire). La carte est un globe centré sur la station : faites-le glisser pour le tourner, glissez avec le bouton droit (ou Ctrl + glisser) pour l'incliner, et **2D / 3D** passe à une carte plate. Ses anneaux de **portée par bande** montrent, pour chaque bande ouverte, un anneau en pointillés là où finit sa zone de silence et un anneau plein à sa portée maximale ; la légende sous la carte donne l'intervalle de chaque bande, et un clic sur une bande montre sa seule zone ouverte, ombrée selon Good / Fair / Poor. Le globe montre aussi les courbes de MUF et de foF2, le jour et la nuit avec la ligne grise, et toutes les ionosondes qui émettent en ce moment dans le monde — vives celles utilisées ici. Les interrupteurs de couches dans son coin activent ou masquent chacune. Les anneaux suivent l'ionosphère direction par direction — là où le trajet se réfléchit, le soleil à cet endroit, l'ovale auroral —, si bien qu'une bande porte souvent plus loin d'un côté que d'un autre ; le tableau ci-dessus est la vue juste au-dessus de la station. Le globe demande un navigateur avec WebGL2. La page se met à jour toute seule toutes les 10 minutes. C'est une estimation pour les trajets depuis ce récepteur, pas un relevé de ce qui est entendu.
@@ -466,6 +474,14 @@ L'interrupteur **Auto Adj.** des commandes de la cascade règle pour vous la lum
 Le bouton **3D**, à côté de **Reverse** dans les commandes de la cascade, affiche le spectre en relief sur les dernières secondes : la fréquence en largeur, le temps vers le fond de l'écran, la force du signal en hauteur. Il utilise les mêmes couleurs, la même luminosité (Min), le même contraste (Max) et le même Auto Adj. que la cascade, et suit le zoom et le glissement comme le spectre plat. Un clic accorde, un glissement parcourt la bande et la molette de la souris zoome, exactement comme sur le spectre plat. Le relief se rétrécit vers le fond comme une table vue de biais, et plus une ligne est loin, plus ses pics sont bas. Un clic sur une ligne plus ancienne accorde sur la fréquence de cette ligne, et la fréquence affichée sous la souris indique alors aussi l'âge de la ligne (par exemple 7.074.000 · −6 s). Le bouton **⚙** ouvre deux curseurs : **Angle** (la pente du sol vers le fond) et **Depth** (combien le relief se rétrécit et ses lignes s'abaissent vers le fond) ; **Reset** rétablit les valeurs par défaut, et votre réglage est mémorisé dans le navigateur. Les repères de gauche indiquent à combien de secondes remonte une ligne, ceux de droite de combien de dB un pic dépasse le niveau Min (ils sont masqués tant qu'Auto Adj. est actif). **✕ 2D**, ou de nouveau le bouton 3D, revient au spectre plat, et votre choix est mémorisé dans le navigateur. La vue nécessite WebGL2, que propose tout navigateur actuel ; sans lui, le bouton n'apparaît pas. Un enregistrement vidéo fait avec la vue 3D ouverte enregistre la vue 3D à la place du spectre plat. La vue 3D est adaptée de PhantomSDR-ORSAT de F1NSK.
 
 **Ligne du curseur.** Partout où se trouve la souris au-dessus du spectre, de la cascade ou de la vue 3D, une ligne jaune pointillée marque cette fréquence sur le spectre et sur la cascade, et le spectre l'affiche en MHz.
+
+### Marqueurs d'activité
+
+Le récepteur lui-même cherche la voix SSB, la CW et les signaux numériques dans les bandes amateur, et la page les marque en haut du spectre, 2D et 3D : **vert** pour la SSB, **jaune** pour la CW, **magenta** pour le numérique. Chaque barre couvre son signal, porte une étiquette quand il y a la place et s'estompe en vieillissant. On les active avec le petit interrupteur à glissière dans le coin supérieur gauche du spectre ; jusque-là ils restent éteints, et votre choix est mémorisé dans votre navigateur. Comme les autres marqueurs, ils apparaissent pour une étendue de 3,5 MHz ou moins. Un clic sur un marqueur s'y accorde, avec la fréquence et le mode (USB, LSB ou CW) déterminés par le récepteur.
+
+Les marqueurs viennent du spectre de la cascade que le récepteur calcule déjà : aucun audio n'est décodé. Les signaux sous environ 10 dB de SNR (sauf la SSB faible), tout ce qui est plus large qu'un canal et une porteuse fixe qui ne s'interrompt jamais pendant 10 minutes sont écartés. Les modes numériques larges comme RADE peuvent apparaître comme de la SSB.
+
+> **Pour l'opérateur de la station :** les marqueurs sont activés par défaut pour les bandes amateur dans la couverture du récepteur (sur 2 m : 144,0–144,4 MHz). Pour les désactiver, ou pour choisir les bandes, ajoutez une section `[activity]` au `config*.toml` du récepteur — `enabled = false`, ou `bands = ["7000000-7200000", "14000000-14350000"]` — et redémarrez le récepteur. Une station pas encore mise à jour masque simplement l'interrupteur. On peut aussi les activer par récepteur dans le panneau d'administration : **Receivers → ✎ CHANGE SETTINGS → ACTIVITY MARKERS**.
 
 ### Analyseur audio
 
@@ -523,9 +539,10 @@ Le manuel complet — chaque réglage, les postes pris en charge, comment on emp
 
 **Caractéristiques :**
 - 10 kHz de large, décodé en paire stéréo plutôt qu'en AM mono
-- Le libellé du bouton passe au **vert** de lui-même dès que le pilote stéréo de 25 Hz est présent : on voit ainsi quelles stations émettent réellement en stéréo avant de sélectionner le mode
+- Le libellé du bouton passe au **vert** quand le récepteur joue en stéréo : le pilote stéréo de 25 Hz de la station est présent et propre. Sur une station AM ordinaire, dans un fading profond, ou quand une autre station du même canal déborde dans le signal stéréo, il joue en mono et le libellé ne passe pas au vert. La stéréo démarre environ deux secondes après l'accord
+- Deux décodeurs fonctionnent côte à côte — un décodeur C-QUAM complet pour la meilleure séparation tant que la porteuse est stable, et un plus robuste pendant le fading — et le récepteur passe de l'un à l'autre tout seul. Le pilote de 25 Hz est filtré du son
 - Depuis l'AM, un nouvel appui bascule en détection synchrone sur la porteuse ; le libellé passe au **jaune** et affiche `SAM`. Un troisième appui revient à l'AM simple
-- Tant que le SAM tourne, une ligne comme `SAM +3.2 Hz · 97%` apparaît sous les indicateurs d'état (avec le S-mètre numérique, sous VFO | mode | largeur de bande) : l'écart entre la porteuse de la station et l'accord (+ = au-dessus) et la qualité du verrouillage du détecteur — jaune à partir de 85 %, de nouveau grise sous 60 %. Le jaune indique seulement qu'une porteuse stable est présente, pas le mode : une simple porteuse AM sur une fréquence marquée DRM la fait aussi passer au jaune
+- Tant que le SAM tourne, une ligne comme `SAM +3.2 Hz · 97%` apparaît sous les indicateurs d'état (avec le S-mètre numérique, sous VFO | mode | largeur de bande) : l'écart entre la porteuse de la station et l'accord (+ = au-dessus) et la qualité du verrouillage du détecteur — jaune à partir de 85 %, de nouveau grise sous 60 %. Le jaune indique seulement qu'une porteuse stable est présente, pas le mode : une simple porteuse AM sur une fréquence marquée DRM la fait aussi passer au jaune Comme le récepteur accorde chaque mode exactement sur la fréquence affichée, une station sur sa fréquence nominale indique quelques dixièmes de hertz ; un chiffre plus grand est le décalage propre de la station.
 - L'audio C-QUAM est transporté en Opus ; tous les autres modes utilisent FLAC
 
 **Bonnes pratiques :**
@@ -561,9 +578,11 @@ Le manuel complet — chaque réglage, les postes pris en charge, comment on emp
 - les balises de radionavigation
 - les stations de signaux horaires
 
+**Filtre :** le CW s'ouvre sur 250 Hz de large (±125 Hz autour de la tonalité). Pour une écoute plus étroite, la fenêtre **IF Filters** propose les boutons **100 Hz** et **250 Hz**, et les bords de la bande passante peuvent être glissés plus étroits encore ; à 100 Hz, il faut accorder le signal à environ ±50 Hz près. Le décodeur CW et les balises MORSE règlent leur propre filtre de ±250 Hz tant qu'ils fonctionnent.
+
 ### CW-L (CW, bande latérale inférieure)
 
-Le même filtre morse de ±250 Hz que **CW**, mais la tonalité est prise sous la porteuse au lieu d'au-dessus. Utile lorsqu'un signal se copie mieux du côté bas, ou lorsqu'une porteuse brouilleuse se trouve juste au-dessus de celle visée.
+Le même filtre morse de 250 Hz que **CW**, mais la tonalité est prise sous la porteuse au lieu d'au-dessus. Utile lorsqu'un signal se copie mieux du côté bas, ou lorsqu'une porteuse brouilleuse se trouve juste au-dessus de celle visée.
 
 **Il n'y a pas de bouton CW-L sur la page de bureau.** Sa rangée de modes est `USB · LSB · CW · AM · QUAM · FM · IQ`. CW-L est proposé sur la page simplifiée `/mobile` ; sur le bureau il reste accessible par un lien ou un signet qui le nomme.
 

@@ -12,6 +12,8 @@ Le second récepteur peut être un autre PhantomSDR-Plus, un KiwiSDR, un UberSDR
 
 Ici, diversité signifie **sélection** : à chaque instant vous écoutez l'un ou l'autre site, avec un bref fondu au changement. Ce n'est pas un réseau d'antennes en phase et les deux signaux ne sont pas additionnés.
 
+**Volume de voix régulier.** La page aligne les deux sites pour que la voix ne saute pas lors d'une bascule. Le bruit de fond est aligné en permanence ; à chaque bascule, le site qui prend le relais démarre en plus au volume de voix de celui qu'il remplace, puis revient en douceur à son propre niveau en quelques secondes. Le site le plus fort finit donc toujours plus fort, comme il se doit, mais quand le QSB inverse les deux sites il n'y a plus de marche brusque. Pour entendre l'ancien comportement à titre de comparaison, ouvrez la page avec `?divmatch=off` à la fin de l'adresse et relancez la diversité.
+
 Ce que l'on gagne est donc de la **continuité, pas de la puissance de signal** :
 
 - Sur un trajet stable où un récepteur est simplement meilleur, vous entendrez celui-là et ne gagnerez rien. C'est normal.

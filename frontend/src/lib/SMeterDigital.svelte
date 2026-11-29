@@ -4,13 +4,12 @@
    *
    * Extracted verbatim from the `App__*digital_smeter_` variants, alongside
    * SMeterAnalog.svelte, so the four App files stop carrying two full copies of
-   * the meter between them.  drawSMeter() and setSignalStrength() are unchanged.
+   * the meter between them.  drawSMeter() is unchanged.
    *
-   * The input differs from the analog meter's on purpose.  This meter has always
-   * been driven from the *raw* audio.getPowerDb() plus audio.smeter_offset, not
-   * from the calibrated dBm the analog face uses, so it takes those two numbers
-   * and does its own mapping — exactly as the inline code did.  Feeding it the
-   * calibrated value instead would shift every reading, so the split stays.
+   * The bar lights up to the dBm position on its own printed scale (S1 -121,
+   * S9 -73 dBm, 6 dB per S-unit, then 20 dB per label to +60), from the same
+   * dBm the readout beside it prints, so the bar, the figure and the analog
+   * needle all agree (lib/sUnits.js barSegments).
    *
    * As in SMeterAnalog, the canvas is addressed by id rather than bind:this to
    * keep the drawing code byte-identical to what has been on air; the desktop and
@@ -18,12 +17,10 @@
    */
 
   import { onMount } from "svelte";
-  import { sUnitLiftDb } from "./sUnits.js";
+  import { sUnitLiftDb, barSegments } from "./sUnits.js";
 
-  /** Raw audio.getPowerDb(). */
-  export let rawDb = -130;
-  /** audio.smeter_offset. */
-  export let smeterOffset = 0;
+  /** The dBm the meter prints (the parent's smeterShownDbm). */
+  export let dbm = -130;
   /** Mobile layout. Only affects the canvas' initial attributes — drawSMeter()
    *  sets width/height itself on every frame, so both render identically. */
   export let mobile = false;
@@ -32,9 +29,6 @@
   export let frequencyHz = 0;
   /** True while the VHF/UHF gate holds the bar at 0 (sUnits.js). */
   export let gated = false;
-
-  // Segment count of the bar — used by both the draw and the mapping below.
-  const numberOfDots = 35;
 
   // Inline in the App files this ran only from _smeterTick(), i.e. always after
   // the canvas was in the DOM.  As a component the reactive block at the bottom
@@ -149,33 +143,12 @@
     })();
   }
 
-  function setSignalStrength(db) {
-    db = Math.min(Math.max(db, -100), 0);
-
-    // 👉 Trimm bars in digital smeter.  +1 on both layouts: /mobile's own copy
-    // of the bar (in mobile/Mobile.svelte) carries the same +1, so all three
-    // digital bars read alike.  The branch is kept even though the two sides
-    // now match, because this is the place to pull them apart again.  One
-    // segment is about 4.3 dB on this 35-dot scale, so change it in whole
-    // segments only — there is no finer step here.
-    const DIGITAL_BAR_TRIM = mobile ? 1 : 1;
-    const activeSegments = Math.max(
-      0,
-      Math.min(numberOfDots, Math.round(((db + 100) * numberOfDots) / 100) + DIGITAL_BAR_TRIM)
-    );
-
-    drawSMeter(activeSegments);
-  }
-
-  // Was inline in _smeterTick(): raw dB -> the scale setSignalStrength expects.
-  $: if (mounted) {
-    if (gated) drawSMeter(0);
-    else setSignalStrength(((rawDb + sUnitLiftDb(frequencyHz)) / 150) * 100 + smeterOffset);
-  }
+  const draw = () => drawSMeter(gated ? 0 : barSegments(dbm + sUnitLiftDb(frequencyHz)));
+  $: if (mounted) draw(dbm, gated, frequencyHz);
 
   onMount(() => {
     mounted = true;
-    setSignalStrength(((rawDb + sUnitLiftDb(frequencyHz)) / 150) * 100 + smeterOffset);
+    draw();
   });
 </script>
 

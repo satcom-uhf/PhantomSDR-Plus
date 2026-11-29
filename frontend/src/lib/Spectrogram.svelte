@@ -94,13 +94,16 @@
   function onMove(e) {
     if (!geo) return;
     const r = canvas.getBoundingClientRect();
-    const x = (e.clientX - r.left) * dpr;
+    // Screen px -> CSS px of the canvas (they differ when the desktop page
+    // is zoomed to fit a narrow window, lib/uiZoom.js).
+    const k = r.width > 0 ? canvas.clientWidth / r.width : 1;
+    const x = (e.clientX - r.left) * k * dpr;
     if (x < geo.left || x > geo.left + geo.pw) { onLeave(); return; }
     hoverX = x;
     if (geo.rf) {
       const off = ((x - geo.left) / geo.pw) * 2 * geo.rf - geo.rf;
       hover = {
-        px: e.clientX - r.left, flip: e.clientX - r.left > r.width - 170,
+        px: (e.clientX - r.left) * k, flip: (e.clientX - r.left) * k > canvas.clientWidth - 170,
         rf: hasBase ? fmtKhz(base + off / 1000) + " kHz" : "",
         audio: (off >= 0 ? "+" : "−") + Math.abs(Math.round(off)) + " Hz from carrier",
       };
@@ -109,8 +112,8 @@
     const a = fOf(x, geo.lo, geo.hi, geo.left, geo.pw);
     const rf = rfOf(a);
     hover = {
-      px: e.clientX - r.left,
-      flip: e.clientX - r.left > r.width - 170,
+      px: (e.clientX - r.left) * k,
+      flip: (e.clientX - r.left) * k > canvas.clientWidth - 170,
       audio: Math.round(a) + " Hz audio",
       rf: rf != null ? fmtKhz(rf) + " kHz"
         : hasBase && symmetric ? `${fmtKhz(base)} ± ${(a / 1000).toFixed(3)} kHz` : "",

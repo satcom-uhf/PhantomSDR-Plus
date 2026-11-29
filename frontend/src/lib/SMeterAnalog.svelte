@@ -27,9 +27,9 @@
    * mutually exclusive `{#if !Device.isMobile}` branches), so the ids stay unique.
    */
   import { onMount, onDestroy } from "svelte";
-  import { sUnitLiftDb } from "./sUnits.js";
+  import { sUnitLiftDb, dialPosition, barSegments } from "./sUnits.js";
 
-  /** Calibrated signal power in dBm, as computed by the parent's _smeterTick(). */
+  /** The dBm the meter prints (the parent's smeterShownDbm). */
   export let dbm = -130;
   /** Render the compact mobile bar instead of the round desktop face. */
   export let mobile = false;
@@ -86,12 +86,35 @@ try {
 // Click order: dark -> light (amber) -> vintage -> dark ...
 const SMETER_THEMES = ['dark', 'amber', 'vintage'];
 
+// Page light theme (the ☀️/🌙 button, <html data-theme="light">): the meter
+// shows its pale face ('amber') there by default. Each page theme keeps its
+// own face: clicks while the page is light cycle and save 'smeterThemeLight',
+// so the dark page's face (smeterTheme) is never overwritten.
+let pageLight = false;
+let smeterThemeLight = 'amber';
+try {
+  pageLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const _sl = localStorage.getItem('smeterThemeLight');
+  if (_sl === 'amber' || _sl === 'dark' || _sl === 'vintage') smeterThemeLight = _sl;
+} catch (e) {}
+// The face actually drawn.
+$: face = pageLight ? smeterThemeLight : smeterTheme;
+// Redraw when the page theme flips (the needle may be idle).
+// (through a function, so the needle's own frames do not re-trigger it)
+function redrawFace() { if (mounted && !destroyed) drawSMeter(currentPower); }
+$: face, redrawFace();
+
 function toggleSMeterTheme() {
-  const i = SMETER_THEMES.indexOf(smeterTheme);
-  smeterTheme = SMETER_THEMES[(i + 1) % SMETER_THEMES.length];
-  try { localStorage.setItem('smeterTheme', smeterTheme); } catch (e) {}
-  // Redraw immediately at the current needle position (works even when idle).
-  drawSMeter(currentPower);
+  if (pageLight) {
+    const i = SMETER_THEMES.indexOf(smeterThemeLight);
+    smeterThemeLight = SMETER_THEMES[(i + 1) % SMETER_THEMES.length];
+    try { localStorage.setItem('smeterThemeLight', smeterThemeLight); } catch (e) {}
+  } else {
+    const i = SMETER_THEMES.indexOf(smeterTheme);
+    smeterTheme = SMETER_THEMES[(i + 1) % SMETER_THEMES.length];
+    try { localStorage.setItem('smeterTheme', smeterTheme); } catch (e) {}
+  }
+  // the reactive redraw above follows the change of face
 }
 
 function setSMeterPower(value) {
@@ -175,9 +198,9 @@ function _animateNeedle(ts) {
     const normalizedValue = powerValue / 100;
     const needleAngle = startAngle + normalizedValue * totalSweep;
 
-    const vintage = smeterTheme === 'vintage';
+    const vintage = face === 'vintage';
     // Light face artwork is shared by the 'amber' (pale) and 'vintage' faces.
-    const amber = vintage || smeterTheme === 'amber';
+    const amber = vintage || face === 'amber';
 
     if (amber) {
       // ===== Light / Vintage Illuminated Face =====
@@ -703,35 +726,23 @@ function _animateNeedle(ts) {
     }
     return drawSMeterDesktop(value);
   }
-  // dBm -> 0..100 needle units.  Lifted out of _smeterTick(); the S9 knee at
-  // -73 dBm and the two power-law curves either side of it are unchanged.
+  // dBm -> 0..100 needle units, on the printed dial itself (sUnits.js): the
+  // needle reads the same as the dBm figure beside it. The phone bar lights
+  // the segments the digital bar would, so the two bars agree as well.
   function powerFromDbm(db) {
-    const minDb = -130;
-    const s9Db = -73;
-    const maxDb = -13;
-    if (!Number.isFinite(db)) return 0;
-    let power;
-    if (db < minDb) {
-      power = 0;
-    } else if (db < s9Db) {
-      const norm = (db - minDb) / (s9Db - minDb);
-      const curved = Math.pow(norm, 0.6);
-      power = curved * 60;
-    } else {
-      const norm = (db - s9Db) / (maxDb - s9Db);
-      const curved = Math.pow(norm, 0.8);
-      power = 60 + curved * 40;
-    }
-    return Math.min(Math.max(power, 0), 100);
+    return mobile ? barSegments(db) / 0.3 : dialPosition(db);
   }
 
-  // Drive the needle from the incoming dBm.  setSMeterPower() starts the
-  // smoothing loop if it is not already running.
   $: if (mounted)
     setSMeterPower(gated ? 0 : powerFromDbm(dbm + sUnitLiftDb(frequencyHz)));
 
+  let themeObserver = null;
   onMount(() => {
     mounted = true;
+    themeObserver = new MutationObserver(() => {
+      pageLight = document.documentElement.getAttribute('data-theme') === 'light';
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     // Land the needle on the first real reading instead of sweeping up from 0.
     currentPower = targetPower = gated ? 0 : powerFromDbm(dbm + sUnitLiftDb(frequencyHz));
     drawSMeter(currentPower);
@@ -739,6 +750,7 @@ function _animateNeedle(ts) {
 
   onDestroy(() => {
     destroyed = true;
+    if (themeObserver) themeObserver.disconnect();
     animating = false;
   });
 </script>
@@ -749,7 +761,7 @@ function _animateNeedle(ts) {
 {:else}
   <!-- SMeter (click to cycle face: dark -> light -> vintage) -->
   <div
-    class="smeter-canvas-wrap {smeterTheme === 'dark'
+    class="smeter-canvas-wrap {face === 'dark'
       ? 'theme-dark'
       : 'theme-amber'}"
   >

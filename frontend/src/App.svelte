@@ -104,6 +104,7 @@
   } from "./lib/identity";
   import RxStrip from "./lib/RxStrip.svelte";
   import Waterfall3D from "./lib/Waterfall3D.svelte";
+  import ActivityMarkers from "./lib/ActivityMarkers.svelte";
   import SMeterAnalog from "./lib/SMeterAnalog.svelte";
   import SMeterDigital from "./lib/SMeterDigital.svelte";
   import {
@@ -220,6 +221,7 @@
 
   // Import to detect mobile devices //
   import Device from "svelte-device-info";
+  import { uiZoom, setUiZoom, zoomForWidth } from "./lib/uiZoom.js";
 
   import VersionSelector from "./lib/VersionSelector.svelte";
   import Spectrogram from "./lib/Spectrogram.svelte";
@@ -229,6 +231,15 @@
   import VideoAreaSelector from "./lib/VideoAreaSelector.svelte";
   import { connectCatSyncAny, buildDefaultSources } from "./lib/catsync.js";
   import CatUsbPanel from "./lib/CatUsbPanel.svelte";
+  import RigPanel from "./lib/RigPanel.svelte";
+  import FtxTxPanel from "./lib/FtxTxPanel.svelte";
+  import DigiTxPanel from "./lib/DigiTxPanel.svelte";
+  import RadeTxPanel from "./lib/RadeTxPanel.svelte";
+  import { startRigRemoteSync } from "./lib/rigRemoteSync.js";
+  import SstvTxPanel from "./lib/SstvTxPanel.svelte";
+  import WsprTxPanel from "./lib/WsprTxPanel.svelte";
+  import Js8TxPanel from "./lib/Js8TxPanel.svelte";
+  import FaxTxPanel from "./lib/FaxTxPanel.svelte";
   import RigScopeStrip from "./lib/RigScopeStrip.svelte";
   import {
     findRigPreset,
@@ -1761,6 +1772,18 @@
 
     // Update the time string
     time = `${hours}:${minutes} (UTC) • ${localHours}:${localMinutes} (Local)`;
+  }
+
+  // Light theme: the ☀️/🌙 button after "Open Additional Info". main.js
+  // applies a saved choice before mount; dark is the default. Styles in
+  // lightTheme.css, all under html[data-theme="light"].
+  let lightTheme = false;
+  try { lightTheme = localStorage.getItem("phantom.theme") === "light"; } catch (e) {}
+  function toggleTheme() {
+    lightTheme = !lightTheme;
+    if (lightTheme) document.documentElement.setAttribute("data-theme", "light");
+    else document.documentElement.removeAttribute("data-theme");
+    try { localStorage.setItem("phantom.theme", lightTheme ? "light" : "dark"); } catch (e) {}
   }
 
   // Function added to toggle the Additional Info menu //
@@ -3785,7 +3808,10 @@
    * select.
    */
   function _bandDefaultMode() {
-    const freqHz = frequency * 1000;
+    return _bandDefaultModeAt(frequency * 1000);
+  }
+
+  function _bandDefaultModeAt(freqHz) {
     for (let i = 0; i < bandArray.length; i++) {
       const b = bandArray[i];
       if (
@@ -6262,8 +6288,8 @@
   const demodulationDefaults = {
     USB: { type: "USB", offsets: [0, 2700] },
     LSB: { type: "LSB", offsets: [2700, 0] },
-    CW: { type: "CW", offsets: [250, 250] }, // DSB centered on carrier, ±250 Hz
-    "CW-L": { type: "CWL", offsets: [250, 250] }, // CW lower sideband tone, ±250 Hz
+    CW: { type: "CW", offsets: [125, 125] }, // DSB centered on carrier, 250 Hz wide (±125 Hz)
+    "CW-L": { type: "CWL", offsets: [125, 125] }, // CW lower sideband tone, 250 Hz wide (±125 Hz)
     AM: { type: "AM", offsets: [4500, 4500] }, // 9 kHz for AM
     QUAM: { type: "QUAM", offsets: [5000, 5000] }, // C-QUAM AM-stereo
     FM: { type: "FM", offsets: [5000, 5000] },
@@ -7490,6 +7516,8 @@
   // Entering new frequency into the textbox
   function handleFrequencyChange(event) {
     const frequencyHz = event.detail;
+    // Rig station: outside the scope's span the rig itself has to move.
+    if (rigRetune(frequencyHz)) return;
 
     // CAT sync, Phantom -> rig (TCI): only when "CAT Sync" is switched on, and
     // only when this change did not come from the rig itself (no echo).
@@ -7649,17 +7677,11 @@
   let volume = 50;
   let squelchEnable;
   let squelch = -50;
-  // Calibrated power in dBm, handed to the round desktop <SMeterAnalog/>.
-  let smeterDbm = -130;
-  // The same power without visualGain, handed to the mobile <SMeterAnalog/>,
-  // which draws a bar rather than a needle — see the note in _smeterTick().
+  // The dBm every S-meter prints, and the one its needle / bar is drawn at on
+  // the printed scale (lib/sUnits.js), so figure, needle and bars agree.
+  let smeterShownDbm = -130;
+  // The same power without visualGain (getRadioState()'s dbm).
   let smeterDbmFlat = -130;
-  // <SMeterDigital/> is driven from the RAW power plus audio.smeter_offset, not
-  // from the calibrated dBm the analog face uses — see the note in that
-  // component.  _smeterTick() publishes both every frame so neither meter needs
-  // a branch; only the markup below picks which one is mounted.
-  let smeterRawDb = -130;
-  let smeterOffset = 0;
   // `frequency` is the tuned frequency in kHz (a string); the meters want Hz.
   $: smeterFrequencyHz = parseFloat(frequency) * 1e3 || 0;
   // VHF/UHF gate: the meters rest at 0 until a signal stands out of the noise
@@ -7671,6 +7693,35 @@
   let _smeterRaf = null;
   // resize listener handle, so onDestroy can remove what onMount added
   let _resizeHandler = null;
+
+  // Windows 640-1379 px wide: the desktop layout is zoomed to fit instead
+  // of falling into the 1024 px column (see lib/uiZoom.js). The width that
+  // counts is the page scroller's, i.e. the window minus its scrollbar.
+  let deskZoom = 1;
+  let deskScroller = null;
+  function updateDeskZoom() {
+    const w = Device.isMobile
+      ? 0
+      : deskScroller
+        ? deskScroller.clientWidth
+        : document.documentElement.clientWidth;
+    const z = zoomForWidth(w);
+    if (z === deskZoom) return;
+    deskZoom = z;
+    setUiZoom(z);
+    document.documentElement.classList.toggle("desk-scaled", z < 1);
+    document.documentElement.style.setProperty("--desk-zoom", String(z));
+  }
+  updateDeskZoom();
+  onMount(() => {
+    updateDeskZoom();
+    window.addEventListener("resize", updateDeskZoom);
+    return () => {
+      window.removeEventListener("resize", updateDeskZoom);
+      document.documentElement.classList.remove("desk-scaled");
+      setUiZoom(1);
+    };
+  });
 
   // S-meter drawing now lives in lib/SMeterAnalog.svelte.
 
@@ -8420,23 +8471,21 @@
       ? Number(audio.analog_smeter_offset)
       : 0;
     powerDb += analogSmeterOffset;
-    const visualGain = 1.1; // 👈 every 0.10 = 5 dbm
+    // Rig station (Desktop PhantomSDR+ with the transceiver as the receiver):
+    // the power already IS the rig's own meter in dBm, so no visual gain and
+    // no display offset - the meters must read what the rig reads.
+    const rigMeter = !!(audio && audio.settings && audio.settings.rig_station);
+    const visualGain = rigMeter ? 1.0 : 1.1; // 👈 every 0.10 = 5 dbm
     const minDb = -130;
     powerDb = minDb + (powerDb - minDb) * visualGain;
-    // The dBm -> needle mapping moved into lib/SMeterAnalog.svelte; publishing
-    // smeterDbm re-renders the meter component.
-    smeterDbm = powerDb;
-    // Same dBm without visualGain, for the mobile analog face.  On mobile
-    // SMeterAnalog renders a compact *bar*, not the round needle face, so it
-    // sits right next to the digital bar and /mobile's bar in the user's eye —
-    // and visualGain pushed it 1-2 segments (~3-5 dB) above both.  The round
-    // desktop face keeps the gain; only the bar reads flat, so every bar in
-    // the project now agrees.
+    // Same dBm without visualGain, for getRadioState().
     smeterDbmFlat = audio.getPowerDb() + analogSmeterOffset;
-    smeterRawDb = audio.getPowerDb();
-    smeterOffset = audio.smeter_offset;
     try {
-      window._lastPowerDb = powerDb;
+      // SMeterDigital/SMeterAnalog print _lastPowerDb + 5 (VISUAL_DBM_OFFSET).
+      window._lastPowerDb = rigMeter ? powerDb - 5 : powerDb;
+      // The dBm every meter prints (_lastPowerDb + their 5 dB display offset);
+      // the needle and the bars go to this figure on their printed scales.
+      smeterShownDbm = window._lastPowerDb + 5;
       eyeDbm = powerDb;
       // Purely spectral SNR from off-passband spectrum bins (waterfall.js).
       // Noise floor is derived so (dBm − NF) === SNR by construction, keeping
@@ -8768,6 +8817,27 @@
     if (spec.key === "cw") _modeIdApplyReceiverDefaults("cw");
   }
 
+  // Activity markers (top of the spectrum): tune like a frequency marker,
+  // at the dial and mode the server worked out for the signal.
+  // The dial snaps to .000 / .500 kHz exactly like a click on the waterfall
+  // (see the CLICK branch of the passband handler): under 355 Hz into the kHz
+  // -> .000, 356..645 -> .500, above 645 -> the next .000.
+  function snapHalfKhz(hz) {
+    const base = Math.floor(hz / 1000) * 1000;
+    const frac = hz - base;
+    if (frac < 355) return base;
+    if (frac > 645) return base + 1000;
+    return base + 500;
+  }
+  function handleActivityMarkerTune(event) {
+    handleFrequencyMarkerClick({
+      detail: {
+        frequency: snapHalfKhz(Number(event.detail.frequency) || 0),
+        modulation: event.detail.modulation,
+      },
+    });
+  }
+
   async function handleFrequencyMarkerClick(event) {
     const markerHz = Number(event.detail.frequency) || 0;
     // A green EiBi marker marks its station as the one being listened to.
@@ -8868,6 +8938,102 @@
     copy(link);
   }
 
+  // True on a Desktop PhantomSDR+ rig station (server settings.rig_station).
+  let rigStation = false;
+  // A rig station opened over the network (a browser, not the Desktop app):
+  // the page keeps itself and the rig in step (lib/rigRemoteSync.js).
+  let _rigRemoteSyncStop = null;
+  $: if (rigStation && !_rigRemoteSyncStop && typeof navigator !== "undefined" && !/Electron\//.test(navigator.userAgent)) {
+    _rigRemoteSyncStop = startRigRemoteSync();
+  }
+  // Rig station: a frequency outside the span this page was given (the rig
+  // scope's edges) is sent to the rig instead - over CI-V by the Desktop app's
+  // local server - with this band plan's mode for it. The rig's scope then
+  // moves and the server reloads the page on the new span, at the rig's new
+  // frequency. Returns true when it took the request. One at a time: the
+  // rig sync echoes the new frequency back before the reload.
+  let _rigRetuneUntil = 0;
+  let _rigWidened = false;
+  function rigRetune(hz) {
+    if (!rigStation || !audio || !Number.isFinite(audio.baseFreq)) return false;
+    const f = Math.round(Number(hz));
+    if (!Number.isFinite(f) || f <= 0) return false;
+    const lo = audio.baseFreq, hi = audio.baseFreq + audio.totalBandwidth;
+    if (f >= lo && f <= hi) return false;
+    const now = Date.now();
+    if (now < _rigRetuneUntil) return true;
+    _rigRetuneUntil = now + 4000;
+    fetch("/rig/set", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: "tune", value: f, mode: _bandDefaultModeAt(f) }),
+    }).catch(() => { _rigRetuneUntil = 0; });
+    return true;
+  }
+
+  function _rigSaveResume() {
+    if (!rigStation) return;
+    try {
+      sessionStorage.setItem("rigResume", JSON.stringify({
+        t: Date.now(), dec: decoderOn ? selectedDecoder : null,
+      }));
+    } catch (_) {}
+  }
+  function _rigResumeDecoder() {
+    let j = null;
+    try {
+      j = JSON.parse(sessionStorage.getItem("rigResume") || "null");
+      sessionStorage.removeItem("rigResume");
+    } catch (_) { return; }
+    if (!j || !j.dec || j.dec === "none" || Date.now() - j.t > 30000) return;
+    // After the page has settled on the rig's frequency and mode.
+    setTimeout(() => {
+      selectedDecoder = j.dec;
+      decoderOn = true;
+      activateSelectedDecoder();
+    }, 800);
+  }
+
+  // Rig station: the radio's FIL1/2/3 in the IF Filters popup (the RIG panel
+  // has them too). Read while the popup is open; a click switches the radio,
+  // and the rig sync then carries its new width to the passband.
+  let rigFil = { filter: null, bw: null };
+  let _rigFilTimer = null;
+  async function _rigFilPoll() {
+    try {
+      const j = await (await fetch("/rig/state", { cache: "no-store" })).json();
+      rigFil = { filter: j.filter ?? null, bw: (j.rig && j.rig.bw) || null };
+    } catch (_) {}
+  }
+  $: if (rigStation && showIFPopup) {
+    if (!_rigFilTimer) { _rigFilPoll(); _rigFilTimer = setInterval(_rigFilPoll, 1500); }
+  } else if (_rigFilTimer) {
+    clearInterval(_rigFilTimer);
+    _rigFilTimer = null;
+  }
+  async function rigSetFil(f) {
+    rigFil = { ...rigFil, filter: f };
+    try {
+      await fetch("/rig/set", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: "filter", value: f }),
+      });
+    } catch (_) {}
+    setTimeout(_rigFilPoll, 400);
+  }
+
+  // The rig panel spans exactly what the control panels row below it spans
+  // (#middle-column, wider than the column both sit in and centred in it).
+  function matchNextWidth(node) {
+    const next = node.nextElementSibling;
+    if (!next) return {};
+    const apply = () => { node.style.width = next.getBoundingClientRect().width + "px"; };
+    const ro = new ResizeObserver(apply);
+    ro.observe(next);
+    apply();
+    return { destroy: () => ro.disconnect() };
+  }
   let bookmarks = writable([]);
   let newBookmarkName = "";
   let newBookmarkLabel = "";
@@ -9522,6 +9688,8 @@
     showUsernameInput = isAnonymousName(username);
 
     demodulation = audio.settings.defaults.modulation;
+    // Desktop PhantomSDR+ "rig station": the transceiver is the receiver.
+    rigStation = !!audio.settings.rig_station;
 
     const updateParameters = (linkParameters) => {
       frequencyInputComponent.setFrequency(linkParameters.frequency);
@@ -9565,6 +9733,13 @@
     const linkParameters = parseLink(location.search.slice(1));
     updateParameters(linkParameters);
     applyArrival(linkParameters);
+    // Rig station: the page reloads whenever the rig's scope span changes
+    // (band change, a preset on another band). Keep the running decoder
+    // across that reload.
+    if (rigStation) {
+      window.addEventListener("pagehide", _rigSaveResume);
+      _rigResumeDecoder();
+    }
 
     // Refresh all the controls to the initial value
     updatePassband();
@@ -9755,6 +9930,25 @@
     // after catsync_setMode, which resets the passband to the mode default.
     window.catsync_getBandwidth = function () {
       if (!audio || !audio.getAudioRange) return null;
+      // Rig station: an Icom keeps a narrow SSB filter centred on 1500 Hz,
+      // while a decoder's passband sits around its own tones (e.g. 1000 Hz
+      // for RTTY), so sending only the width would filter the tones away.
+      // While a decoder owns the receiver in USB/LSB the rig stays wide
+      // (3 kHz, once) and the width is not synced; the decoders filter for
+      // themselves. CW is fine: the rig centres CW filters on the pitch.
+      if (rigStation && _decoderOwnsReceiver() &&
+          (demodulation === "USB" || demodulation === "LSB")) {
+        if (!_rigWidened) {
+          _rigWidened = true;
+          fetch("/rig/set", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key: "width", value: 3000 }),
+          }).catch(() => {});
+        }
+        return null;
+      }
+      _rigWidened = false;
       const [l, , r] = audio.getAudioRange().map(FFTOffsetToFrequency);
       return Math.round(r - l);
     };
@@ -10403,6 +10597,14 @@
   function handleBandChange(newBand) {
     if (newBand === currentBand) forgetBandFrequency(bandArray[newBand]);   // second click: back to the band default
     const rememberedFreq = rememberedBandFrequency(bandArray[newBand]);
+    // Rig station: another band means retuning the rig (the page reloads on
+    // the rig's new scope span); the same place this page would have chosen.
+    if (rigStation) {
+      const b = bandArray[newBand];
+      const target = Number(rememberedFreq) || Number(b.initFreq) ||
+        (Number(b.startFreq) + Number(b.endFreq)) / 2;
+      if (rigRetune(target)) return;
+    }
     let centerFreq = parseFloat(
       (bandArray[newBand].endFreq - bandArray[newBand].startFreq) / 2 +
         bandArray[newBand].startFreq,
@@ -10481,12 +10683,12 @@
 
   // Function to publish bandwidth buttons //
   let newBandwidth = [
-    "500",
+    "100",
+    "250",
     "1800",
     "2400",
     "2700",
     "3000",
-    "3500",
     "4000",
     "5000",
     "6000",
@@ -10716,35 +10918,38 @@
       const a = anchor.getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
+      // Everything below is in screen px; inside the zoomed desktop page
+      // (lib/uiZoom.js) a CSS length is multiplied by the zoom, so divide.
+      const z = uiZoom();
       node.style.position = "fixed";
       node.style.maxHeight = "";
-      const w = node.offsetWidth;
-      let h = node.offsetHeight;
+      const w = node.offsetWidth * z;
+      let h = node.offsetHeight * z;
       const below = vh - a.bottom - GAP - MARGIN;
       const above = a.top - GAP - MARGIN;
       let top;
       if (h <= below || below >= above) {
         top = a.bottom + GAP;
         if (h > below) {
-          node.style.maxHeight = Math.max(80, below) + "px";
+          node.style.maxHeight = Math.max(80, below) / z + "px";
           node.style.overflowY = "auto";
-          h = node.offsetHeight;
+          h = node.offsetHeight * z;
         }
       } else {
         if (h > above) {
-          node.style.maxHeight = Math.max(80, above) + "px";
+          node.style.maxHeight = Math.max(80, above) / z + "px";
           node.style.overflowY = "auto";
-          h = node.offsetHeight;
+          h = node.offsetHeight * z;
         }
         top = a.top - h - GAP;
       }
       node.style.top =
-        Math.min(Math.max(MARGIN, top), Math.max(MARGIN, vh - h - MARGIN)) +
+        Math.min(Math.max(MARGIN, top), Math.max(MARGIN, vh - h - MARGIN)) / z +
         "px";
       // Right-aligned with the button, like the absolute version was.
       const left = a.right - w;
       node.style.left =
-        Math.min(Math.max(MARGIN, left), Math.max(MARGIN, vw - w - MARGIN)) +
+        Math.min(Math.max(MARGIN, left), Math.max(MARGIN, vw - w - MARGIN)) / z +
         "px";
       node.style.right = "auto";
     };
@@ -10847,7 +11052,7 @@
         window._lastPowerDbVisual = window._lastPowerDb + cal + dBmVisualOffset;
       }
     } catch (_) {}
-    // No explicit redraw needed: _smeterTick() publishes smeterDbm every frame
+    // No explicit redraw needed: _smeterTick() publishes smeterShownDbm every frame
     // and <SMeterAnalog/> redraws reactively, so the next frame picks this up.
   }
   try {
@@ -11226,12 +11431,19 @@
       <div
         class="w-full sm:h-screen overflow-y-scroll sm:w-1/2 xl:w-1/3 lg:w-1/4 sm:transition-all sm:ease-linear sm:duration-100"
         style="width:100%;"
+        bind:this={deskScroller}
       >
         <div
           class="min-h-screen bg-custom-dark text-gray-200"
           style="padding-top: 3px;"
         >
-          <div class="max-w-screen-lg mx-auto">
+          <div
+            class="max-w-screen-lg mx-auto"
+            id="desk-zoom"
+            style={deskZoom < 1
+              ? `zoom:${deskZoom};width:1380px;max-width:none`
+              : ""}
+          >
 
             <!--Titel Box with Admin Infos, to be personalized-->
             <div
@@ -11655,6 +11867,16 @@
                         <span id="menu-toggle-label">Open Additional Info</span>
                       </button>
 
+                      <!-- Light / dark theme switch (lightTheme.css) -->
+                      <button
+                        type="button"
+                        class="glass-button text-white font-medium py-2 px-3 rounded-lg"
+                        title={lightTheme ? "Switch to the dark theme" : "Switch to the light theme"}
+                        aria-label={lightTheme ? "Switch to the dark theme" : "Switch to the light theme"}
+                        aria-pressed={lightTheme}
+                        on:click={toggleTheme}
+                      >{lightTheme ? "🌙" : "☀️"}</button>
+
                       <!-- Listener identity: name/callsign, shown
                            in the chat, the users list and on the other listeners'
                            waterfall. Blank = anonymous + a number. -->
@@ -11705,7 +11927,7 @@
                     <ul style="font-size: 0.91rem; text-align: left;">
                     <b>Setup &amp; Configuration:</b>
                       <img
-                        src="https://img.shields.io/badge/version-6.0.0-cyan?logo=github"
+                        src="https://img.shields.io/badge/version-6.1.0-cyan?logo=github"
                         alt="Version"
                         class="inline-block align-middle ml-2"
                       />
@@ -12132,12 +12354,12 @@
                    side, so stack them full width instead of letting the right
                    one get squeezed to an unreadable sliver. */
                 @media (max-width: 1023px) {
-                  .first-column,
-                  .second-column {
+                  html:not(.desk-scaled) .first-column,
+                  html:not(.desk-scaled) .second-column {
                     float: none;
                     width: 100%;
                   }
-                  .second-column {
+                  html:not(.desk-scaled) .second-column {
                     margin-top: 12px;
                   }
                 }
@@ -12191,6 +12413,9 @@
                         width="1024"
                         height="128"
                       ></canvas>
+                      {#if spectrumDisplay || view3D}
+                        <ActivityMarkers on:tune={handleActivityMarkerTune} />
+                      {/if}
                       <!-- Bandwidth highlight mirrored from the waterfall -->
                       <div
                         bind:this={spectrumHighlightInner}
@@ -12267,9 +12492,9 @@ Shift + Ctrl + Wheel = snap to .00 KHz"
                       {#if showCursorFreq && cursorFrequency !== null}
                         <div
                           class="cursor-frequency-tooltip"
-                          style="position: fixed; left: {cursorX +
-                            15}px; top: {cursorY -
-                            30}px; pointer-events: none; z-index: 10000;"
+                          style="position: fixed; left: {(cursorX + 15) /
+                            deskZoom}px; top: {(cursorY - 30) /
+                            deskZoom}px; pointer-events: none; z-index: 10000;"
                         >
                           {formatFrequency(cursorFrequency)}{hoverAge3D !== null
                             ? ` · −${hoverAge3D.toFixed(0)} s`
@@ -12504,6 +12729,14 @@ Shift + Ctrl + Wheel = snap to .00 KHz"
                   </p>
                 </div>
               </div>
+
+              {#if rigStation}
+                <div class="flex rounded pt-2 pb-0.5" style="box-sizing: border-box; flex-shrink: 0;" use:matchNextWidth>
+                  <div class="px-6 py-4 flex-1 bg-gray-800 border border-gray-700 rounded-lg screw-panel">
+                    <RigPanel />
+                  </div>
+                </div>
+              {/if}
 
               <!-- Audio Begins -->
 
@@ -13372,9 +13605,9 @@ Slider: share of denoised audio, the rest is the original"
                             {ANEnabled}
                             {CTCSSSupressEnabled}
                           />
-                          <SMeterDigital rawDb={smeterRawDb} {smeterOffset} frequencyHz={smeterFrequencyHz} gated={smeterGated} />
+                          <SMeterDigital dbm={smeterShownDbm} frequencyHz={smeterFrequencyHz} gated={smeterGated} />
                         {:else}
-                          <SMeterAnalog dbm={smeterDbm} frequencyHz={smeterFrequencyHz} gated={smeterGated} />
+                          <SMeterAnalog dbm={smeterShownDbm} frequencyHz={smeterFrequencyHz} gated={smeterGated} />
                         {/if}
                       </div>
                     </div>
@@ -13954,12 +14187,12 @@ Slider: share of denoised audio, the rest is the original"
                                           )}
                                         title={newbandwidth}
                                       >
-                                        {#if newbandwidth == 500}500 Hz
+                                        {#if newbandwidth == 100}100 Hz
+                                        {:else if newbandwidth == 250}250 Hz
                                         {:else if newbandwidth == 1800}1.8 kHz
                                         {:else if newbandwidth == 2400}2.4 kHz
                                         {:else if newbandwidth == 2700}2.7 kHz
                                         {:else if newbandwidth == 3000}3.0 kHz
-                                        {:else if newbandwidth == 3500}3.5 kHz
                                         {:else if newbandwidth == 4000}4.0 kHz
                                         {:else if newbandwidth == 5000}5.0 kHz
                                         {:else if newbandwidth == 6000}6.0 kHz
@@ -13971,6 +14204,28 @@ Slider: share of denoised audio, the rest is the original"
                                     {/each}
                                   </div>
                                 </div>
+                                <!-- Rig station: the radio's own FIL1/FIL2/FIL3 -->
+                                {#if rigStation}
+                                  <div class="w-full mt-4 border-t border-gray-600 pt-3">
+                                    <div class="flex items-center justify-between mb-2">
+                                      <span class="text-gray-400 text-xs">Radio filter</span>
+                                      <span class="value-display text-gray-300 text-xs whitespace-nowrap">
+                                        {#if rigFil.bw}{rigFil.bw >= 1000 ? (rigFil.bw / 1000).toFixed(1) + " kHz" : rigFil.bw + " Hz"}{:else}&nbsp;{/if}
+                                      </span>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-2">
+                                      {#each [1, 2, 3] as f}
+                                        <button
+                                          class="retro-button text-sm text-white font-bold h-8 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {rigFil.filter === f
+                                            ? 'bg-blue-600 pressed scale-95'
+                                            : 'bg-gray-700 hover:bg-gray-600'}"
+                                          title="The radio's FIL{f}"
+                                          on:click={() => rigSetFil(f)}
+                                        >FIL{f}</button>
+                                      {/each}
+                                    </div>
+                                  </div>
+                                {/if}
                                 <!-- IF Filter bandwidth slider -->
                                 <div
                                   class="w-full mt-4 border-t border-gray-600 pt-3"
@@ -14584,6 +14839,9 @@ Slider: share of denoised audio, the rest is the original"
                         >
                       </div>
                       <FtxSpectrum {audio} />
+                      {#if rigStation && (ft8Enabled || ft4Enabled)}
+                        <FtxTxPanel mode={ft4Enabled ? "FT4" : "FT8"} />
+                      {/if}
                       <div
                         class="flex items-center gap-2 text-xs text-gray-300 mb-1"
                       >
@@ -14796,6 +15054,9 @@ Slider: share of denoised audio, the rest is the original"
                         {/if}
                       </div>
                     </div>
+                    {#if rigStation}
+                    <Js8TxPanel submode={js8Submode} />
+                  {/if}
                   {/if}
 
                   <!-- CW Decoder Window -->
@@ -15003,6 +15264,9 @@ Slider: share of denoised audio, the rest is the original"
                         {/if}
                       </div>
                     </div>
+                    {#if rigStation}
+                    <WsprTxPanel />
+                  {/if}
                   {/if}
 
                   <!-- HF FAX / WEFAX Decoder Panel -->
@@ -15310,6 +15574,9 @@ Slider: share of denoised audio, the rest is the original"
                         >
                       </p>
                     </div>
+                    {#if rigStation}
+                    <FaxTxPanel />
+                  {/if}
                   {/if}
                   <!-- END HF FAX Panel -->
 
@@ -15422,6 +15689,9 @@ Slider: share of denoised audio, the rest is the original"
                         ></canvas>
                       </div>
                     </div>
+                    {#if rigStation}
+                    <SstvTxPanel />
+                  {/if}
                   {/if}
 
                   <!-- ── NAVTEX / SITOR-B Decoder Panel ───────────────────── -->
@@ -15784,6 +16054,10 @@ Slider: share of denoised audio, the rest is the original"
                         >.
                       </p>
 
+                      <!-- Rig station: RADE voice transmit (recording or live) -->
+                      {#if rigStation}
+                        <RadeTxPanel version={radeVersion} />
+                      {/if}
                       <!-- FreeDV Reporter toggle -->
                       <div class="mt-3 flex items-center justify-end gap-2">
                         <button title={"Live list of FreeDV stations\n(qso.freedv.org)"}
@@ -15943,6 +16217,10 @@ Slider: share of denoised audio, the rest is the original"
                         {#key fskInServices}
                         <AlePanel embedded bind:this={alePanelRef} scope={fskInServices ? "util" : "ham"} dialKhz={Number(frequency) || 0} onTune={aleTune} />
                         {/key}
+                        <!-- Rig station: ALE soundings and calls (amateur net only, not SERVICES) -->
+                        {#if rigStation && !fskInServices}
+                          <DigiTxPanel getCfg={_fskEffectiveConfig} variant={fskVariant} {pskMode} />
+                        {/if}
                       {:else}
                       <!-- Broadcast schedule countdown -->
                       {#if fskScheduleRows.length > 0}
@@ -16792,6 +17070,11 @@ Slider: share of denoised audio, the rest is the original"
                           </div>
                         {/if}
                       </div>
+                      {/if}
+
+                      <!-- Rig station: transmit in the FLDIGI window's mode, on its frequency -->
+                      {#if rigStation && fskEnabled && !fskAsService}
+                        <DigiTxPanel getCfg={_fskEffectiveConfig} variant={fskVariant} {pskMode} />
                       {/if}
 
                       <!-- APRS map: right under the decoded text, the same
@@ -17678,7 +17961,8 @@ Slider: share of denoised audio, the rest is the original"
               </div>
             </div>
 
-            {#if siteChatEnabled}
+            <!-- No chat on a rig station: nobody else is on it. -->
+            {#if siteChatEnabled && !rigStation}
               <!--Beginn of Chatbox -->
               <!--To disable Chatbox: Delte Code from here to .. -->
 
@@ -18021,6 +18305,9 @@ Slider: share of denoised audio, the rest is the original"
                         width="1024"
                         height="128"
                       ></canvas>
+                      {#if spectrumDisplay || view3D}
+                        <ActivityMarkers on:tune={handleActivityMarkerTune} />
+                      {/if}
                       <!-- Bandwidth highlight mirrored from the waterfall -->
                       <div
                         bind:this={spectrumHighlightInner}
@@ -18271,6 +18558,14 @@ Slider: share of denoised audio, the rest is the original"
                   </p>
                 </div>
               </div>
+
+              {#if rigStation}
+                <div class="flex rounded pt-2 pb-0.5" style="box-sizing: border-box; flex-shrink: 0;" use:matchNextWidth>
+                  <div class="px-6 py-4 flex-1 bg-gray-800 border border-gray-700 rounded-lg screw-panel">
+                    <RigPanel />
+                  </div>
+                </div>
+              {/if}
 
               <!-- Audio Begins -->
 
@@ -18550,11 +18845,10 @@ Slider: share of denoised audio, the rest is the original"
                           />
 
                           {#if isAnalog}
-                            <SMeterAnalog dbm={smeterDbmFlat} mobile frequencyHz={smeterFrequencyHz} gated={smeterGated} />
+                            <SMeterAnalog dbm={smeterShownDbm} mobile frequencyHz={smeterFrequencyHz} gated={smeterGated} />
                           {:else}
                             <SMeterDigital
-                              rawDb={smeterRawDb}
-                              {smeterOffset}
+                              dbm={smeterShownDbm}
                               frequencyHz={smeterFrequencyHz}
                               gated={smeterGated}
                               mobile
@@ -18960,12 +19254,12 @@ Slider: share of denoised audio, the rest is the original"
                                           )}
                                         title={newbandwidth}
                                       >
-                                        {#if newbandwidth == 500}500 Hz
+                                        {#if newbandwidth == 100}100 Hz
+                                        {:else if newbandwidth == 250}250 Hz
                                         {:else if newbandwidth == 1800}1.8 kHz
                                         {:else if newbandwidth == 2400}2.4 kHz
                                         {:else if newbandwidth == 2700}2.7 kHz
                                         {:else if newbandwidth == 3000}3.0 kHz
-                                        {:else if newbandwidth == 3500}3.5 kHz
                                         {:else if newbandwidth == 4000}4.0 kHz
                                         {:else if newbandwidth == 5000}5.0 kHz
                                         {:else if newbandwidth == 6000}6.0 kHz
@@ -18977,6 +19271,28 @@ Slider: share of denoised audio, the rest is the original"
                                     {/each}
                                   </div>
                                 </div>
+                                <!-- Rig station: the radio's own FIL1/FIL2/FIL3 -->
+                                {#if rigStation}
+                                  <div class="w-full mt-4 border-t border-gray-600 pt-3">
+                                    <div class="flex items-center justify-between mb-2">
+                                      <span class="text-gray-400 text-xs">Radio filter</span>
+                                      <span class="value-display text-gray-300 text-xs whitespace-nowrap">
+                                        {#if rigFil.bw}{rigFil.bw >= 1000 ? (rigFil.bw / 1000).toFixed(1) + " kHz" : rigFil.bw + " Hz"}{:else}&nbsp;{/if}
+                                      </span>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-2">
+                                      {#each [1, 2, 3] as f}
+                                        <button
+                                          class="retro-button text-sm text-white font-bold h-8 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {rigFil.filter === f
+                                            ? 'bg-blue-600 pressed scale-95'
+                                            : 'bg-gray-700 hover:bg-gray-600'}"
+                                          title="The radio's FIL{f}"
+                                          on:click={() => rigSetFil(f)}
+                                        >FIL{f}</button>
+                                      {/each}
+                                    </div>
+                                  </div>
+                                {/if}
                                 <!-- IF Filter bandwidth slider -->
                                 <div
                                   class="w-full mt-4 border-t border-gray-600 pt-3"
@@ -20048,6 +20364,9 @@ Slider: share of denoised audio, the rest is the original"
                         >
                       </div>
                       <FtxSpectrum {audio} />
+                      {#if rigStation && (ft8Enabled || ft4Enabled)}
+                        <FtxTxPanel mode={ft4Enabled ? "FT4" : "FT8"} />
+                      {/if}
                       <div
                         class="flex items-center gap-2 text-xs text-gray-300 mb-1"
                       >
@@ -20260,6 +20579,9 @@ Slider: share of denoised audio, the rest is the original"
                         {/if}
                       </div>
                     </div>
+                    {#if rigStation}
+                    <Js8TxPanel submode={js8Submode} />
+                  {/if}
                   {/if}
 
                   <!-- CW Decoder Window -->
@@ -20467,6 +20789,9 @@ Slider: share of denoised audio, the rest is the original"
                         {/if}
                       </div>
                     </div>
+                    {#if rigStation}
+                    <WsprTxPanel />
+                  {/if}
                   {/if}
 
                   <!-- HF FAX / WEFAX Decoder Panel -->
@@ -20774,6 +21099,9 @@ Slider: share of denoised audio, the rest is the original"
                         >
                       </p>
                     </div>
+                    {#if rigStation}
+                    <FaxTxPanel />
+                  {/if}
                   {/if}
                   <!-- END HF FAX Panel -->
 
@@ -20886,6 +21214,9 @@ Slider: share of denoised audio, the rest is the original"
                         ></canvas>
                       </div>
                     </div>
+                    {#if rigStation}
+                    <SstvTxPanel />
+                  {/if}
                   {/if}
 
                   <!-- ── NAVTEX / SITOR-B Decoder Panel ───────────────────── -->
@@ -21248,6 +21579,10 @@ Slider: share of denoised audio, the rest is the original"
                         >.
                       </p>
 
+                      <!-- Rig station: RADE voice transmit (recording or live) -->
+                      {#if rigStation}
+                        <RadeTxPanel version={radeVersion} />
+                      {/if}
                       <!-- FreeDV Reporter toggle -->
                       <div class="mt-3 flex items-center justify-end gap-2">
                         <button title={"Live list of FreeDV stations\n(qso.freedv.org)"}
@@ -21407,6 +21742,10 @@ Slider: share of denoised audio, the rest is the original"
                         {#key fskInServices}
                         <AlePanel embedded bind:this={alePanelRef} scope={fskInServices ? "util" : "ham"} dialKhz={Number(frequency) || 0} onTune={aleTune} />
                         {/key}
+                        <!-- Rig station: ALE soundings and calls (amateur net only, not SERVICES) -->
+                        {#if rigStation && !fskInServices}
+                          <DigiTxPanel getCfg={_fskEffectiveConfig} variant={fskVariant} {pskMode} />
+                        {/if}
                       {:else}
                       <!-- Broadcast schedule countdown -->
                       {#if fskScheduleRows.length > 0}
@@ -22258,6 +22597,11 @@ Slider: share of denoised audio, the rest is the original"
                       </div>
                       {/if}
 
+                      <!-- Rig station: transmit in the FLDIGI window's mode, on its frequency -->
+                      {#if rigStation && fskEnabled && !fskAsService}
+                        <DigiTxPanel getCfg={_fskEffectiveConfig} variant={fskVariant} {pskMode} />
+                      {/if}
+
                       <!-- APRS map: right under the decoded text, the same
                            width and height, minimisable to its title bar. -->
                       {#if isAprs}
@@ -22715,7 +23059,8 @@ Slider: share of denoised audio, the rest is the original"
               </div>
             </div>
 
-            {#if siteChatEnabled}
+            <!-- No chat on a rig station: nobody else is on it. -->
+            {#if siteChatEnabled && !rigStation}
               <!--Beginn of Chatbox -->
               <!--To disable Chatbox: Delte Code from here to .. -->
 
@@ -23091,6 +23436,62 @@ Slider: share of denoised audio, the rest is the original"
       padding-left: 0.75rem;
       padding-right: 0.75rem;
     }
+  }
+
+  /* Windows 640-1379 px wide: #desk-zoom is zoomed to fit (lib/uiZoom.js),
+     but media queries still see the real window width, so the desktop rules
+     above, the xl:flex-row of #middle-column and the xl:rounded-lg of the
+     waterfall are repeated here under html.desk-scaled. Keep in step with
+     the (min-width: 1380px) blocks. */
+  :global(html.desk-scaled) #chat-box {
+    min-width: var(--middle-column-width);
+    padding-top: 1.25rem;
+  }
+  :global(html.desk-scaled) #chat-column {
+    align-items: center;
+  }
+  :global(html.desk-scaled) #middle-column {
+    flex-direction: row;
+    width: 1380px;
+    flex-shrink: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  :global(html.desk-scaled) #middle-column > .screw-col-1,
+  :global(html.desk-scaled) #middle-column > .screw-col-3 {
+    flex: 0 0 388px;
+  }
+  :global(html.desk-scaled) #middle-column > .screw-col-1 {
+    padding: 1rem;
+  }
+  :global(html.desk-scaled) #middle-column > .screw-col-2 {
+    flex: 1 1 auto;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+  :global(html.desk-scaled) #middle-column #smeter-tut {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  :global(html.desk-scaled) #outer-waterfall-container {
+    min-width: 1380px;
+  }
+  :global(html.desk-scaled) #waterfall {
+    border-radius: 0.5rem;
+  }
+  :global(html.desk-scaled) .modal-header,
+  :global(html.desk-scaled) .modal-body {
+    width: 50%;
+    max-width: none;
+  }
+  :global(html.desk-scaled) .modal-body {
+    max-height: none;
+  }
+  :global(html.desk-scaled) #users-dialog .modal-header,
+  :global(html.desk-scaled) #users-dialog .modal-body,
+  :global(html.desk-scaled) #stats-dialog .modal-header,
+  :global(html.desk-scaled) #stats-dialog .modal-body {
+    width: 75%;
   }
 
   /* ── Spacing between the stacked page blocks ────────────────────────────
@@ -24879,13 +25280,14 @@ Slider: share of denoised audio, the rest is the original"
     }
   }
 
+  /* Not on the zoomed desktop page (lib/uiZoom.js): html.desk-scaled. */
   @media (max-width: 1023px) {
     /* Band buttons are a fixed h-7 with 16px text in a 5-column grid.
        Under ~600 px per row the longer labels ("11m SSB", "180m AM") wrap
        to a second line and spill over the button below, so let the row
        grow and drop the text a notch. */
-    #band-selector,
-    [id="band-selector"] {
+    :global(html:not(.desk-scaled)) #band-selector,
+    :global(html:not(.desk-scaled)) [id="band-selector"] {
       height: auto;
       min-height: 1.9rem;
       padding: 2px 3px;
@@ -24895,29 +25297,29 @@ Slider: share of denoised audio, the rest is the original"
     }
 
     /* Fixed 310px meter box, in a column that can be narrower than that. */
-    .smeter-container {
+    :global(html:not(.desk-scaled)) .smeter-container {
       width: 100%;
       max-width: 310px;
     }
 
     /* Sliders keep their 400px group / 200px track on a 360px screen. */
-    .control-group {
+    :global(html:not(.desk-scaled)) .control-group {
       max-width: 100%;
     }
-    .slider-container {
+    :global(html:not(.desk-scaled)) .slider-container {
       width: auto;
       min-width: 0;
       margin: 0 10px;
     }
 
     /* Emoji picker is wider than a small phone viewport. */
-    emoji-picker {
+    :global(html:not(.desk-scaled)) emoji-picker {
       width: min(300px, calc(100vw - 32px));
     }
     /* The emoji button is the leftmost in its row, so anchoring the picker
        to its right edge pushes it off the left side of a phone screen.
        Open it rightwards from the button instead. */
-    .emoji-picker-wrapper {
+    :global(html:not(.desk-scaled)) .emoji-picker-wrapper {
       left: 0;
       right: auto;
     }
@@ -24927,7 +25329,7 @@ Slider: share of denoised audio, the rest is the original"
      of their own.  Rather than let them squeeze down to an illegible 300 px,
      hold them at a readable width and let the modal body pan sideways. */
   @media (max-width: 767px) {
-    .modal-embed {
+    :global(html:not(.desk-scaled)) .modal-embed {
       min-width: 620px;
     }
   }

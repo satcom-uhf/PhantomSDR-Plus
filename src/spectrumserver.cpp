@@ -1,4 +1,5 @@
 #include "spectrumserver.h"
+#include "activity.h"
 #include "kiwi_bridge.h"
 #include "chat.h"
 #include "samplereader.h"
@@ -456,6 +457,32 @@ broadcast_server::broadcast_server(
     // end of the spectrum, where a wrapped IQ-input slice reads.
     fft->set_output_additional_size(audio_max_fft_size * IQ_MAX_SCALE);
 
+    // ── Activity markers (SSB/CW/digital in the amateur bands) ────────────
+    {
+        ActivitySetup as;
+        as.enabled = config["activity"]["enabled"].value_or(true);
+        if (auto arr = config["activity"]["bands"].as_array()) {
+            for (auto &el : *arr) {
+                // "7000000-7200000"
+                auto str = el.value<std::string>();
+                if (!str) continue;
+                auto dash = str->find('-');
+                if (dash == std::string::npos) continue;
+                try {
+                    as.bands.push_back({std::stoll(str->substr(0, dash)), std::stoll(str->substr(dash + 1))});
+                } catch (...) {}
+            }
+        }
+        as.basefreq = basefreq;
+        as.total_bandwidth = is_real ? sps / 2.0 : (double)sps;
+        as.fft_result_size = fft_result_size;
+        as.downsample_levels = downsample_levels;
+        // the browser waterfall cadence, as fft_task computes it
+        const int skip_num = std::max(1, (int)floor(((float)sps / fft_size) / 10.) * 2);
+        as.frame_fps = 2.0 * sps / fft_size / skip_num;
+        activity_init(as);
+    }
+
     // ── WebSocket server ──────────────────────────────────────────────────
     m_server.init_asio();
     // websdr.org keeps the inbound callback TCP connection idle for a while
@@ -622,6 +649,7 @@ void broadcast_server::run(uint16_t port) {
     // Background service threads: websdr listing, WebSDR.org, marker updater,
     // and the FFT task.  Each checks its own atomic flag and exits cleanly.
     if (fft_thread.joinable())            fft_thread.join();
+    activity_stop();
     if (websdr_thread.joinable())         websdr_thread.join();
     if (websdr_org_thread_.joinable())    websdr_org_thread_.join();
     if (marker_update_thread.joinable())  marker_update_thread.join();
