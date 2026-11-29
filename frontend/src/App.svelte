@@ -9758,6 +9758,11 @@
     // Push the buffer setting into the engine too. Without this the control
     // showed a value that had never been applied, and on a handset the x2
     // default above would not have taken effect at all.
+    // A rig station (Desktop PhantomSDR+) starts at x2: its audio comes from
+    // the transceiver's sound card through the app, and on Windows it arrives
+    // less evenly than a server's stream - a 20 ms cushion left short regular
+    // gaps there, x2 removed them.
+    if (rigStation && audioBufferDelay < 2) audioBufferDelay = 2;
     handleAudioBufferDelayMove(audioBufferDelay);
     updateLink();
 
