@@ -6,7 +6,7 @@
   import * as BM from './bookmarks.js'
   import { rx, withRx } from '../lib/rx'
   import { loadReceivers, mobileUrl } from '../lib/receivers'
-  import { sUnitLiftDb, meterGated } from '../lib/sUnits.js'
+  import { sUnitLiftDb, meterGated, barSegments } from '../lib/sUnits.js'
   import siteInfo from '../siteInfo.js'
   import { VERSION, ORIGIN_URL } from '../lib/version.js'
   import copy from 'copy-to-clipboard'
@@ -1194,13 +1194,9 @@
   // S-meter — port of drawSMeter()/setSignalStrength() from
   // App__digital_smeter_.svelte, minus the dBm/dBuV/SNR/NF readout windows.
   // ═══════════════════════════════════════════════════════════════════════
-  // Calibration copied from App__digital_smeter_.svelte. Two different counts,
-  // and that is not a mistake — it is how the desktop meter behaves:
-  //   METER_DOTS (35)   — the divisor in setSignalStrength()'s segment maths
-  //   SEGMENTS_DRAWN (30) — the segments drawSMeter() actually paints
-  // so the bar reaches full scale at 30/35 of the range. Matching the desktop
-  // means matching both numbers.
-  const METER_DOTS = 35
+  // The bar lights up to the dBm position on its printed scale (S1 -121, S9
+  // -73 dBm, 20 dB per label above), the same figure the main page's meters
+  // print, so this bar reads like them (lib/sUnits.js barSegments).
   const SEGMENTS_DRAWN = 30
 
   function drawSMeter (activeSegments) {
@@ -1270,35 +1266,15 @@
     }
   }
 
-  // DIGITAL_BAR_TRIM is the desktop's segment-count nudge; 1 there too, so the
-  // two bars read alike.  Kept as its own constant so they can be retuned apart.
-  const DIGITAL_BAR_TRIM = 1
-
-  function setSignalStrength (db) {
-    db = Math.min(Math.max(db, -100), 0)
-    const active = Math.max(
-      0,
-      Math.min(METER_DOTS, Math.round(((db + 100) * METER_DOTS) / 100) + DIGITAL_BAR_TRIM)
-    )
-    drawSMeter(active)
+  // The dBm the main page's meters print: the power plus analog_smeter_offset,
+  // through the same 1.1 visual gain anchored at -130 dBm, plus their 5 dB
+  // display offset (App.svelte _smeterTick). A rig station prints its own
+  // meter unchanged.
+  function shownDbm (raw) {
+    const p = raw + (Number(audio.analog_smeter_offset) || 0)
+    if (audio.settings && audio.settings.rig_station) return p
+    return -130 + (p + 130) * 1.1 + 5
   }
-
-  // Visual lift, in real dB, applied before the rescale below.
-  //
-  // The analog face in App.svelte's mobile section runs its power through
-  // visualGain = 1.1 anchored at -130 dBm, so it sits roughly 3-5 dB hotter
-  // than the digital bar across the useful part of the scale. This bar is a
-  // port of the *digital* meter, so with no lift at all it reads about an
-  // S-unit low next to the extended mobile view in analog.
-  //
-  // Set to 0 on purpose: the desktop digital meter is the reference face, and
-  // it applies no lift at all, so this bar now reads exactly like it. +5 then
-  // +3 were both tried and both ran hot against the desktop bar. Raise this
-  // only to chase the analog face, and expect to drift off the desktop one.
-  //
-  // This is deliberately NOT smeter_offset: that one is the per-receiver
-  // calibration knob from config.toml and is applied on top, in bar units.
-  const SMETER_VISUAL_DB = 0
 
   // VHF/UHF gate (lib/sUnits.js). This page has no waterfall, so the noise
   // floor is estimated from the received power itself: a smoothed copy of it,
@@ -1310,15 +1286,8 @@
   function startSmeter () {
     if (smeterRaf) cancelAnimationFrame(smeterRaf)
     const tickFn = () => {
-      // Same calibration the desktop digital meter feeds its bar:
-      //   power = (getPowerDb() / 150) * 100 + smeter_offset
-      // NOT raw dBm. getPowerDb() spans roughly -150..0, so the /150*100 term
-      // rescales it onto the -100..0 range setSignalStrength() clamps to; the
-      // smeter_offset is the per-receiver calibration knob from config.toml.
       let raw = audio.getPowerDb()
       if (!Number.isFinite(raw)) raw = -150
-      // sUnitLiftDb: above 30 MHz the bar reads VHF S-units (S9 = -93 dBm).
-      const power = ((raw + SMETER_VISUAL_DB + sUnitLiftDb(frequency)) / 150) * 100 + (audio.smeter_offset || 0)
       const now = performance.now()
       const dt = gateLast ? Math.min(1, (now - gateLast) / 1000) : 0
       gateLast = now
@@ -1326,11 +1295,12 @@
       gateFloor = !Number.isFinite(gateFloor) || gatePower < gateFloor ? gatePower : gateFloor + 0.2 * dt
       gateClosed = meterGated(gateClosed, frequency, gatePower - gateFloor)
       if (gateClosed) drawSMeter(0)
-      else setSignalStrength(power)
+      // sUnitLiftDb: above 30 MHz the bar reads VHF S-units (S9 = -93 dBm).
+      else drawSMeter(barSegments(shownDbm(raw) + sUnitLiftDb(frequency)))
       // What a screen reader says for the meter; refreshed once a second.
       if (now - smeterSpokenAt > 1000) {
         smeterSpokenAt = now
-        smeterSpoken = gateClosed ? 'Signal meter: no signal' : `Signal meter: ${describeSignal(raw + (Number(audio.analog_smeter_offset) || 0), frequency)}`
+        smeterSpoken = gateClosed ? 'Signal meter: no signal' : `Signal meter: ${describeSignal(shownDbm(raw), frequency)}`
       }
       smeterRaf = requestAnimationFrame(tickFn)
     }

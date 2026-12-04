@@ -303,7 +303,7 @@ fft_threads = 2                  # FFT processing threads
 accelerator = "opencl"           # "none", "cuda", or "opencl"
 audio_sps = 12000                # Audio sample rate (keep at 12000)
 audio_compression = "opus"       # "flac" or "opus"
-smeter_offset = -2               # S-meter calibration
+analog_smeter_offset = 0         # S-meter calibration
 waterfall_size = 1024            # Waterfall FFT size
 waterfall_compression = "zstd"   # Waterfall compression
 
@@ -343,7 +343,7 @@ Edit the following fields:
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.0.0",
+  "siteSoftware": "PhantomSDR-Plus v6.1.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -366,7 +366,7 @@ Edit the following fields:
 nano markers.json
 ```
 
-Add your favorite frequencies, repeaters, and broadcast stations. A marker whose mode is a digital mode, such as `FT8` or `APRS`, starts that decoder when clicked — see [Decoders](DECODERS.md#starting-a-decoder-from-a-frequency-marker).
+Add your favorite frequencies, repeaters, and broadcast stations. A marker whose mode is a digital mode, such as `FT8` or `APRS`, starts that decoder when clicked — see [Decoders](DECODERS.md#starting-a-decoder-from-a-frequency-marker). To leave broadcast stations out of the markers, put their names in `frequencylist/blacklist.txt` — see [Project Structure](PROJECT_STRUCTURE.md#frequency-lists-frequencylist).
 
 ### 5. Edit Start Script
 
@@ -888,7 +888,7 @@ Each archive also carries its own `restore.sh`, for the case where `update.sh` i
 ./update.sh --apply --yes     # never asks; every file you edited is KEPT
 ./update.sh --check           # report only, never ask — for cron (10 = update waiting)
 ./update.sh --from FILE|DIR   # the new version from a .zip/.tar.gz or a folder — no network
-./update.sh --ref v6.0.0      # a tag, branch or commit instead of the current tree
+./update.sh --ref v6.1.0      # a tag, branch or commit instead of the current tree
 ./update.sh --list-excludes   # print the never-touch rules as they resolve here
 ./update.sh --verbose         # list every file, not only the first 40
 ```
@@ -972,7 +972,6 @@ audio_sps = 12000
 audio_compression = "flac"
 waterfall_size = 1024
 waterfall_compression = "zstd"
-smeter_offset = 5
 analog_smeter_offset = 5
 
 [input.driver]

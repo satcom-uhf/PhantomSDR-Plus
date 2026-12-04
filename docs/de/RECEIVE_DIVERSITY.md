@@ -12,6 +12,8 @@ Der zweite Empfänger kann ein weiterer PhantomSDR-Plus, ein KiwiSDR, ein UberSD
 
 Diversität bedeutet hier **Auswahl**: Sie hören zu jedem Zeitpunkt den einen oder den anderen Standort, mit einer kurzen Überblendung beim Wechsel. Es ist keine Phasengruppe und addiert die beiden Signale nicht.
 
+**Gleichmäßige Sprachlautstärke.** Die Seite gleicht die beiden Standorte so an, dass die Stimme bei einem Wechsel nicht springt. Das Grundrauschen wird ständig angeglichen; bei jedem Wechsel beginnt der übernehmende Standort außerdem mit der Sprachlautstärke des abgelösten und gleitet dann innerhalb einiger Sekunden auf seinen eigenen Pegel zurück. Der stärkere Standort klingt am Ende also weiterhin lauter, wie es sein soll, aber wenn QSB die beiden Standorte vertauscht, gibt es keinen plötzlichen Sprung. Um zum Vergleich das alte Verhalten zu hören, öffnen Sie die Seite mit `?divmatch=off` am Ende der Adresse und starten Sie die Diversität neu.
+
 Der Gewinn ist deshalb **Kontinuität, nicht Signalstärke**:
 
 - Auf einem stabilen Weg, auf dem ein Empfänger schlicht besser ist, hören Sie diesen und gewinnen nichts. Das ist normal.

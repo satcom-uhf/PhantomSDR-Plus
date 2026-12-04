@@ -97,22 +97,28 @@
     padding: 8px;
   }
   
+  /* Windows 640-1379 px wide: the page is zoomed to fit (lib/uiZoom.js);
+     this control is outside it, so it takes the same zoom from --desk-zoom. */
+  :global(html.desk-scaled) .version-selector {
+    zoom: var(--desk-zoom, 1);
+  }
+
   /* Tablets and phones: this control is position:fixed over the page, so
      keep it small enough that it covers as little of the header as
      possible.  App.svelte pads the title panel to clear its height. */
   @media (max-width: 1023px) {
-    .version-selector {
+    :global(html:not(.desk-scaled)) .version-selector {
       top: 5px;
       right: 5px;
       padding: 6px 8px;
       gap: 6px;
     }
 
-    label {
+    :global(html:not(.desk-scaled)) label {
       font-size: 12px;
     }
 
-    select {
+    :global(html:not(.desk-scaled)) select {
       font-size: 12px;
       padding: 4px 8px;
       min-width: 0;

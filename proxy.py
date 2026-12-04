@@ -826,7 +826,7 @@ _QUIET_PATHS = ("/admin/api/status", "/admin/api/thermal", "/admin/api/logs",
                 "/admin/api/websdr-relay", "/admin/api/drm",
                 # every open listener page polls these every few seconds; who
                 # listened is in the /audio and /waterfall lines and logs/users_*.jsonl
-                "/users", "/wf-message.json", "/receivers.json", "/api/dxspots",
+                "/users", "/wf-message.json", "/receivers.json", "/api/dxspots", "/activity.json",
                 "/logo.jpg", "/favicon.ico", "/stats/api/system-stats",
                 # websdr.org's registration check, every 10 s while listed
                 "/~~orgstatus")

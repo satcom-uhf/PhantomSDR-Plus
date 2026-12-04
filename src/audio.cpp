@@ -25,6 +25,8 @@ void AudioEncoder::set_data(uint64_t frame_num, int l, double m, int r,
     packet["channels"] = channels;
     packet["sam_locked"] = sam_locked;
     packet.erase("scale");
+    packet.erase("pilot");
+    packet.erase("cnr");
     // Only while mono SAM runs, so other modes do not carry the two floats.
     if (std::isnan(sam_offset_hz)) {
         packet.erase("sam_hz");
@@ -146,13 +148,14 @@ int OpusAudioEncoder::process(int32_t *data, size_t size)
         return 1;
     }
 
-    // Convert int32 -> int16 with clipping and queue it
+    // Convert int32 -> float (+-1.0) and queue it. Float, not int16: C-QUAM
+    // hands over samples at in_scale x the int16 level, and the old clamp to
+    // int16 capped AM-S at ~30 dB SNR at the AGC's output level.
     // `size` is frames-per-channel; input is interleaved if opus_channels==2.
     const size_t total = size * (size_t)opus_channels;
+    const float k = 1.0f / (32768.0f * (float)in_scale);
     for (size_t i = 0; i < total; ++i) {
-        int32_t s = data[i];
-        s = std::clamp(s, -32768, 32767);
-        partial_frames.emplace_back(static_cast<opus_int16>(s));
+        partial_frames.emplace_back(std::clamp((float)data[i] * k, -1.0f, 1.0f));
     }
 
     unsigned char encoded_buf[4096];  // output buffer for one encoded Opus packet
@@ -164,7 +167,7 @@ int OpusAudioEncoder::process(int32_t *data, size_t size)
                   frame_buf.begin());
 
         opus_int32 packet_sz =
-            opus_encode(encoder,
+            opus_encode_float(encoder,
                         frame_buf.data(),
                         static_cast<int>(frame_size),
                         encoded_buf,

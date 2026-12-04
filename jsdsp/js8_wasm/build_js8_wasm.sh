@@ -40,7 +40,7 @@ for f in "${SOURCES[@]}"; do
     [[ -f "$f" ]] || { echo "[build] ERROR: missing $f"; exit 1; }
 done
 
-EXPORTS='["_js8_decode","_js8_get_payload","_js8_get_i3bit","_js8_get_freq","_js8_get_snr","_js8_get_dt","_js8_get_score","_js8_num_submodes","_js8_submode_name","_js8_submode_period","_js8_submode_txdur","_js8_submode_baud","_js8_submode_start_delay","_malloc","_free"]'
+EXPORTS='["_js8_decode","_js8_get_payload","_js8_get_i3bit","_js8_get_freq","_js8_get_snr","_js8_get_dt","_js8_get_score","_js8_num_submodes","_js8_submode_name","_js8_submode_period","_js8_submode_txdur","_js8_submode_baud","_js8_submode_start_delay","_js8_encode_payload","_malloc","_free"]'
 
 echo "[build] Compiling ${#SOURCES[@]} source files..."
 

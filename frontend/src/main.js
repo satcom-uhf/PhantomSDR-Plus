@@ -1,4 +1,14 @@
 import './app.css'
+import './lightTheme.css'
+
+// Light theme (☀️/🌙 button next to "Open Additional Info"): applied before
+// the app mounts so a light-theme visitor never sees the dark page flash.
+// Dark is the default; only a saved "light" switches it.
+try {
+  if (localStorage.getItem('phantom.theme') === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light')
+  }
+} catch (e) { /* private window: dark */ }
 import { preloadSiteInfo } from './lib/rx'
 
 // The variant is a build-time define, not a rewrite of this file — see the

@@ -258,41 +258,28 @@ Pages that are reloaded after an update also get the audio with 8 times finer re
 
 ### S-meter calibration
 
-The two meters are deliberately on **separate chains**, so they are tuned with two different knobs.
-
-#### The two knobs
-
-Both live in the `[input]` section of the config the server is started with (`config.toml`, `config-rx888mk2.toml`, etc.):
+Since 6.1.0 **one setting** calibrates both meters: `analog_smeter_offset`, in the `[input]` section of the config the server is started with (`config.toml`, `config-rx888mk2.toml`, etc.). The analog needle, the digital bar, the /mobile bar and the dBm / dBµV / NF figures all follow it.
 
 ```toml
 [input]
-smeter_offset=5         # digital bar only
-analog_smeter_offset=5  # analog needle only
+analog_smeter_offset=5  # both meters and their dBm figure
 ```
 
-#### Analog chain
+`smeter_offset`, which used to set the digital bar alone, is no longer used; it may stay in the file.
+
+#### How the meters read
 
 ```
-displayed dBm = -130 + (rawDb + analog_smeter_offset + 130) x 1.1
+displayed dBm = -130 + (rawDb + analog_smeter_offset + 130) x 1.1 + 5
 ```
 
-#### Digital chain
-
-```
-value    = (rawDb / 150) x 100 + smeter_offset   -> clamped to [-100, 0]
-segments = round((value + 100) x 35 / 100) + DIGITAL_BAR_TRIM
-```
-
-#### The LED windows are analog-driven in both meters
-
-The dBm / dBµV / SNR / NF windows in **both** meters read the analog-calibrated value and add a fixed `VISUAL_DBM_OFFSET` of 5, hardcoded in `SMeterAnalog.svelte` and `SMeterDigital.svelte`. Therefore:
+The needle and the bars go to that dBm on their printed scales: S1 = −121 dBm, S9 = −73 dBm, 6 dB per S-unit up to S9, then 20 dB per label to +60 (−13 dBm); above 30 MHz they read VHF S-units (S9 = −93 dBm). The figure, the needle and the bars therefore always read the same. The 5 dB at the end is the fixed `VISUAL_DBM_OFFSET` of the meter faces.
 
 #### Procedure
 
 1. Feed a known level into the antenna port (signal generator at -73 dBm = S9), in SSB/CW with a stable passband. Readings depend on bandwidth and AGC, so fix the mode and bandwidth first.
-2. Note what the analog dBm window shows, then set `analog_smeter_offset ~= 0.91 x (-73 - shown)`. Restart the server and recheck. One iteration should be enough; the needle should land on S9.
-3. Switch to the digital meter and set `smeter_offset` so the bar length places S9 where you want it — roughly 3 units per segment. This step is cosmetic matching only and has no effect on the readouts.
-4. Without a signal generator, a quiet band with a known-level reference beacon is a reasonable substitute, or simply anchor the noise floor to a plausible value (e.g. -120 dBm on 20 m with a decent antenna) — accepting that this calibrates the whole chain including antenna gain, not the receiver alone.
+2. Note what the dBm window shows, then set `analog_smeter_offset ~= 0.91 x (-73 - shown)`. Restart the server and recheck. One iteration should be enough; the needle and the bar should both land on S9.
+3. Without a signal generator, a quiet band with a known-level reference beacon is a reasonable substitute, or simply anchor the noise floor to a plausible value (e.g. -120 dBm on 20 m with a decent antenna) — accepting that this calibrates the whole chain including antenna gain, not the receiver alone.
 
 
 ---

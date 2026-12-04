@@ -54,7 +54,16 @@
       return 0  // safe fallback so downstream arithmetic never produces NaN
     }
 
-    
+    // Pointer x in CSS px from the left edge of the passband area. clientX
+    // and getBoundingClientRect() are screen px, passbandWidth (clientWidth)
+    // is CSS px; they differ when the desktop page is zoomed to fit a narrow
+    // window (lib/uiZoom.js), so convert with the measured ratio.
+    function localX(clientX) {
+      const rect = passbandParent.getBoundingClientRect();
+      const k = rect.width > 0 ? passbandWidth / rect.width : 1;
+      return (clientX - rect.x) * k;
+    }
+
     function getFrequencyPerPixel() {
       const totalFrequencySpan = (passbandRightOffset - passbandLeftOffset) * 1e6; // in Hz
       return totalFrequencySpan / passbandWidth; // Hz per pixel
@@ -109,15 +118,14 @@
         const clientX = getClientX(e);
         draggingState = state;
         draggingTotal = 0;
-        const rect = passbandParent.getBoundingClientRect();
-        const zero = rect.x + rect.width / 2; // Center of the waterfall
+        const fromCentre = localX(clientX) - passbandWidth / 2; // from the centre of the waterfall
 
         if (draggingState === All) {
-          draggingOffset = clientX - zero - passbandOffset * passbandWidth;
+          draggingOffset = fromCentre - passbandOffset * passbandWidth;
         } else if (draggingState === Left) {
-          draggingOffset = clientX - zero - (passbandOffset + passbandLeftOffset) * passbandWidth;
+          draggingOffset = fromCentre - (passbandOffset + passbandLeftOffset) * passbandWidth;
         } else if (draggingState === Right) {
-          draggingOffset = clientX - zero - (passbandOffset + passbandRightOffset) * passbandWidth;
+          draggingOffset = fromCentre - (passbandOffset + passbandRightOffset) * passbandWidth;
         }
         
         updatePassbandLimits();
@@ -133,14 +141,11 @@
           const cursorStyle = computedStyle.cursor;
          
 
-          const rect = passbandParent.getBoundingClientRect();
-          const zero = rect.x + rect.width / 2; // Center of the waterfall
-          const offsetX = clientX - zero - draggingOffset;
+          const offsetX = localX(clientX) - passbandWidth / 2 - draggingOffset;
 
 
           if (draggingState === All && !startedNormalDrag && !cursorStyle.includes('ew-resize')) {
-              const zero = passbandParent.getBoundingClientRect().x;
-              const offsetX = e.clientX - (zero );
+              const offsetX = localX(e.clientX);
               passbandOffset = offsetX / (passbandWidth ) - ((passbandRightOffset + passbandLeftOffset) / 2);
           } 
        
@@ -181,8 +186,7 @@
           }else if(!startedNormalDrag && isMouseDown)
           {
             // Click is outside the passband (on the spectrum)
-            const zero = passbandParent.getBoundingClientRect().x;
-            const offsetX = e.clientX - zero;
+            const offsetX = localX(e.clientX);
             passbandOffset = offsetX / passbandWidth - ((passbandLeftOffset + passbandRightOffset) / 2);
             dispatchPassbandChange();
           }
@@ -212,8 +216,7 @@
 
     export function handlePassbandClick (e) {
       
-      const zero = passbandParent.getBoundingClientRect().x;
-      const offsetX = e.clientX - zero
+      const offsetX = localX(e.clientX)
       passbandOffset = offsetX / (passbandWidth ) - ((passbandRightOffset + passbandLeftOffset) / 2);
 
       dispatchPassbandChange()
@@ -222,8 +225,7 @@
     }
 
     export function getOffsetFromEvent (e) {
-      const zero = passbandParent.getBoundingClientRect().x
-      const offsetX = e.clientX - zero
+      const offsetX = localX(e.clientX)
       return offsetX / passbandWidth
     }
 

@@ -23,7 +23,7 @@ import glob
 import shutil
 import logging
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 
@@ -1665,7 +1665,7 @@ html[data-theme=light]{color-scheme:light;}
     <div class="sidebar-logo">
       <div class="icon">📡</div>
       <div class="title">PHANTOM<span style="color:var(--amber)">SDR</span></div>
-      <div class="sub">ADMIN v6.0.0</div>
+      <div class="sub">ADMIN v6.1.0</div>
     </div>
     <div class="nav-section">
       <div class="nav-label">MAIN</div>
@@ -1802,7 +1802,7 @@ html[data-theme=light]{color-scheme:light;}
           <div class="card-header">
             <div class="dot" id="hl-dot"></div>
             SYSTEM HEALTH
-            <span style="margin-left:auto;font-size:.6rem;color:var(--text3);cursor:pointer;" onclick="loadHealth()">↻ refresh</span>
+            <button class="btn btn-blue" style="margin-left:auto;padding:.15rem .55rem;font-size:.6rem;" onclick="loadHealth()" title="Reload the health figures">↻ REFRESH</button>
           </div>
           <div class="grid grid-2" style="gap:1rem;">
             <div>
@@ -1810,7 +1810,7 @@ html[data-theme=light]{color-scheme:light;}
               <div id="hl-rx" style="font-size:.75rem;line-height:1.7;">Loading...</div>
               <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">RADE</div>
               <div id="hl-rade" style="font-size:.75rem;line-height:1.7;"></div>
-              <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">UPDATES <span style="cursor:pointer;margin-left:.4rem;" onclick="loadHealth(true)" title="Ask GitHub now instead of waiting for the daily check">↻ check now</span></div>
+              <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">UPDATES <button class="btn btn-blue" style="padding:.15rem .55rem;font-size:.6rem;margin-left:.5rem;vertical-align:middle;" onclick="loadHealth(true)" title="Ask GitHub now instead of waiting for the daily check">↻ CHECK NOW</button></div>
               <div id="hl-upd" style="font-size:.75rem;line-height:1.7;"></div>
               <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">DISK &amp; LOG FOLDERS</div>
               <div id="hl-disk" style="font-size:.75rem;line-height:1.7;"></div>
@@ -2009,6 +2009,13 @@ html[data-theme=light]{color-scheme:light;}
             <div><label style="font-size:.65rem;color:var(--text3);display:block;margin-bottom:.3rem;">WIDE IQ LISTENERS AT ONCE</label>
               <input type="number" id="rx-c-iqn" min="0" max="100" step="1" style="width:100%;"></div>
             <div style="font-size:.7rem;color:var(--text3);align-self:end;padding-bottom:.4rem;">0 = no limit. The normal 12 kHz IQ is open to everyone; each wide listener costs about 1.4 Mbit/s upload at 48 kHz, half that at 24 kHz. Others asking past the limit get 12 kHz.</div>
+          </div>
+          <div class="field-row" style="margin-bottom:.6rem;">
+            <div><label style="font-size:.65rem;color:var(--text3);display:block;margin-bottom:.3rem;">ACTIVITY MARKERS</label>
+              <select id="rx-c-act" style="width:100%;">
+                <option value="1">on — SSB, CW and digital signals marked on the spectrum</option>
+                <option value="0">off — no activity markers</option></select></div>
+            <div style="font-size:.7rem;color:var(--text3);align-self:end;padding-bottom:.4rem;">The [activity] switch in this receiver's config. Listeners still turn the markers on or off for themselves with the switch in the spectrum's corner; off here hides that switch.</div>
           </div>
           <div id="rx-c-gain-wrap" style="display:none;margin-bottom:.6rem;">
             <div id="rx-c-g-rx888" class="field-row" style="margin-bottom:.6rem;">
@@ -4585,6 +4592,7 @@ function rxShowChange(i) {
   document.getElementById('rx-c-iqw').value = String(iq.wide);
   document.getElementById('rx-c-iqn').value = iq.listeners;
   rxIqFields();
+  document.getElementById('rx-c-act').value = (r.activity === false) ? '0' : '1';
   document.getElementById('rx-c-out').textContent = '';
   document.getElementById('rx-change-card').style.display = '';
   rxChangePreview();
@@ -4659,13 +4667,15 @@ async function rxApplyChange() {
     default_volume: _rxVolForm(),
     name: document.getElementById('rx-c-name').value.trim(),
     gain: _rxGainForm(r),
-    iq: _rxIqForm(r)
+    iq: _rxIqForm(r),
+    activity: document.getElementById('rx-c-act').value === '1'
   };
   const btn = document.getElementById('rx-c-apply'), out = document.getElementById('rx-c-out');
   // Only the name changed: save it without restarting the receiver.
   if (body.frequency === (r.tune || r.frequency) && body.sps === r.sps &&
       body.default_frequency === r.default_frequency && body.modulation === r.modulation && _rxGainSame(r, body.gain) &&
-      body.default_volume === (r.default_volume ?? null) && _rxIqSame(r, body.iq)) {
+      body.default_volume === (r.default_volume ?? null) && _rxIqSame(r, body.iq) &&
+      body.activity === (r.activity !== false)) {
     if (!body.name || body.name === r.name) { out.textContent = 'Nothing changed.'; return; }
     try {
       const d = await fetch('/admin/api/receivers-info/rename', {method: 'POST',
@@ -6366,6 +6376,33 @@ def _toml_put_iq(cl, iq, old):
         _toml_set_live(cl, "server", "iq_wide_listeners", iq["listeners"], _IQ_COMMENTS["iq_wide_listeners"])
 
 
+# [activity] enabled — the activity markers (src/activity.cpp). Read only at
+# start, like IQ, so a change restarts that receiver. Absent = on (the server's
+# default), so an older config without the section is left alone until the
+# switch is actually changed; then the section is added at the end.
+_ACT_COMMENT = "activity markers on the spectrum (SSB/CW/digital); false = off"
+
+
+def _rx_activity_arg(data, rx):
+    """(on, error). Absent from the request = keep what the config has."""
+    d = data.get("activity")
+    if d is None:
+        return rx.get("activity", True), None
+    if not isinstance(d, bool):
+        return rx.get("activity", True), "activity must be true or false"
+    return d, None
+
+
+def _toml_put_activity(cl, on, old):
+    if on == old:
+        return
+    val = "true" if on else "false"
+    if not _toml_set_live(cl, "activity", "enabled", val, _ACT_COMMENT):
+        while cl and not cl[-1].strip():
+            cl.pop()
+        cl += ["", "[activity]", "enabled=" + val + " # " + _ACT_COMMENT]
+
+
 def _env_args(path):
     """[(line index, var, -f value or None, -s value or None)] from an instance.env."""
     out = []
@@ -6572,6 +6609,7 @@ def _receivers_info():
                         hardware=hw.get("label", launcher or "?"), sps=sps, frequency=freq, tune=tune,
                         default_frequency=dflt, modulation=v.get(("input.defaults", "modulation"), ""),
                         default_volume=vol, iq=_rx_iq_read(v),
+                        activity=str(v.get(("activity", "enabled"), "true")).strip().lower() != "false",
                         direct=bool(real), low=max(lo, 0), high=hi, span=hi - max(lo, 0),
                         fft_size=int(v.get(("input", "fft_size"), 0) or 0),
                         on_air=bool(st.get("pid")), uptime_s=st.get("uptime_s"),
@@ -6616,8 +6654,11 @@ def _receivers_set_defaults(rx, data):
     iq, ierr = _rx_iq_arg(data, rx)
     if ierr:
         return jsonify({"ok": False, "msg": ierr})
+    act, aerr = _rx_activity_arg(data, rx)
+    if aerr:
+        return jsonify({"ok": False, "msg": aerr})
     moved = (dflt != rx["default_frequency"] or mod != rx["modulation"] or vol != rx.get("default_volume")
-             or iq != rx["iq"])
+             or iq != rx["iq"] or act != rx.get("activity", True))
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     bdir = base / "admin-backups" / ("settings-%s-%s" % (rid, stamp))
     env_p = _gain_env_path(rx)
@@ -6637,6 +6678,7 @@ def _receivers_set_defaults(rx, data):
             _toml_set(cl, "input.defaults", "modulation", '"%s"' % mod)
             _toml_put_volume(cl, vol)
             _toml_put_iq(cl, iq, rx["iq"])
+            _toml_put_activity(cl, act, rx.get("activity", True))
             text = "\n".join(cl) + "\n"
             if tomllib is not None:
                 tomllib.loads(text)
@@ -6656,8 +6698,8 @@ def _receivers_set_defaults(rx, data):
         restarted, out = run_script(rx["launcher"], args=["-q"],
                                     env={"INSTANCE": rx["instance"]} if rx["instance"] else None)
     with log_lock:
-        log_buffer.append("[" + datetime.now().strftime("%H:%M:%S") + "] SETTINGS " + rid + ": %d Hz %s, IQ %s wide %d kHz x%d"
-                          % (dflt, mod, "on" if iq["enabled"] else "off", iq["wide"], iq["listeners"]))
+        log_buffer.append("[" + datetime.now().strftime("%H:%M:%S") + "] SETTINGS " + rid + ": %d Hz %s, IQ %s wide %d kHz x%d, activity %s"
+                          % (dflt, mod, "on" if iq["enabled"] else "off", iq["wide"], iq["listeners"], "on" if act else "off"))
     again = ("INSTANCE=%s ./%s" % (rx["instance"], rx["launcher"])) if rx["instance"] else ("./" + rx["launcher"])
     return jsonify({"ok": True, "restarted": restarted,
                     "msg": "Saved (old files in admin-backups/%s). %s" % (bdir.name,
@@ -6696,6 +6738,9 @@ def api_receivers_retune():
     iq, ierr = _rx_iq_arg(data, rx)
     if ierr:
         return jsonify({"ok": False, "msg": ierr})
+    act, aerr = _rx_activity_arg(data, rx)
+    if aerr:
+        return jsonify({"ok": False, "msg": aerr})
     if sps_new not in rx["rates"] and sps_new != rx["sps"]:
         return jsonify({"ok": False, "msg": "%s cannot do %d samples per second" % (rx["hardware"], sps_new)})
     lo, hi = f_new - sps_new // 2, f_new + sps_new // 2
@@ -6742,6 +6787,7 @@ def api_receivers_retune():
         _toml_set(cl, "input.defaults", "modulation", '"%s"' % mod)
         _toml_put_volume(cl, vol)
         _toml_put_iq(cl, iq, rx["iq"])
+        _toml_put_activity(cl, act, rx.get("activity", True))
         # www/site_information.json — read by the page when it opens, no rebuild
         site = json.loads(read_file_safe(site_p)) if site_p.exists() else {}
         site.update({"siteSDRBaseFrequency": max(lo, 0), "siteSDRBandwidth": sps_new})
@@ -9662,7 +9708,7 @@ def api_visitor_stats():
     dirs = {}
     for port in _sdr_ports():
         dirs[labels.get(port) or "port %d" % port] = folders.get(port, BASE_DIR) / "logs"
-    today = datetime.utcnow().date()
+    today = datetime.now(timezone.utc).date()
     dates = [(today - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
     sess = {}                                   # (rx, id) -> session
     for rx, d in dirs.items():
@@ -9676,7 +9722,7 @@ def api_visitor_stats():
                 for line in fh:
                     try:
                         ev = json.loads(line)
-                        t = datetime.strptime(ev["ts"], "%Y-%m-%dT%H:%M:%SZ").timestamp()
+                        t = datetime.strptime(ev["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
                     except Exception:
                         continue
                     key = (rx, ev.get("id"))
@@ -9710,13 +9756,13 @@ def api_visitor_stats():
         return best
     per_day = []
     for ds in dates:
-        ds_s = [s for s in S if datetime.utcfromtimestamp(s["start"]).date().isoformat() == ds]
+        ds_s = [s for s in S if datetime.fromtimestamp(s["start"], timezone.utc).date().isoformat() == ds]
         per_day.append({"date": ds, "sessions": len(ds_s), "visitors": len({s["ip"] for s in ds_s}),
                         "hours": round(sum(s["end"] - s["start"] for s in ds_s) / 3600, 1),
                         "peak": peak(ds_s)})
     hours = [0] * 24
     for s in S:
-        hours[datetime.utcfromtimestamp(s["start"]).hour] += 1
+        hours[datetime.fromtimestamp(s["start"], timezone.utc).hour] += 1
     by_cc = {}
     for s in S:
         by_cc.setdefault(_cc_of(s["geo"]) or "?", set()).add(s["ip"])
@@ -9818,7 +9864,7 @@ _QUIET_PATHS = ("/admin/api/status", "/admin/api/thermal", "/admin/api/logs",
                 "/admin/api/websdr-relay", "/admin/api/drm",
                 # every open listener page polls these every few seconds; who
                 # listened is in the /audio and /waterfall lines and logs/users_*.jsonl
-                "/users", "/wf-message.json", "/receivers.json", "/api/dxspots",
+                "/users", "/wf-message.json", "/receivers.json", "/api/dxspots", "/activity.json",
                 "/logo.jpg", "/favicon.ico", "/stats/api/system-stats",
                 # websdr.org's registration check, every 10 s while listed
                 "/~~orgstatus")

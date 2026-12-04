@@ -528,9 +528,7 @@ if rtype == "2":
     # at -g 29.7 with a -71 dBm signal. Sticks of one model at one gain read
     # within a few dB of each other; without it the meter reads ~70 dB high.
     set_key("input", "analog_smeter_offset", "-55",
-            f"analog needle + dBm figures; calibrated on an RTL-SDR Blog V4 at -g {gain} with -71 dBm: check yours")
-    set_key("input", "smeter_offset", "-38",
-            f"digital bar (about 1.5 dB per step); same calibration as above")
+            f"both S-meters + dBm figures; calibrated on an RTL-SDR Blog V4 at -g {gain} with -71 dBm: check yours")
 open(dst, "w", encoding="utf-8").write("\n".join(lines))
 PY
 [ -f "$INST/config.toml" ] || die "Could not write $INST/config.toml."

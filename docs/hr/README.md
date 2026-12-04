@@ -258,41 +258,28 @@ Stranice koje se ponovno učitaju nakon ažuriranja dobivaju zvuk i s 8 puta fin
 
 ### Kalibracija S-metra
 
-Dva su instrumenta namjerno na **odvojenim lancima**, pa se ugađaju s dvije različite postavke.
-
-#### Dvije postavke
-
-Obje se nalaze u odjeljku `[input]` konfiguracije s kojom se pokreće poslužitelj (`config.toml`, `config-rx888mk2.toml` itd.):
+Od verzije 6.1.0 **jedna postavka** kalibrira oba instrumenta: `analog_smeter_offset`, u odjeljku `[input]` konfiguracijske datoteke s kojom se poslužitelj pokreće (`config.toml`, `config-rx888mk2.toml` itd.). Analogna kazaljka, digitalna traka, traka na /mobile i brojke dBm / dBµV / NF sve je slijede.
 
 ```toml
 [input]
-smeter_offset=5         # samo digitalna traka
-analog_smeter_offset=5  # samo analogna kazaljka
+analog_smeter_offset=5  # oba instrumenta i njihova dBm brojka
 ```
 
-#### Analogni lanac
+`smeter_offset`, koji je prije namještao samo digitalnu traku, više se ne koristi; može ostati u datoteci.
+
+#### Kako instrumenti pokazuju
 
 ```
-prikazani dBm = -130 + (rawDb + analog_smeter_offset + 130) x 1,1
+prikazani dBm = -130 + (rawDb + analog_smeter_offset + 130) x 1,1 + 5
 ```
 
-#### Digitalni lanac
-
-```
-value    = (rawDb / 150) x 100 + smeter_offset   -> ograničeno na [-100, 0]
-segments = round((value + 100) x 35 / 100) + DIGITAL_BAR_TRIM
-```
-
-#### LED prozori su u oba instrumenta vođeni analognim lancem
-
-Prozori dBm / dBµV / SNR / NF u **oba** instrumenta čitaju analogno umjerenu vrijednost i dodaju fiksni `VISUAL_DBM_OFFSET` od 5, čvrsto upisan u `SMeterAnalog.svelte` i `SMeterDigital.svelte`. Stoga:
+Kazaljka i trake idu na taj dBm na svojoj otisnutoj skali: S1 = −121 dBm, S9 = −73 dBm, 6 dB po S-jedinici do S9, zatim 20 dB po oznaci do +60 (−13 dBm); iznad 30 MHz pokazuju VHF S-jedinice (S9 = −93 dBm). Brojka, kazaljka i trake zato uvijek pokazuju isto. 5 dB na kraju je fiksni `VISUAL_DBM_OFFSET` instrumenata.
 
 #### Postupak
 
 1. Dovedite poznatu razinu na antenski ulaz (generator na -73 dBm = S9), u SSB/CW sa stabilnom propusnom širinom. Očitanja ovise o propusnoj širini i AGC-u, pa prvo fiksirajte način rada i širinu.
-2. Zabilježite što pokazuje analogni dBm prozor, pa postavite `analog_smeter_offset ~= 0,91 x (-73 - prikazano)`. Ponovno pokrenite poslužitelj i provjerite. Jedna iteracija je dovoljna; kazaljka bi trebala sjesti na S9.
-3. Prijeđite na digitalni instrument i namjestite `smeter_offset` tako da duljina trake postavi S9 gdje želite — otprilike 3 jedinice po segmentu. Taj je korak samo estetski i ne utječe na očitanja.
-4. Bez generatora, dobra je zamjena mirni opseg s radiofarom poznate razine, ili jednostavno usidrite šumni prag na uvjerljivu vrijednost (npr. -120 dBm na 20 m s pristojnom antenom) — uz svijest da se time umjerava cijeli lanac uključujući dobitak antene, a ne samo prijamnik.
+2. Zabilježite što pokazuje dBm prozor, pa postavite `analog_smeter_offset ~= 0,91 x (-73 - prikazano)`. Ponovno pokrenite poslužitelj i provjerite. Jedan prolaz trebao bi biti dovoljan; kazaljka i traka trebale bi obje pasti na S9.
+3. Bez generatora, dobra je zamjena mirni opseg s radiofarom poznate razine, ili jednostavno usidrite šumni prag na uvjerljivu vrijednost (npr. -120 dBm na 20 m s pristojnom antenom) — uz svijest da se time umjerava cijeli lanac uključujući dobitak antene, a ne samo prijamnik.
 
 
 ---

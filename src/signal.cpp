@@ -64,6 +64,8 @@ struct SAM_PLL {
     void setup(double sample_rate, double loop_bw_hz = 50.0) {
         fs = sample_rate > 1.0 ? sample_rate : 48000.0;
         set_loop_bw(loop_bw_hz);
+        setup_cquam_b();
+        reset_cquam_b();
         // Reset state
         theta = 0.0;
         acc = 0.0;
@@ -216,6 +218,163 @@ struct SAM_PLL {
                                     // polarity, causing L and R to fight each other → volume
                                     // fluctuations. Inverting restores correct phase relationship.
 
+        // ---- Decoder B: textbook C-QUAM, and the blend ----------------------
+        // Decoder A above (wide 50 Hz atan2 loop, Ir / -Qr) is robust on a
+        // fading carrier, but its loop follows -- and cancels -- the bass L-R,
+        // and it skips the C-QUAM corrections.  B is what a real C-QUAM decoder
+        // does: L+R = envelope, L-R = E·tanφ = E·Qr/Ir, and once locked a narrow
+        // 4 Hz loop driven by the decoded L-R (zero-mean, so no lock bias).
+        // Synthetic, 40 % mod: A 27 dB separation at 1 kHz / 7 dB at 100 Hz /
+        // -28 dB THD; B 50 / 30 dB / -61 dB.  But on a fading carrier (1350 kHz
+        // skywave, 2026-11-25) B's narrow loop lets the phase wander through as
+        // loud L-R rumble.  So both run, and the output crossfades to A while
+        // B's loop frequency jitters (fading: 6-16 Hz rms; steady carrier:
+        // 0.04 Hz; legit 40 Hz bass stereo: <= 0.15 Hz).
+        {
+            const float cs = cosf((float)thetaB);
+            const float sn = sinf((float)thetaB);
+            const float IrB =  In * cs + Qn * sn;
+            const float QrB = -In * sn + Qn * cs;
+            const float env = sqrtf(IrB * IrB + QrB * QrB) + 1e-9f;
+            // cosφ floored at 0.2 (|φ| <= 78°): beyond it is overmodulation or
+            // noise and 1/cosφ would blow up.  0.3 clipped real modulation: at
+            // 80 % one-channel mod it held separation to 35 dB / THD -29 dB;
+            // 0.2 gives 48 dB / -58 dB, the same elsewhere (0.1 adds noise).
+            const float Ic = std::max(IrB, 0.2f * env);
+            const float tdiff = QrB / Ic * env;          // decoded L-R, normalized
+
+            // Lock detector, own thresholds: stereo modulation lowers the mean
+            // cosφ, so mono SAM's 0.85 is never reached on deep modulation.
+            const bool was_locked = cq_locked;
+            cq_lock_ema += 0.002f * (IrB / env - cq_lock_ema);
+            if (cq_lock_ema >= 0.60f) cq_locked = true;
+            else if (cq_lock_ema <= 0.35f) cq_locked = false;
+            // After lock the narrow loop still pulls in the carrier offset for
+            // ~0.2 s; seeding the jitter meter at the lock instant read that
+            // as 1.6 Hz of "fading" and held A for 4-7 s.  So the meter just
+            // follows the loop for 0.3 s and measures from then on.
+            if (cq_locked && !was_locked) cq_settle = (int)(0.3 * fs);
+            if (!cq_locked) cq_settle = 0;
+
+            float eB;
+            double g_kp, g_ki;
+            if (cq_locked) {
+                eB = std::clamp(tdiff, -1.0f, 1.0f);
+                g_kp = cq_kp; g_ki = cq_ki;
+            } else {
+                eB = atan2f(QrB, IrB);                   // acquire like A
+                g_kp = kp; g_ki = ki;
+            }
+            accB += g_ki * eB;
+            if (accB >  max_acc) accB =  max_acc;
+            if (accB < -max_acc) accB = -max_acc;
+            thetaB += dtheta + g_kp * eB + accB;
+            if (thetaB >  M_PI) thetaB -= 2.0 * M_PI;
+            if (thetaB <= -M_PI) thetaB += 2.0 * M_PI;
+
+            // Carrier-stability meter: rms wander of B's loop frequency around
+            // its 1 s average, in Hz.
+            const float fB = (float)(accB * fs / (2.0 * M_PI));
+            if (cq_settle > 0) {
+                cq_settle--;
+                cq_f_slow = fB;
+                cq_jit = 0.0f;
+            } else {
+                cq_f_slow += cq_a_slow * (fB - cq_f_slow);
+                const float dev = fB - cq_f_slow;
+                cq_jit += cq_a_jit * (dev * dev - cq_jit);
+            }
+            const float jit_hz = sqrtf(std::max(cq_jit, 0.0f));
+
+            // Weight of A: 0 below 0.25 Hz rms, 1 above 0.6 Hz.  Goes to A in
+            // ~50 ms, back to B over ~1 s; A whenever B is not locked.
+            float tgt = (cq_locked && cq_settle == 0)
+                ? std::clamp((jit_hz - 0.25f) / (0.60f - 0.25f), 0.0f, 1.0f)
+                : 1.0f;
+            cq_wA += (tgt > cq_wA ? cq_a_fast : cq_a_rel) * (tgt - cq_wA);
+
+            const float sumB  = env * mag_avg;
+            const float diffB = -tdiff * mag_avg;        // same sign as A
+            sum  = cq_wA * sum  + (1.0f - cq_wA) * sumB;
+            diff = cq_wA * diff + (1.0f - cq_wA) * diffB;
+        }
+
+        // ---- Stereo amount from the 25 Hz pilot, and the pilot notch -------
+        // A real C-QUAM receiver plays stereo only while the pilot is there.
+        // Without that, AM-S on an ordinary AM station turned the quadrature
+        // noise and transmitter phase distortion into fake stereo (864 kHz:
+        // L-R as loud as L+R below 100 Hz).  Pilot SNR = power in a ~1 Hz
+        // band at 25 Hz of L-R against the same at 20 and 30 Hz.  Measured
+        // 2026-11-25: 1350 kHz steady 27 dB, 1350 kHz while fading 0-3 dB,
+        // mono stations 729/864 kHz -4..+3 dB.  Stereo amount: 0 at <= 6 dB,
+        // 1 at >= 15 dB; towards mono in ~0.2 s, back to stereo over ~1 s.
+        {
+            const std::complex<float> x(diff, 0.0f);
+            auto lp2 = [this](std::complex<float> &s1, std::complex<float> &s2,
+                              std::complex<float> v) {
+                s1 += cq_a_pil * (v - s1);
+                s2 += cq_a_pil * (s1 - s2);
+                return s2;
+            };
+            const std::complex<float> yp = lp2(cq_p1[0], cq_p2[0], x * std::conj(cq_rot[0]));
+            const std::complex<float> y20 = lp2(cq_p1[1], cq_p2[1], x * std::conj(cq_rot[1]));
+            const std::complex<float> y30 = lp2(cq_p1[2], cq_p2[2], x * std::conj(cq_rot[2]));
+            const std::complex<float> ym  = lp2(cq_m1, cq_m2, std::complex<float>(sum, 0.0f) * std::conj(cq_rot[0]));
+            for (int k = 0; k < 3; k++) cq_rot[k] *= cq_step[k];
+            if (++cq_rot_n >= 4096) {          // keep the phasors on the unit circle
+                cq_rot_n = 0;
+                for (auto &r : cq_rot) r /= std::abs(r);
+            }
+            cq_pw_p += cq_a_pw * (std::norm(yp) - cq_pw_p);
+            cq_pw_n += cq_a_pw * (0.5f * (std::norm(y20) + std::norm(y30)) - cq_pw_n);
+            cq_pw_m += cq_a_pw * (std::norm(ym) - cq_pw_m);
+            const float psnr = 10.0f * log10f((cq_pw_p + 1e-12f) / (cq_pw_n + 1e-12f));
+            // Purity: a C-QUAM pilot is phase-only, so it sits in L-R and not
+            // in L+R (1350 kHz: +24..26 dB).  Two co-channel carriers ~25 Hz
+            // apart beat in amplitude AND phase, so the tone is as strong in
+            // L+R (1440 kHz at night: -3.7 dB) -- that made false stereo from
+            // the other station's audio, and the peak AGC 9 dB quieter.
+            const float pur  = 10.0f * log10f((cq_pw_p + 1e-12f) / (cq_pw_m + 1e-12f));
+            // Credibility, only where the pilot is marginal (SNR < ~22 dB;
+            // clean C-QUAM reads ~27): broadcast L and R are correlated, so
+            // L-R stays under L+R (1350 kHz: -4..-14 dB over 100-4000 Hz).
+            // Co-channel audio or noise in L-R brings it to 0 dB or above
+            // (1440 kHz at night: -0.1..+8 dB).  A strong pilot skips this, so
+            // one-channel passages on a clean station stay in stereo.
+            auto hp = [this](float v, float &z1, float &z2) {
+                const float y = cq_hb0 * v + z1;
+                z1 = cq_hb1 * v - cq_ha1 * y + z2;
+                z2 = cq_hb0 * v - cq_ha2 * y;   // b2 == b0 for a high-pass
+                return y;
+            };
+            const float dh = hp(diff, cq_hd1, cq_hd2);
+            const float sh = hp(sum,  cq_hs1, cq_hs2);
+            cq_pw_dh += cq_a_cred * (dh * dh - cq_pw_dh);
+            cq_pw_sh += cq_a_cred * (sh * sh - cq_pw_sh);
+            const float smr  = 10.0f * log10f((cq_pw_dh + 1e-15f) / (cq_pw_sh + 1e-15f));
+            const float cred = std::max(std::clamp((psnr - 18.0f) / (24.0f - 18.0f), 0.0f, 1.0f),
+                                        std::clamp((-0.5f - smr) / (-0.5f + 3.0f), 0.0f, 1.0f));
+            const float tgt = std::min({std::clamp((psnr - 6.0f) / (15.0f - 6.0f), 0.0f, 1.0f),
+                                        std::clamp((pur  - 3.0f) / (10.0f - 3.0f), 0.0f, 1.0f),
+                                        cred});
+            cq_k += (tgt < cq_k ? cq_a_kdown : cq_a_kup) * (tgt - cq_k);
+            cq_pilot = cq_k >= 0.5f;
+
+            // Same 25 Hz notch on L+R and L-R: equal phase in both, so the
+            // notch costs no separation (on L-R alone it cost 6 dB).  Two Q 2
+            // stages: the 1350 kHz pilot reads 24.80 Hz here, where a single
+            // Q 4 notch took off only 17 dB; the pair gives ~-60 dB over
+            // 24.7-25.3 Hz and costs ~2 dB at 40 Hz (the page high-passes at 60).
+            auto notch = [this](float v, float &z1, float &z2) {
+                const float y = cq_nb0 * v + z1;
+                z1 = cq_nb1 * v - cq_na1 * y + z2;
+                z2 = cq_nb0 * v - cq_na2 * y;   // b2 == b0 for a notch
+                return y;
+            };
+            diff = notch(notch(cq_k * diff, cq_nd1, cq_nd2), cq_nd3, cq_nd4);
+            sum  = notch(notch(sum, cq_ns1, cq_ns2), cq_ns3, cq_ns4);
+        }
+
         float L = 0.5f * (sum + diff);
         float R = 0.5f * (sum - diff);
 
@@ -224,7 +383,93 @@ struct SAM_PLL {
         outR = dcblock_R(R);
     }
 
+    // C-QUAM decoder B + blend state (see step_cquam).
+    double thetaB = 0.0, accB = 0.0;
+    double cq_kp = 0.0, cq_ki = 0.0;       // 4 Hz tracking loop
+    float  cq_lock_ema = 0.0f;
+    bool   cq_locked   = false;
+    int    cq_settle   = 0;
+    float  cq_f_slow = 0.0f, cq_jit = 0.0f;
+    float  cq_wA = 1.0f;                   // start on the robust decoder
+    float  cq_a_slow = 0.0f, cq_a_jit = 0.0f, cq_a_fast = 0.0f, cq_a_rel = 0.0f;
+
+    // Pilot detector / stereo amount / notch state (see step_cquam).
+    std::complex<float> cq_rot[3]  = {1.0f, 1.0f, 1.0f};   // 25, 20, 30 Hz
+    std::complex<float> cq_step[3] = {1.0f, 1.0f, 1.0f};
+    std::complex<float> cq_p1[3] = {}, cq_p2[3] = {};
+    std::complex<float> cq_m1 = 0.0f, cq_m2 = 0.0f;           // 25 Hz in L+R
+    float  cq_pw_m = 0.0f;
+    float  cq_hb0 = 1.0f, cq_hb1 = 0.0f, cq_ha1 = 0.0f, cq_ha2 = 0.0f;   // 100 Hz HP
+    float  cq_hd1 = 0.0f, cq_hd2 = 0.0f, cq_hs1 = 0.0f, cq_hs2 = 0.0f;
+    float  cq_pw_dh = 0.0f, cq_pw_sh = 0.0f, cq_a_cred = 0.0f;
+    int    cq_rot_n = 0;
+    float  cq_pw_p = 0.0f, cq_pw_n = 0.0f;
+    float  cq_k = 0.0f;                    // stereo amount, starts mono
+    bool   cq_pilot = false;               // reported to the page (QUAM button)
+    float  cq_a_pil = 0.0f, cq_a_pw = 0.0f, cq_a_kdown = 0.0f, cq_a_kup = 0.0f;
+    float  cq_nb0 = 1.0f, cq_nb1 = 0.0f, cq_na1 = 0.0f, cq_na2 = 0.0f;
+    float  cq_nd1 = 0.0f, cq_nd2 = 0.0f, cq_ns1 = 0.0f, cq_ns2 = 0.0f;
+    float  cq_nd3 = 0.0f, cq_nd4 = 0.0f, cq_ns3 = 0.0f, cq_ns4 = 0.0f;
+
+    inline void setup_cquam_b() {
+        const double wn = 2.0 * M_PI * 4.0 / fs;
+        cq_kp = 2.0 * 0.707 * wn;
+        cq_ki = wn * wn;
+        cq_a_slow = (float)(1.0 / (1.0  * fs));
+        cq_a_jit  = (float)(1.0 / (0.5  * fs));
+        cq_a_fast = (float)(1.0 / (0.05 * fs));
+        cq_a_rel  = (float)(1.0 / (1.0  * fs));
+
+        const double fpil[3] = {25.0, 20.0, 30.0};
+        for (int k = 0; k < 3; k++) {
+            const double w = 2.0 * M_PI * fpil[k] / fs;
+            cq_step[k] = std::complex<float>((float)std::cos(w), (float)std::sin(w));
+        }
+        cq_a_pil   = (float)(1.0 - std::exp(-2.0 * M_PI * 1.0 / fs));  // 1 Hz, x2
+        cq_a_pw    = (float)(1.0 / (1.0 * fs));
+        cq_a_kdown = (float)(1.0 / (0.2 * fs));
+        cq_a_kup   = (float)(1.0 / (1.0 * fs));
+
+        // RBJ high-pass, 100 Hz, Q 0.707, for the credibility measure.
+        {
+            const double w1 = 2.0 * M_PI * 100.0 / fs;
+            const double a1 = std::sin(w1) / (2.0 * 0.7071);
+            const double n0 = 1.0 + a1, c1 = std::cos(w1);
+            cq_hb0 = (float)((1.0 + c1) / 2.0 / n0);
+            cq_hb1 = (float)(-(1.0 + c1) / n0);
+            cq_ha1 = (float)(-2.0 * c1 / n0);
+            cq_ha2 = (float)((1.0 - a1) / n0);
+        }
+        cq_a_cred = (float)(1.0 / (2.0 * fs));
+
+        // RBJ notch, 25 Hz, Q 2 (used twice, see step_cquam).
+        const double w0 = 2.0 * M_PI * 25.0 / fs;
+        const double al = std::sin(w0) / (2.0 * 2.0);
+        const double a0 = 1.0 + al;
+        cq_nb0 = (float)(1.0 / a0);
+        cq_nb1 = (float)(-2.0 * std::cos(w0) / a0);
+        cq_na1 = cq_nb1;
+        cq_na2 = (float)((1.0 - al) / a0);
+    }
+
+    inline void reset_cquam_b() {
+        thetaB = 0.0; accB = 0.0;
+        cq_lock_ema = 0.0f; cq_locked = false; cq_settle = 0;
+        cq_f_slow = 0.0f; cq_jit = 0.0f;
+        cq_wA = 1.0f;
+        for (int k = 0; k < 3; k++) { cq_rot[k] = 1.0f; cq_p1[k] = cq_p2[k] = 0.0f; }
+        cq_rot_n = 0;
+        cq_pw_p = cq_pw_n = cq_pw_m = 0.0f;
+        cq_m1 = cq_m2 = 0.0f;
+        cq_hd1 = cq_hd2 = cq_hs1 = cq_hs2 = 0.0f;
+        cq_pw_dh = cq_pw_sh = 0.0f;
+        cq_k = 0.0f; cq_pilot = false;
+        cq_nd1 = cq_nd2 = cq_ns1 = cq_ns2 = 0.0f;
+        cq_nd3 = cq_nd4 = cq_ns3 = cq_ns4 = 0.0f;
+    }
+
     void reset() {
+        reset_cquam_b();
         theta = 0.0;
         acc = 0.0;
         xm1_L = xm1_R = xm1_mono = 0.0f;
@@ -489,6 +734,10 @@ AudioClient::AudioClient(connection_hdl hdl,
 
     audio_real.resize(audio_fft_size);
     audio_real_prev.resize(audio_fft_size);
+    audio_fft_input_h =
+        fftwf_malloc_unique_ptr<std::complex<float>>(audio_fft_size);
+    audio_hilb.assign(audio_fft_size, 0.0f);
+    audio_hilb_prev.assign(audio_fft_size, 0.0f);
     // Allocate 2x for stereo interleaved use (C-QUAM path writes
     // [L0,R0,L1,R1,...] so needs audio_fft_size elements, not half).
     audio_real_int16.resize(audio_fft_size * 2);
@@ -527,6 +776,9 @@ AudioClient::AudioClient(connection_hdl hdl,
         p_real = fftwf_plan_dft_c2r_1d(audio_fft_size,
                                        (fftwf_complex *)audio_fft_input.get(),
                                        audio_real.data(), FFTW_MEASURE);
+        p_real_h = fftwf_plan_dft_c2r_1d(audio_fft_size,
+                                         (fftwf_complex *)audio_fft_input_h.get(),
+                                         audio_hilb.data(), FFTW_MEASURE);
     }
 
     // C-QUAM AM stereo initialization
@@ -945,6 +1197,20 @@ void AudioClient::send_wide_iq(std::complex<float> *buf, size_t frame_num, int s
                                (audio_m_idx % 2 == 1 && is_real)))
         dsp_negate_complex(w.bb.get(), N);
     dsp_add_complex(w.bb.get(), w.bb_prev.get(), N / 2);
+    // Sub-bin remainder of the dial, as in send_audio(): 0 Hz sits at
+    // floor(audio_mid), so rotate the finished half to put the dial there.
+    // One FFT bin is N samples per cycle at this rate as well.
+    {
+        const double frac = audio_mid - std::floor(audio_mid);
+        if (frac * audio_rate / audio_fft_size > 0.1) {
+            const double wr = 2.0 * M_PI * frac / N;
+            for (int i = 0; i < N / 2; i++) {
+                const double a = fine_phase_w + wr * i;
+                w.bb[i] *= std::complex<float>((float)std::cos(a), (float)-std::sin(a));
+            }
+            fine_phase_w = std::fmod(fine_phase_w + wr * (N / 2), 2.0 * M_PI);
+        }
+    }
 
     iq_level_pack(w.bb.get(), N / 2, buf, len, w.out16.data());
     encoder->set_data(frame_num, l, audio_mid, r, average_power, 2, false);
@@ -967,6 +1233,10 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
         const demodulation_mode demod    = demodulation.load(std::memory_order_relaxed);
         const bool              stereo   = am_stereo.load(std::memory_order_relaxed);
         const bool              agc_on   = agc_enabled.load(std::memory_order_relaxed);
+        bool cquam_pilot = false;   // C-QUAM stereo active this frame (packet "pilot")
+        float am_carrier = 0.0f;    // AM: mean envelope of this frame (carrier AGC)
+        float am_presence = 99.0f;  // AM: carrier-to-noise over the passband, dB
+        float am_noise = 0.0f;      // AM: noise rms (gain ceiling in the carrier AGC)
 
         // SAM lock indicator defaults off; only the mono-SAM branch sets it.
         sam_locked.store(false, std::memory_order_relaxed);
@@ -983,6 +1253,45 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
         const int audio_r = r - l;
         const int audio_m = floor(audio_mid) - l;
         const int audio_m_idx = floor(audio_mid);
+        // Sub-bin part of the dial, corrected after the SSB IFFT (see
+        // ssb_hilbert). Below ~0.1 Hz it is not worth the work.
+        const double fine_frac = audio_mid - std::floor(audio_mid);
+        const bool fine_on = (demod == USB || demod == LSB) &&
+                             fine_frac * audio_rate / audio_fft_size > 0.1;
+        // Hilbert companion of the frame just made by p_real: the same bins
+        // times -j (DC and Nyquist zeroed). For LSB the frame was reversed in
+        // time afterwards, and H{p(-n)} = -H{p}(-n), so reverse and negate.
+        // (FFTW's c2r overwrites its input, so the -j copy is taken first.)
+        // The complex baseband (AM, SAM, C-QUAM, FM, IQ) has the same sub-bin
+        // remainder: its 0 Hz sits at floor(audio_mid), so a carrier on the
+        // dial came out `frac` bins ABOVE zero -- SAM always read + a few Hz.
+        // Rotating the finished half by e^{-j*a} puts the dial at 0 Hz.
+        const bool fine_c_on = (demod == AM || demod == FM || demod == IQ) &&
+                               fine_frac * audio_rate / audio_fft_size > 0.1;
+        const double fine_w = 2.0 * M_PI * fine_frac / audio_fft_size;
+        auto rotate_half = [&](std::complex<float> *z) {
+            for (int i = 0; i < audio_fft_size / 2; i++) {
+                const double a = fine_phase_c + fine_w * i;
+                z[i] *= std::complex<float>((float)std::cos(a), (float)-std::sin(a));
+            }
+        };
+
+        auto ssb_hilbert_prep = [&]() {
+            const int nh = audio_fft_size / 2;
+            for (int k = 0; k <= nh; k++) {
+                const std::complex<float> v = audio_fft_input[k];
+                audio_fft_input_h[k] = std::complex<float>(v.imag(), -v.real());
+            }
+            audio_fft_input_h[0] = 0.0f;
+            audio_fft_input_h[nh] = 0.0f;
+        };
+        auto ssb_hilbert = [&](bool lsb) {
+            fftwf_execute(p_real_h);
+            if (lsb) {
+                std::reverse(audio_hilb.begin(), audio_hilb.end());
+                dsp_negate_float(audio_hilb.data(), audio_fft_size);
+            }
+        };
 
         int len = audio_r - audio_l;
         // If the user requested the raw IQ signal, do not demodulate
@@ -1012,7 +1321,9 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
                     std::copy(buf + copy_l - audio_l, buf + copy_r - audio_l,
                             audio_fft_input.get() + copy_l - audio_m);
                 }
+                if (fine_on) ssb_hilbert_prep();
                 fftwf_execute(p_real);
+                if (fine_on) ssb_hilbert(false);
             } else if (demod == LSB) {
                 // For LSB, just copy the inverted bins to the audio frequencies
                 std::fill(audio_fft_input.get(),
@@ -1028,8 +1339,10 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
                                     buf + copy_r - audio_l,
                                     audio_fft_input.get() + audio_m - copy_r + 1);
                 }
+                if (fine_on) ssb_hilbert_prep();
                 fftwf_execute(p_real);
                 std::reverse(audio_real.begin(), audio_real.end());
+                if (fine_on) ssb_hilbert(true);
             }
             // On every other frame, the audio waveform is inverted due to the
             // 50% overlap. This only happens when downconverting by either even
@@ -1038,15 +1351,40 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
                 ((audio_m_idx % 2 == 0 && !is_real) ||
                  (audio_m_idx % 2 == 1 && is_real))) {
                 dsp_negate_float(audio_real.data(), audio_fft_size);
+                if (fine_on) dsp_negate_float(audio_hilb.data(), audio_fft_size);
             } else if (demod == LSB && frame_num % 2 == 1 &&
                        ((audio_m_idx % 2 == 0 && !is_real) ||
                         (audio_m_idx % 2 == 1 && is_real))) {
                 dsp_negate_float(audio_real.data(), audio_fft_size);
+                if (fine_on) dsp_negate_float(audio_hilb.data(), audio_fft_size);
             }
 
             // Overlap and add the audio waveform, due to the 50% overlap
             dsp_add_float(audio_real.data(), audio_real_prev.data(),
                           audio_fft_size / 2);
+
+            // Remove the sub-bin remainder of the dial: USB comes out `frac`
+            // bins high, LSB `frac` bins low. z = x + j*h is the analytic
+            // audio; Re{z * e^{-j a}} shifts it down, Re{z * e^{+j a}} up.
+            // Only the finished half [0, N/2) is touched -- the second half
+            // still goes to audio_real_prev untouched for the next frame.
+            if (fine_on) {
+                const int half = audio_fft_size / 2;
+                dsp_add_float(audio_hilb.data(), audio_hilb_prev.data(), half);
+                std::copy(audio_hilb.begin() + half, audio_hilb.end(),
+                          audio_hilb_prev.begin());
+                const double w = 2.0 * M_PI * fine_frac / audio_fft_size;
+                const double sgn = demod == USB ? 1.0 : -1.0;
+                for (int i = 0; i < half; i++) {
+                    const double a = fine_phase + w * i;
+                    audio_real[i] = (float)(audio_real[i] * std::cos(a) +
+                                            sgn * audio_hilb[i] * std::sin(a));
+                }
+                fine_phase = std::fmod(fine_phase + w * half, 2.0 * M_PI);
+            } else {
+                fine_phase = 0.0;
+                std::fill(audio_hilb_prev.begin(), audio_hilb_prev.end(), 0.0f);
+            }
         } else if (demod == AM || demod == FM || demod == IQ) {
             // For AM/SAM/FM/IQ, copy the bins to the complex baseband frequencies
             std::fill(audio_fft_input.get(),
@@ -1115,6 +1453,11 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
             dsp_add_complex(audio_complex_baseband.get(),
                             audio_complex_baseband_prev.get(),
                             audio_fft_size / 2);
+            if (fine_c_on) rotate_half(audio_complex_baseband.get());
+            auto advance_c = [&]() {
+                if (fine_c_on) fine_phase_c = std::fmod(fine_phase_c + fine_w * (audio_fft_size / 2), 2.0 * M_PI);
+            };
+            if (demod != AM) advance_c();   // AM advances after its carrier copy
 
             if (demod == IQ) {
                 // Zero-IF I/Q for DRM: no impulse blanker, noise gate, AGC or
@@ -1150,10 +1493,68 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
                 dsp_add_complex(audio_complex_baseband_carrier.get(),
                                 audio_complex_baseband_carrier_prev.get(),
                                 audio_fft_size / 2);
+                // same rotation as the baseband, so the PLL's carrier lines up
+                if (fine_c_on) rotate_half(audio_complex_baseband_carrier.get());
+                advance_c();
 
                 // Also blank impulses on the SAM carrier reconstruction
                 apply_impulse_blanker_complex(audio_complex_baseband_carrier.get(),
                                               audio_fft_size / 2);
+
+                // Carrier level for the AM AGC: the frame's mean envelope (the
+                // modulation averages out; it is the carrier amplitude on a
+                // station).  Mean power too, for the noise level below.
+                double am_env = 0.0, am_pow = 0.0;
+                {
+                    double acc_e = 0.0, acc_p = 0.0;
+                    for (int i = 0; i < audio_fft_size / 2; i++) {
+                        acc_e += std::abs(audio_complex_baseband[i]);
+                        acc_p += std::norm(audio_complex_baseband[i]);
+                    }
+                    am_env = acc_e / (audio_fft_size / 2);
+                    am_pow = acc_p / (audio_fft_size / 2);
+                    am_carrier = (float)am_env;
+                }
+                // How strong is the carrier against the noise?
+                // Each passband bin's power (~14 Hz bins on the RX888),
+                // averaged over ~0.5 s so the noise bins settle near their
+                // median.  Any carrier offset inside the passband counts.
+                if (audio_r > 8) {
+                    if ((int)am_bin_avg.size() != audio_r || am_avg_l != l) {
+                        am_bin_avg.assign(audio_r, 0.0f);
+                        am_avg_l = l;
+                        am_pow_avg = 0.0f;
+                    }
+                    const float a_avg = 1.0f - std::exp(-(audio_fft_size / 2.0f) / audio_rate / 0.5f);
+                    thread_local std::vector<float> pw;
+                    pw.resize(audio_r);
+                    int ipk = 0;
+                    const bool fresh = am_bin_avg[0] == 0.0f;
+                    for (int i = 0; i < audio_r; i++) {
+                        const float p = std::norm(buf[i]);
+                        am_bin_avg[i] = fresh ? p : am_bin_avg[i] + a_avg * (p - am_bin_avg[i]);
+                        pw[i] = am_bin_avg[i];
+                        if (pw[i] > pw[ipk]) ipk = i;
+                    }
+                    // Carrier = the peak bin and its neighbours (the window
+                    // spreads it); noise = median bin x passband bins.
+                    float car = pw[ipk];
+                    if (ipk > 0) car += pw[ipk - 1];
+                    if (ipk + 1 < audio_r) car += pw[ipk + 1];
+                    std::nth_element(pw.begin(), pw.begin() + audio_r / 2, pw.end());
+                    const float med = pw[audio_r / 2];
+                    // Carrier-to-noise over the whole passband (2026-11-26,
+                    // night: empty channels -21..-22 dB, distant buried
+                    // carriers -9..-1, weak real stations ~0..+4, locals ~+20).
+                    am_presence = 10.0f * log10f((car + 1e-30f) / (med * audio_r + 1e-30f));
+                    // Noise rms for the AGC's between-stations hiss: the 0.5 s
+                    // averaged power, less the carrier's share.
+                    const float cn = (car + 1e-30f) / (med * audio_r + 1e-30f);
+                    if (am_jump_frames.load(std::memory_order_relaxed) == 0)
+                        am_pow_avg = (am_pow_avg <= 0.0f) ? (float)am_pow
+                                   : am_pow_avg + a_avg * ((float)am_pow - am_pow_avg);
+                    am_noise = std::sqrt(am_pow_avg / (1.0f + cn));
+                }
 
                 // Synchronous AM demodulation with PLL (SAM / C-QUAM).
                 // Narrow loop for mono SAM (cleaner lock, less phase noise);
@@ -1173,6 +1574,7 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
                         audio_real[i]      = L;
                         audio_real_prev[i] = R; // Right (temporary buffer in stereo mode)
                     }
+                    cquam_pilot = sam->cq_pilot;
                 } else if (sam_enabled.load(std::memory_order_relaxed)) {
                     // Standard mono SAM: lock the PLL on the reconstructed
                     // carrier (<500 Hz), demodulate the full baseband with it.
@@ -1214,59 +1616,51 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
 
             // Copy into pre-allocated per-instance channel buffers (avoids
             // a heap allocation on every 20 ms frame — same fix as Opus frame_buf).
-            std::copy(audio_real.begin(),      audio_real.begin()      + audio_fft_size / 2, cquam_L.begin());
-            std::copy(audio_real_prev.begin(), audio_real_prev.begin() + audio_fft_size / 2, cquam_R.begin());
+            // x2: the decoder gives L = (M+S)/2, so centred sound is half the
+            // mono detector's level per channel; at the AGC's +20 dB ceiling
+            // (weak stations) that made AM-S 6 dB quieter than AM.
+            for (int i = 0; i < audio_fft_size / 2; i++) {
+                cquam_L[i] = 2.0f * audio_real[i];
+                cquam_R[i] = 2.0f * audio_real_prev[i];
+            }
 
             // Optional backend noise gate per channel
             noise_gate.process(cquam_L.data(), audio_fft_size / 2);
             noise_gate.process(cquam_R.data(), audio_fft_size / 2);
 
-            // Stereo-safe AGC: shared gain for both channels to preserve stereo image
+            // The same AGC as mono AM (Auto or Fast/Medium/Slow, same peak
+            // target and +20 dB ceiling), detected on max(|L|,|R|) with one
+            // gain for both channels -- see AGC::process_linked.
             if (agc_on) {
                 std::scoped_lock lk(agc_mtx_);
-                agc.process_stereo(cquam_L.data(), cquam_R.data(), audio_fft_size / 2);
+                agc.process_carrier(cquam_L.data(), cquam_R.data(), audio_fft_size / 2, am_carrier, am_noise, am_presence);
+            }
+            {
+                const bool jump = am_jump_step();
+                am_jump_guard(cquam_L.data(), cquam_R.data(), audio_fft_size / 2, jump, am_presence);
             }
 
-            // Interleave L and R for stereo encoder
-            // CORRECTED: Balanced gain so mono AM is louder (as expected)
-            // This is the master multiplier applied to both L and R channels right before
-            // int16 conversion. Raise it (e.g. 0.5f) to make QUAM louder,
-            // lower it to make it quieter. This is the simplest lever
-            const float stereo_gain = 0.4f;
-
-            // Soft limiter to prevent harsh clipping distortion.
-            // threshold 2.0f effectively disables limiting for normal levels.
-            auto soft_limit = [](float x, float threshold = 2.0f) -> float {
-                if (x > threshold) {
-                    float excess = x - threshold;
-                    return threshold + excess / (1.0f + excess * 2.0f);
-                } else if (x < -threshold) {
-                    float excess = -x - threshold;
-                    return -threshold - excess / (1.0f + excess * 2.0f);
+            // Same output scale as the mono path (x1.5, mono_boost below), so
+            // AM and AM-S match on every station.  Extra resolution as in mono
+            // (out_scale, the page asks for 8): FLAC carries it as the packet
+            // "scale" label; Opus divides it back out and encodes float.  Only
+            // with the AGC on -- without it a strong station is near full scale.
+            int scale = 1;
+            {
+                std::scoped_lock lk(encoder_mtx_);
+                if (agc_on && encoder) {
+                    const std::string &c = encoder->codec();
+                    if (c == "flac" || c == "opus")
+                        scale = out_scale.load(std::memory_order_relaxed);
+                    if (c == "opus" && scale < 8) scale = 8;   // Opus needs no label
                 }
-                return x;
-            };
-
+            }
+            const float mult = 65536.0f / 2.0f * 1.5f * (float)scale;
             for (int i = 0; i < audio_fft_size / 2; i++) {
-                const float L = cquam_L[i] * stereo_gain;
-                const float R = cquam_R[i] * stereo_gain;
-
-                // Apply soft limiting before int16 conversion
-                const float L_limited = soft_limit(L);
-                const float R_limited = soft_limit(R);
-
-                // Convert to int16 and interleave: [L0, R0, L1, R1, ...]
-                int32_t L_int = static_cast<int32_t>(L_limited * 32767.0f);
-                int32_t R_int = static_cast<int32_t>(R_limited * 32767.0f);
-                L_int = std::clamp(L_int, -32768, 32767);
-                R_int = std::clamp(R_int, -32768, 32767);
-
-                audio_real_int16[i * 2]     = L_int;
-                audio_real_int16[i * 2 + 1] = R_int;
+                audio_real_int16[i * 2]     = (int32_t)std::clamp(cquam_L[i] * mult, -32768.0f, 32767.0f);
+                audio_real_int16[i * 2 + 1] = (int32_t)std::clamp(cquam_R[i] * mult, -32768.0f, 32767.0f);
             }
 
-            // Set audio details with stereo channel count
-            // Send interleaved stereo audio.
             // size argument is samples-per-channel, not total interleaved samples.
             {
                 std::scoped_lock lk(encoder_mtx_);
@@ -1275,6 +1669,16 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
                                   sam_locked.load(std::memory_order_relaxed),
                                   sam_offset_hz.load(std::memory_order_relaxed),
                                   sam_quality.load(std::memory_order_relaxed));
+                encoder->set_pilot(cquam_pilot);
+                if (am_presence < 90.0f) encoder->set_cnr(am_presence);
+                if (encoder->codec() == "flac") {
+                    encoder->set_scale(scale);
+                } else if (encoder->codec() == "opus") {
+                    encoder->set_input_scale(scale);
+                } else if (scale > 1) {
+                    // swapped to another codec since the scale was chosen
+                    for (int i = 0; i < audio_fft_size; i++) audio_real_int16[i] /= scale;
+                }
                 encoder->process(audio_real_int16.data(), audio_fft_size / 2);
             }
             } else {
@@ -1305,10 +1709,25 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
             // NOISE GATE - Apply before AGC to work on full dynamic range
             noise_gate.process(audio_real.data(), audio_fft_size / 2);
 
-            // AGC (conditional — can be disabled)
+            // AGC (conditional — can be disabled).  AM: carrier-referenced
+            // (no breathing in pauses), see AGC::process_carrier.
             if (agc_on) {
                 std::scoped_lock lk(agc_mtx_);
-                agc.process(audio_real.data(), audio_fft_size / 2);
+                if (demod == AM) {
+                    agc.process_carrier(audio_real.data(), nullptr, audio_fft_size / 2, am_carrier, am_noise, am_presence);
+                    const bool jump = am_jump_step_locked();
+                    am_jump_guard(audio_real.data(), nullptr, audio_fft_size / 2, jump, am_presence);
+                } else if (demod == FM) {
+                    // FM: the discriminator's level is set by the deviation,
+                    // not the signal strength, so the "carrier" is a fixed
+                    // reference -- 3.5 kHz deviation peaks where AM's 100 %
+                    // modulation does; +-5 kHz stays under the limiter.  A
+                    // fixed gain: no pumping in pauses, like AM (2026-11-26).
+                    const float fm_ref = (float)(2.0 * M_PI * 3500.0 / audio_rate);
+                    agc.process_carrier(audio_real.data(), nullptr, audio_fft_size / 2, fm_ref);
+                } else {
+                    agc.process(audio_real.data(), audio_fft_size / 2);
+                }
             }
 
             // Quantize into 16 bit audio to save bandwidth.
@@ -1337,6 +1756,7 @@ void AudioClient::send_audio(std::complex<float> *buf, size_t frame_num) {
                                 sam_locked.load(std::memory_order_relaxed),
                                 sam_offset_hz.load(std::memory_order_relaxed),
                                 sam_quality.load(std::memory_order_relaxed));
+                if (demod == AM && am_presence < 90.0f) encoder->set_cnr(am_presence);
                 if (encoder->codec() == "flac") {
                     encoder->set_scale(scale);
                 } else if (scale > 1) {
@@ -1379,7 +1799,82 @@ void AudioClient::on_window_message(int new_l, std::optional<double> &m,
         return;
     }
     double new_m = m.value();
+    // AM: a jump of more than 2 kHz is a new frequency.  The first audio
+    // frame after it still holds the old station's tail (overlapping frames),
+    // so for two frames the noise average is not fed, and then the carrier
+    // AGC and its noise average start afresh from clean audio (send_audio).
+    // Seeded with that tail, the noise average made an empty channel silent
+    // for ~1 s and crawl back after.  The audio plays straight through:
+    // muting those frames (tried) put a gap in every 9 kHz tuning step.
+    // Smaller steps (dragging, nudging) keep their state.
+    if (demodulation.load(std::memory_order_relaxed) == AM &&
+        std::abs(new_m - audio_mid) * audio_rate / audio_fft_size > 2000.0) {
+        am_jump_frames.store(3, std::memory_order_relaxed);
+    }
     set_audio_range(new_l, new_m, new_r);
+}
+
+// One frame of an AM frequency jump (see on_window_message); after the last
+// one the carrier AGC and the noise average start afresh.  The _locked
+// variant is for callers that already hold agc_mtx_.
+bool AudioClient::am_jump_step_locked() {
+    int n = am_jump_frames.load(std::memory_order_relaxed);
+    if (n <= 0) return false;
+    am_jump_frames.store(n - 1, std::memory_order_relaxed);
+    if (n == 1) {
+        agc.retune_carrier();
+        am_pow_avg = 0.0f;
+    }
+    return true;
+}
+
+bool AudioClient::am_jump_step() {
+    std::scoped_lock lk(agc_mtx_);
+    return am_jump_step_locked();
+}
+
+// Like an analog radio: after an AM frequency jump the sound glides from
+// one channel to the next instead of stepping.  For ~0.55 s (16 frames) the
+// output level may move at most 2 dB per frame (~35 ms): the splice "puff"
+// between empty channels (+6..8 dB for ~75 ms, the old and the new audio
+// mixed) is smoothed away, a station glides in over ~0.15-0.2 s and the
+// level glides down to the hiss on an empty channel.  Then it lets go.
+// Muting the splice (tried) left a gap in every 9 kHz step; the glide alone
+// let +6 dB of the puff through (2 dB a frame over three frames), so the
+// first frames are also held to the level from before the jump.
+void AudioClient::am_jump_guard(float *l, float *r, int n, bool jump, float cnr_db) {
+    if (jump && am_smooth_frames < 13) { am_smooth_frames = 16; am_anchor_db = am_out_db; }
+    double acc = 0.0;
+    for (int i = 0; i < n; i++) {
+        acc += (double)l[i] * l[i];
+        if (r) acc += (double)r[i] * r[i];
+    }
+    const float lvl = 10.0f * log10f((float)(acc / (r ? 2 * n : n)) + 1e-30f);
+    float s = 1.0f;
+    if (am_smooth_frames > 0) {
+        am_smooth_frames--;
+        float out = std::clamp(lvl, am_out_db - 2.0f, am_out_db + 2.0f);
+        // The puff arrives 75-150 ms after the jump (look-ahead, overlapping
+        // frames) and a small dip follows it, so for the first 6 frames a
+        // channel without a clear station stays within 1.5 dB of the level
+        // from before the jump; then it glides.
+        if (am_smooth_frames > 10 && cnr_db < 2.0f)
+            out = std::clamp(out, am_anchor_db - 1.5f, am_anchor_db + 1.5f);
+        s = std::pow(10.0f, (out - lvl) / 20.0f);
+        am_out_db = out;
+    } else {
+        am_out_db = lvl;
+    }
+    if (s != 1.0f || am_guard_scale != 1.0f) {
+        const float step = (s - am_guard_scale) / (float)n;
+        float g = am_guard_scale;
+        for (int i = 0; i < n; i++) {
+            g += step;
+            l[i] *= g;
+            if (r) r[i] *= g;
+        }
+    }
+    am_guard_scale = s;
 }
 
 void AudioClient::on_demodulation_message(std::string &demodulation) {
@@ -1622,6 +2117,7 @@ AudioClient::~AudioClient() {
     for (auto &w : wide_)
         if (w.plan) { std::scoped_lock lg(fftwf_planner_mutex); fftwf_destroy_plan(w.plan); }
     fftwf_destroy_plan(p_real);
+    fftwf_destroy_plan(p_real_h);
     fftwf_destroy_plan(p_complex_carrier);
     fftwf_destroy_plan(p_complex);
 #ifdef HAS_LIQUID

@@ -12,6 +12,8 @@ The second receiver can be another PhantomSDR-Plus, a KiwiSDR, an UberSDR or a W
 
 Diversity here means **selection**: at any moment you are listening to one site or the other, with a short crossfade when it switches. It is not a phased array and it does not add the two signals together.
 
+**Even voice loudness.** The page matches the two sites so that a switch does not make the voice jump. The background noise is matched all the time; at each switch, the site taking over also starts at the voice loudness of the one it replaces, then eases back to its own level over several seconds. So the stronger site still ends up louder, as it should, but when QSB reverses the two sites there is no sudden step. To hear the old behaviour for comparison, open the page with `?divmatch=off` added to its address and start diversity again.
+
 So what you gain is **continuity, not raw signal strength**:
 
 - On a stable path where one receiver is simply better, you will hear that receiver and gain nothing. This is normal.

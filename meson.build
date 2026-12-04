@@ -168,6 +168,7 @@ srcs = [
 
   'src/websocket.cpp',
   'src/http.cpp',
+  'src/activity.cpp',
 
   'src/fft.cpp',
   'src/client.cpp',

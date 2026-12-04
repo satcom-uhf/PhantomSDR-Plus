@@ -68,7 +68,7 @@ Le point d'entrée. Rien d'autre que l'instanciation de App et les deux valeurs 
 
 Toute l'application : cascade, accord, décodeurs, favoris, panneaux, disposition bureau ET la disposition adaptative pour téléphone. Presque toutes les modifications que vous ferez se font ici.
 
-### `frontend/src/lib/SMeterAnalog.svelte` — 824 lignes
+### `frontend/src/lib/SMeterAnalog.svelte` — 858 lignes
 
 L'instrument à aiguille mobile, complet : tracé du cadran, aiguille, la bascule cadran clair/sombre et sa clé localStorage, et le lissage de l'aiguille.
 
@@ -113,15 +113,14 @@ Il affiche la valeur par défaut actuelle, définit la nouvelle, incrémente le 
 L'effacement unique du compteur s'impose à tout le monde, y compris aux visiteurs ayant délibérément cliqué pour choisir leur cadran. C'est voulu : c'est le seul moyen de ramener tout le site à une apparence unique. Utilisez `--no-reset` si vous préférez les laisser tranquilles.
 
 
-### `frontend/src/lib/SMeterDigital.svelte` — 184 lignes
+### `frontend/src/lib/SMeterDigital.svelte` — 177 lignes
 
 L'instrument à barre segmentée, complet.
 
-- Props d'entrée : `rawDb` — la valeur BRUTE de `audio.getPowerDb()`
-- `smeterOffset` — `audio.smeter_offset`
+- Props d'entrée : `dbm` — les dBm qu'affiche l'instrument (`smeterShownDbm`)
 - `mobile` — attributs de canvas réduits
 
-> **REMARQUE :** cet instrument est délibérément alimenté par la puissance BRUTE plus l'offset, PAS par la valeur dBm calibrée qu'utilise le cadran analogique. Il a toujours eu sa propre correspondance. Lui fournir la valeur calibrée décalerait toutes les lectures sur chaque station numérique. Ne cherchez pas à « unifier » ces deux entrées.
+> **REMARQUE :** depuis la 6.1.0 cet instrument est alimenté par les mêmes dBm que le cadran analogique et s'allume jusqu'à ces dBm sur son échelle imprimée (`barSegments` dans `lib/sUnits.js`), si bien que la barre, la valeur et l'aiguille concordent. `audio.smeter_offset` n'est plus lu.
 
 ### `frontend/src/lib/BandSelector.svelte` — 69 lignes
 
@@ -164,9 +163,7 @@ class="p-4 {isAnalog ? 'text-xs' : 'text-sm'} rounded-md"
 Dans le bloc `<script>` : essayez de NE PAS brancher du tout. Le script calcule délibérément les entrées des DEUX instruments à chaque cycle —
 
 ```js
-smeterDbm    = powerDb;                    // cadran analogique
-smeterRawDb  = audio.getPowerDb();         // cadran numérique
-smeterOffset = audio.smeter_offset;        // cadran numérique
+smeterShownDbm = window._lastPowerDb + 5;  // les deux cadrans
 ```
 
 — si bien que seul le balisage doit choisir. C'est pourquoi il n'y a que 15 aiguillages de variante dans un fichier de 17000 lignes. Gardez-le ainsi ; c'est le branchement au niveau du script qui a fait diverger les quatre anciens fichiers.

@@ -173,6 +173,28 @@ async function _decode(pcm, protocol, sampleRate = 12000) {
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
+/**
+ * Message text -> channel tones, for transmitting (rig station FT8/FT4 TX).
+ * protocol 0 = FT8 (79 tones of 8), 1 = FT4 (105 tones of 4).
+ * Returns an array of tone numbers, or null when the text cannot be packed.
+ */
+export async function encodeFTx(text, protocol = 0) {
+    await _load();
+    const enc = _instance.ftx_encode_text;
+    if (!enc) return null;
+    const bytes = new TextEncoder().encode(String(text).trim().toUpperCase() + '\0');
+    const tp = _instance.malloc(bytes.length + 8);
+    const op = _instance.malloc(128);
+    try {
+        new Uint8Array(_memory.buffer, tp, bytes.length).set(bytes);
+        const n = enc(tp, protocol, op);
+        return n > 0 ? Array.from(new Uint8Array(_memory.buffer, op, n)) : null;
+    } finally {
+        _instance.free(tp);
+        _instance.free(op);
+    }
+}
+
 export async function decodeFT8viaLib(pcm, sampleRate = 12000) {
     return _decode(pcm, 0, sampleRate);
 }

@@ -303,7 +303,7 @@ fft_threads = 2                  # FFT processing threads
 accelerator = "opencl"           # "none", "cuda", or "opencl"
 audio_sps = 12000                # Audio sample rate (keep at 12000)
 audio_compression = "opus"       # "flac" or "opus"
-smeter_offset = -2               # S-meter calibration
+analog_smeter_offset = 0         # S-meter calibration
 waterfall_size = 1024            # Waterfall FFT size
 waterfall_compression = "zstd"   # Waterfall compression
 
@@ -343,7 +343,7 @@ Bearbeiten Sie die folgenden Felder:
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.0.0",
+  "siteSoftware": "PhantomSDR-Plus v6.1.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -366,7 +366,7 @@ Bearbeiten Sie die folgenden Felder:
 nano markers.json
 ```
 
-Fügen Sie Ihre bevorzugten Frequenzen, Relaisfunkstellen und Rundfunksender hinzu. Eine Markierung, deren Betriebsart eine digitale ist, etwa `FT8` oder `APRS`, startet beim Anklicken diesen Decoder — siehe [Decoder](DECODERS.md#einen-decoder-über-eine-frequenzmarkierung-starten).
+Fügen Sie Ihre bevorzugten Frequenzen, Relaisfunkstellen und Rundfunksender hinzu. Eine Markierung, deren Betriebsart eine digitale ist, etwa `FT8` oder `APRS`, startet beim Anklicken diesen Decoder — siehe [Decoder](DECODERS.md#einen-decoder-über-eine-frequenzmarkierung-starten). Um Rundfunksender aus den Markern herauszunehmen, tragen Sie ihre Namen in `frequencylist/blacklist.txt` ein — siehe [Projektstruktur](PROJECT_STRUCTURE.md#frequenzlisten-frequencylist).
 
 ### 5. Startskript bearbeiten
 
@@ -890,7 +890,7 @@ Jedes Archiv enthält außerdem ein eigenes `restore.sh`, für den Fall, dass `u
 ./update.sh --apply --yes     # fragt nie; jede von Ihnen geänderte Datei BLEIBT
 ./update.sh --check           # nur Bericht, nie Fragen — für Cron (10 = Update wartet)
 ./update.sh --from FILE|DIR   # die neue Fassung aus .zip/.tar.gz oder einem Ordner — ohne Netz
-./update.sh --ref v6.0.0      # ein Tag, Branch oder Commit statt des aktuellen Standes
+./update.sh --ref v6.1.0      # ein Tag, Branch oder Commit statt des aktuellen Standes
 ./update.sh --list-excludes   # zeigt die Nie-anrühren-Regeln, wie sie hier gelten
 ./update.sh --verbose         # listet jede Datei, nicht nur die ersten 40
 ```
@@ -974,7 +974,6 @@ audio_sps = 12000
 audio_compression = "flac"
 waterfall_size = 1024
 waterfall_compression = "zstd"
-smeter_offset = 5
 analog_smeter_offset = 5
 
 [input.driver]

@@ -135,6 +135,9 @@ export class AleDecoder {
     this._wordSync = new Uint8Array(NTIME);
     this._wordSyncPos = new Int32Array(NTIME);
     this._ber = new Int32Array(NTIME).fill(HIGH_BER);
+    this._symN = 0;
+    this._goodAt = new Int32Array(NTIME).fill(-1e9);   // symbol of the last word read
+    this._goodBad = new Int32Array(NTIME);
     this._bestPos = 0;
     // call state
     this._state = S.START; this._stateCount = 0; this._stage = 0;
@@ -204,6 +207,7 @@ export class AleDecoder {
 
   /** Once per symbol: every decoder takes its symbol; the call logic runs. */
   _symbolTick() {
+    this._symN++;
     this._words1 = { to: null, from: null, tis: null, twas: null, rep: null, data: null, cmd: null };
     let goodCnt = 0, temppos = 0;
     this._bestBer = HIGH_BER;
@@ -245,9 +249,15 @@ export class AleDecoder {
     }
     this._ber[nt] = HIGH_BER;
     if (!this._wordSync[nt]) {
-      if (bad <= BAD_VOTES_MAX) {
+      // Within a word period of the last word this decoder read, a sync
+      // somewhere else must be at least as clean as that word: otherwise it
+      // is a false one on the bits straddling two words (seen inside AMD
+      // text: "`D]" at 19 bad votes after words at 0), which ends a message.
+      const fresh = this._symN - this._goodAt[nt] < SYMS_PER_WORD;
+      if (bad <= BAD_VOTES_MAX && !(fresh && bad > this._goodBad[nt])) {
         const { word, errors } = this._deinterleave(vote);
         if (errors <= SYNC_ERRORS_MAX) {
+          this._goodAt[nt] = this._symN; this._goodBad[nt] = bad;
           this._decodeWord(word, nt, bad);
           this._wordSync[nt] = 1;
           this._wordSyncPos[nt] = pos;
@@ -256,6 +266,7 @@ export class AleDecoder {
       }
     } else if (pos === this._wordSyncPos[nt]) {
       const { word } = this._deinterleave(vote);
+      this._goodAt[nt] = this._symN; this._goodBad[nt] = bad;
       this._decodeWord(word, nt, bad);
       return 2;
     } else {

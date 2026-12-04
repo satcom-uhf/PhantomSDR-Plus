@@ -89,6 +89,21 @@ const RATE_SETTLED   = 0.002 // a window this close to 1 counts as settled
 // measurement backs off to a long, gentle one, so a settled rate stops
 // nudging an established lock.
 const MAX_LAG_S     = 1.50   // resync if output falls further behind than this
+// Voice matching at a switch (default; ?divmatch=off disables it).
+// The noise match above makes the HISS equal, which by construction leaves the voice jumping by the SNR
+// gap that caused the switch — several dB, often 10+ in a deep QSB.  So at
+// the switch the incoming site is trimmed to the outgoing site's VOICE level,
+// and the trim then glides back to the noise match slowly enough that the
+// change reads as ordinary QSB rather than a step.
+const VOICE_WIN_MS   = 2000  // voice level measured over this much history
+const VOICE_ABOVE_DB = 6     // a block counts as voice this far over its floor
+const VOICE_MIN_BLK  = 4     // ...and this many such blocks make a measurement
+const VOICE_MAX_DB   = 20    // never trim further than this (fast deep QSB needs ~20)
+const VOICE_GLIDE_S  = 6     // trim returns to 0 with this time constant, s
+// Exponential, not a fixed dB/s: in fast deep QSB the switches come every
+// ~10 s with a 20+ dB gap each, and a linear glide cannot unwind one trim
+// before the next is stacked on it — they pile up into the clamp and the
+// matching quietly stops working.
 
 // ── Small helpers ───────────────────────────────────────────────────────
 
@@ -281,7 +296,7 @@ export class DiversityCombiner {
    *   codec-limited noise floor, so its measured SNR saturates and is not
    *   directly comparable to a FLAC local stream.  Determine empirically.
    */
-  constructor ({ sampleRate, remoteCalibDb = 0 }) {
+  constructor ({ sampleRate, remoteCalibDb = 0, voiceMatch = false }) {
     this.sr = sampleRate
     this.remoteCalibDb = remoteCalibDb
     this.active = false
@@ -353,6 +368,11 @@ export class DiversityCombiner {
     // on the two p90 levels, which the SNR trackers already compute.
     this.levelGain = 1
     this.matchLevel = true
+    this.voiceMatch = !!voiceMatch
+    this._voiceHist = []            // [{ms, lDb, rDb, lV, rV}] aligned blocks
+    this.trimLocalDb = 0            // extra gain on each side after a switch
+    this.trimRemoteDb = 0
+    this.lastTrimDb = null          // what the last switch applied, for the UI
     this.collapseSince = null       // stream ms when the incumbent went quiet
     this.fade = 1                   // 1 = all local, 0 = all remote
     this._scratchL = new Float32Array(0)
@@ -555,6 +575,8 @@ export class DiversityCombiner {
     this.fade = 1
     this.diffEma = 0
     this.collapseSince = null
+    this.trimLocalDb = 0
+    this.trimRemoteDb = 0
   }
 
   // Decide which site should be live, with hysteresis and a dwell timer.
@@ -607,6 +629,70 @@ export class DiversityCombiner {
       this.selSince = now
       this.switches = (this.switches || 0) + 1
     }
+  }
+
+  /**
+   * Keep the last VOICE_WIN_MS of aligned block levels, and glide any
+   * switch trim back towards zero.
+   */
+  _voiceRecord (now, len) {
+    const L = this.snrLocal, R = this.snrRemote
+    const h = this._voiceHist
+    h.push({
+      ms: now,
+      lDb: L.lastDb, rDb: R.lastDb,
+      lV: L.n > 16 && L.lastDb > L.floorDb + VOICE_ABOVE_DB,
+      rV: R.n > 16 && R.lastDb > R.floorDb + VOICE_ABOVE_DB
+    })
+    while (h.length && now - h[0].ms > VOICE_WIN_MS) h.shift()
+
+    const k = Math.exp(-len / (this.sr * VOICE_GLIDE_S))
+    this.trimLocalDb *= k
+    this.trimRemoteDb *= k
+  }
+
+  /**
+   * Voice level of one stream over the window, in dB, with its own noise
+   * power taken out (at low SNR the hiss would otherwise inflate it).
+   * `pairedOnly` restricts it to blocks where BOTH sites carry voice, which
+   * compares the same syllables; null when there is too little to judge.
+   */
+  _voiceLevel (side, pairedOnly) {
+    const tr = side === 'local' ? this.snrLocal : this.snrRemote
+    let acc = 0, n = 0
+    for (const b of this._voiceHist) {
+      const v = side === 'local' ? b.lV : b.rV
+      if (!v || (pairedOnly && !(b.lV && b.rV))) continue
+      acc += Math.pow(10, (side === 'local' ? b.lDb : b.rDb) / 10)
+      n++
+    }
+    if (n < VOICE_MIN_BLK) return null
+    const sig = acc / n - Math.pow(10, tr.floorDb / 10)
+    return sig > 0 ? 10 * Math.log10(sig) : null
+  }
+
+  /** The selector just switched: trim the incoming side to the outgoing voice. */
+  _voiceSwitch (from) {
+    const to = from === 'local' ? 'remote' : 'local'
+    let a = this._voiceLevel(from, true), b = this._voiceLevel(to, true)
+    if (a === null || b === null) {
+      a = this._voiceLevel(from, false); b = this._voiceLevel(to, false)
+    }
+    const gDb = (side) => side === 'local'
+      ? this.trimLocalDb
+      : 20 * Math.log10(this.levelGain) + this.trimRemoteDb
+    let trim = 0
+    if (a !== null && b !== null) {
+      // Outgoing as the listener hears it now, incoming with its base gain.
+      const baseIn = to === 'local' ? 0 : 20 * Math.log10(this.levelGain)
+      trim = (a + gDb(from)) - (b + baseIn)
+      trim = Math.max(-VOICE_MAX_DB, Math.min(VOICE_MAX_DB, trim))
+    }
+    // No measurement (the outgoing site collapsed into the noise): fall
+    // back to the plain noise match, exactly the behaviour without this.
+    if (to === 'local') this.trimLocalDb = trim
+    else this.trimRemoteDb = trim
+    this.lastTrimDb = trim
   }
 
   _emit (localBlock, now, off) {
@@ -668,8 +754,13 @@ export class DiversityCombiner {
       this.levelGain = 0.05 * g + 0.95 * this.levelGain
     }
 
+    if (this.voiceMatch) this._voiceRecord(now, len)
+    const prevSel = this.sel
     this._select(now)
+    if (this.voiceMatch && this.sel !== prevSel) this._voiceSwitch(prevSel)
 
+    const gL = Math.pow(10, this.trimLocalDb / 20)
+    const gR = this.levelGain * Math.pow(10, this.trimRemoteDb / 20)
     const target = this.sel === 'local' ? 1 : 0
     const step = 1 / Math.max(1, (XFADE_MS / 1000) * this.sr)
     const out = new Float32Array(len)
@@ -680,7 +771,7 @@ export class DiversityCombiner {
       // Equal-power crossfade: the two streams are uncorrelated, so a
       // linear fade would dip ~3 dB through the middle of a switch.
       const th = (1 - f) * Math.PI / 2
-      out[i] = L[i] * Math.cos(th) + R[i] * this.levelGain * Math.sin(th)
+      out[i] = L[i] * gL * Math.cos(th) + R[i] * gR * Math.sin(th)
     }
     this.fade = f
     return out
@@ -707,6 +798,9 @@ export class DiversityCombiner {
       rateCorrection: this.rateCorrection,
       diffEmaDb: this.diffEma,
       levelGain: this.levelGain,
+      voiceMatch: this.voiceMatch,
+      trimDb: this.sel === 'local' ? this.trimLocalDb : this.trimRemoteDb,
+      lastTrimDb: this.lastTrimDb,
       switches: this.switches || 0,
       snrLocalDb: this.snrLocal.snrDb,
       snrRemoteDb: this.snrRemote.snrDb + this.remoteCalibDb
@@ -720,6 +814,9 @@ export class DiversityCombiner {
     this.outPos = this.localBuf.pos
     this.corrPeak = 0
     this.levelGain = 1
+    this.trimLocalDb = 0
+    this.trimRemoteDb = 0
+    this._voiceHist = []
     // The rate correction is a property of the two receivers, not of this
     // lock, so it survives a reset — re-measuring it from scratch would put
     // the streams back where they started.

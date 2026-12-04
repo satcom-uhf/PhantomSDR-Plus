@@ -303,7 +303,7 @@ fft_threads = 2                  # FFT processing threads
 accelerator = "opencl"           # "none", "cuda", or "opencl"
 audio_sps = 12000                # Audio sample rate (keep at 12000)
 audio_compression = "opus"       # "flac" or "opus"
-smeter_offset = -2               # S-meter calibration
+analog_smeter_offset = 0         # S-meter calibration
 waterfall_size = 1024            # Waterfall FFT size
 waterfall_compression = "zstd"   # Waterfall compression
 
@@ -343,7 +343,7 @@ nano frontend/site_information.json
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.0.0",
+  "siteSoftware": "PhantomSDR-Plus v6.1.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -366,7 +366,7 @@ nano frontend/site_information.json
 nano markers.json
 ```
 
-Добавьте свои любимые частоты, ретрансляторы и вещательные станции. Метка, режим которой — цифровой вид связи, например `FT8` или `APRS`, при щелчке запускает этот декодер — см. [Декодеры](DECODERS.md#запуск-декодера-с-частотной-метки).
+Добавьте свои любимые частоты, ретрансляторы и вещательные станции. Метка, режим которой — цифровой вид связи, например `FT8` или `APRS`, при щелчке запускает этот декодер — см. [Декодеры](DECODERS.md#запуск-декодера-с-частотной-метки). Чтобы убрать вещательные станции из меток, впишите их названия в `frequencylist/blacklist.txt` — см. [Структура проекта](PROJECT_STRUCTURE.md#списки-частот-frequencylist).
 
 ### 5. Отредактируйте скрипт запуска
 
@@ -886,7 +886,7 @@ update-backups/phantomsdr-backup-20260923-164530.zip
 ./update.sh --apply --yes     # никогда не спрашивает; всё изменённое вами СОХРАНЯЕТСЯ
 ./update.sh --check           # только отчёт, без вопросов — для cron (10 = есть обновление)
 ./update.sh --from FILE|DIR   # новая версия из .zip/.tar.gz или папки — без сети
-./update.sh --ref v6.0.0      # метка, ветка или коммит вместо текущего дерева
+./update.sh --ref v6.1.0      # метка, ветка или коммит вместо текущего дерева
 ./update.sh --list-excludes   # печатает правила «не трогать» так, как они действуют здесь
 ./update.sh --verbose         # перечисляет все файлы, а не только первые 40
 ```
@@ -971,7 +971,6 @@ audio_sps = 12000
 audio_compression = "flac"
 waterfall_size = 1024
 waterfall_compression = "zstd"
-smeter_offset = 5
 analog_smeter_offset = 5
 
 [input.driver]

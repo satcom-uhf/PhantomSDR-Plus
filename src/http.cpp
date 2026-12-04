@@ -1,3 +1,4 @@
+#include "activity.h"
 #include "compression.h"
 #include "spectrumserver.h"
 
@@ -961,18 +962,25 @@ void broadcast_server::on_http(connection_hdl hdl) {
 
             CURL *curl = curl_easy_init();
             nlohmann::json normalized = nlohmann::json::array();
+            bool fetched = false;
+            // The page gives up after 8 s (App.svelte tryFetch): all tries
+            // together stay inside 6 s, so it always gets an answer.
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(6000);
 
             if (curl) {
                 for (const auto &url : urls) {
                     std::string response_data;
                     long http_code = 0;
+                    const long left_ms = (long)std::chrono::duration_cast<std::chrono::milliseconds>(
+                        deadline - std::chrono::steady_clock::now()).count();
+                    if (left_ms < 500) break;
 
                     curl_easy_reset(curl);
                     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
                     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, dxspots_write_cb);
                     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response_data);
-                    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 10L);
-                    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 5L);
+                    curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, std::min(4000L, left_ms));
+                    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, std::min(2500L, left_ms));
                     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
                     curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 5L);
                     curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
@@ -998,6 +1006,7 @@ void broadcast_server::on_http(connection_hdl hdl) {
                             }
 
                             if (normalized.is_array()) {
+                                fetched = true;
                                 curl_slist_free_all(headers);
                                 break;
                             }
@@ -1012,13 +1021,22 @@ void broadcast_server::on_http(connection_hdl hdl) {
 
             if (!normalized.is_array()) normalized = nlohmann::json::array();
 
-            const std::string body = normalized.dump();
+            std::string body;
             {
                 std::scoped_lock lk(dxspot_cache_mtx);
-                dxspot_cached_band  = band;
-                dxspot_cached_limit = limit_num;
-                dxspot_cached_body  = body;
-                dxspot_cached_at    = std::chrono::steady_clock::now();
+                if (fetched) {
+                    body = normalized.dump();
+                    dxspot_cached_band  = band;
+                    dxspot_cached_limit = limit_num;
+                    dxspot_cached_body  = body;
+                    dxspot_cached_at    = std::chrono::steady_clock::now();
+                } else if (dxspot_cached_band == band && dxspot_cached_limit == limit_num) {
+                    // DXSummit slow or down: the last good list, not an empty
+                    // one (and not cached as fresh, so the next poll tries again).
+                    body = dxspot_cached_body;
+                } else {
+                    body = "[]";
+                }
             }
 
             // This runs on a DETACHED thread after a ~10s curl fetch. If the
@@ -1037,6 +1055,23 @@ void broadcast_server::on_http(connection_hdl hdl) {
             }
         }).detach();
 
+        return;
+    }
+
+    // /activity.json — SSB/CW/digital signals found in the amateur bands
+    // (activity.cpp), for the markers along the top of the spectrum. Built
+    // once a second by its own thread; this only copies the latest string.
+    if (resource == "/activity.json" || resource.rfind("/activity.json?", 0) == 0) {
+        std::string body = activity_json();
+        con->append_header("Content-Type", "application/json");
+        con->append_header("Cache-Control", "no-store");
+        con->append_header("Access-Control-Allow-Origin", "*");
+        if (body.empty()) {
+            con->set_body("{\"disabled\":true,\"markers\":[]}");
+        } else {
+            con->set_body(body);
+        }
+        con->set_status(websocketpp::http::status_code::ok);
         return;
     }
 
