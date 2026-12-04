@@ -65,7 +65,7 @@ const bands = [
     },
     {
         ITU: 123,
-        name: 'Satcom 265',
+        name: '260-268',
         min: -30,
         max: 110,
         initFreq: '265000000',

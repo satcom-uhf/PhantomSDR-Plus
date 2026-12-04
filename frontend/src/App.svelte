@@ -11382,14 +11382,14 @@
               id="chat-column"
             >
                       <!-- Light / dark theme switch (lightTheme.css) -->
-                      <button
+                      <!-- <button
                         type="button"
                         class="glass-button text-white font-medium py-2 px-3 rounded-lg"
                         title={lightTheme ? "Switch to the dark theme" : "Switch to the light theme"}
                         aria-label={lightTheme ? "Switch to the dark theme" : "Switch to the light theme"}
                         aria-pressed={lightTheme}
                         on:click={toggleTheme}
-                      >{lightTheme ? "🌙" : "☀️"}</button>
+                      >{lightTheme ? "🌙" : "☀️"}</button> -->
 
               
 
