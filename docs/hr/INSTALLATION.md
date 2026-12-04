@@ -303,7 +303,7 @@ fft_threads = 2                  # FFT processing threads
 accelerator = "opencl"           # "none", "cuda", or "opencl"
 audio_sps = 12000                # Audio sample rate (keep at 12000)
 audio_compression = "opus"       # "flac" or "opus"
-smeter_offset = -2               # S-meter calibration
+analog_smeter_offset = 0         # S-meter calibration
 waterfall_size = 1024            # Waterfall FFT size
 waterfall_compression = "zstd"   # Waterfall compression
 
@@ -343,7 +343,7 @@ Uredite sljedeća polja:
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.0.0",
+  "siteSoftware": "PhantomSDR-Plus v6.1.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -366,7 +366,7 @@ Uredite sljedeća polja:
 nano markers.json
 ```
 
-Dodajte svoje omiljene frekvencije, repetitore i radiodifuzijske postaje. Oznaka čiji je način rada digitalan, poput `FT8` ili `APRS`, pokreće taj dekoder kada je kliknete — vidi [Dekoderi](DECODERS.md#pokretanje-dekodera-s-oznake-frekvencije).
+Dodajte svoje omiljene frekvencije, repetitore i radiodifuzijske postaje. Oznaka čiji je način rada digitalan, poput `FT8` ili `APRS`, pokreće taj dekoder kada je kliknete — vidi [Dekoderi](DECODERS.md#pokretanje-dekodera-s-oznake-frekvencije). Da biste radiodifuzijske postaje izostavili iz oznaka, upišite njihova imena u `frequencylist/blacklist.txt` — vidi [Struktura projekta](PROJECT_STRUCTURE.md#popisi-frekvencija-frequencylist).
 
 ### 5. Uredite početnu skriptu
 
@@ -887,7 +887,7 @@ Svaka arhiva nosi i vlastiti `restore.sh`, za slučaj da je problem sam `update.
 ./update.sh --apply --yes     # nikada ne pita; svaka vaša izmijenjena datoteka OSTAJE
 ./update.sh --check           # samo izvješće, nikad pitanje — za cron (10 = čeka ažuriranje)
 ./update.sh --from FILE|DIR   # nova verzija iz .zip/.tar.gz ili mape — bez mreže
-./update.sh --ref v6.0.0      # oznaka, grana ili commit umjesto trenutnog stabla
+./update.sh --ref v6.1.0      # oznaka, grana ili commit umjesto trenutnog stabla
 ./update.sh --list-excludes   # ispisuje pravila "ne diraj" kako vrijede ovdje
 ./update.sh --verbose         # nabraja sve datoteke, ne samo prvih 40
 ```
@@ -971,7 +971,6 @@ audio_sps = 12000
 audio_compression = "flac"
 waterfall_size = 1024
 waterfall_compression = "zstd"
-smeter_offset = 5
 analog_smeter_offset = 5
 
 [input.driver]

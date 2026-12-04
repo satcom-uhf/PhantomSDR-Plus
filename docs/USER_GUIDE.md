@@ -103,6 +103,8 @@ When the page loads, you'll see:
 
 The three panels below the waterfall scroll as one page; on a narrow window they stack instead of sitting side by side. **RADE-v2U**, **RADE-v1L** and **RADE-v1U** sit on the *Modes* heading line itself, to its right.
 
+In a browser window 640 to 1379 px wide the whole desktop page is shown as on a wide screen, scaled down to fit (about 92 % at 1280 px, 73 % at 1024 px, 50 % at 700 px); only narrower windows stack the panels. The /mobile page is unchanged.
+
 ### 1. Waterfall Display
 
 The waterfall is a visual representation of radio signals:
@@ -281,7 +283,7 @@ The S-meter shows signal strength:
 
 **Tip**: For best audio, tune to signals showing S7 or higher.
 
-**Changing the meter face**: on the analog (needle) meter, click the meter itself — or focus it and press Enter or Space — to cycle through three backgrounds: dark brushed metal, a light pale-grey face, and a warm vintage amber face. Your browser remembers the choice, so it is still there after a refresh or a restart. It is per browser and per address, so opening the receiver by hostname and by IP gives two separate settings, and a private window always starts from the site default.
+**Changing the meter face**: on the analog (needle) meter, click the meter itself — or focus it and press Enter or Space — to cycle through three backgrounds: dark brushed metal, a light pale-grey face, and a warm vintage amber face. Your browser remembers the choice, so it is still there after a refresh or a restart. It is per browser and per address, so opening the receiver by hostname and by IP gives two separate settings, and a private window always starts from the site default. In the light theme (see *Light theme*) the meter shows its light face; each theme keeps its own face, so a click there changes only the light-theme face.
 
 **Above 30 MHz** the meter follows the VHF standard of IARU Region 1: S9 is −93 dBm there instead of −73 dBm on HF, still six dB per S-unit. The needle and the bar switch by themselves with the tuned frequency; the dBm and dBµV figures are always the measured level. Some stations also set their VHF/UHF receivers to rest at **0 on an empty channel**, like a VHF/UHF transceiver's meter: above 60 MHz the needle and the bar then come up only when a signal stands out of the noise. The dBm, dBµV, SNR and NF figures always show the real values.
 
@@ -340,6 +342,8 @@ AGC keeps the audio at a steady level. The four buttons work like the AGC switch
 - **Fast**: no hang; the gain recovers in about 0.3 s. The noise comes up between words, and rapid fading is followed closely. Good for CW and for picking a weak station out between strong ones.
 - **Medium**: holds for 0.25 s, then recovers in about 1.2 s. A good everyday setting for SSB.
 - **Slow**: holds for 1 s, then recovers in about 3 s. The background stays down between words and between overs; a weak station right after a strong one sounds quieter for a few seconds.
+
+**In AM and QUAM** the AGC follows the station's carrier rather than the audio, as an AM receiver does: the gain stays put in the pauses of a programme, so the noise does not swell up between words, and the station keeps its own dynamics. Here the buttons set how quickly the gain recovers after a fade: Fast 0.1 s, Auto and Medium 0.3 s, Slow 1 s. Between stations — an empty channel, or a distant carrier buried in the noise — you hear a weak, steady hiss about 10–14 dB under the stations, and stepping from channel to channel glides like an analog radio, without gaps. **In FM** the gain is fixed and the level is set by the deviation: a loud talker sounds louder than a quiet one and nothing pumps in the pauses; with no signal you hear the usual FM noise until the squelch closes.
 
 **While a decoder is open** the AGC is held on Slow, whichever button is selected: the decoder hears the same audio as you and needs a steady gain. A small **Slow (decoder)** note appears next to the AGC heading, and your own choice returns as soon as the last decoder is closed.
 
@@ -434,6 +438,10 @@ As on a WebSDR, no listener's IP address is shown to the others — neither in t
 
 The Users window also shows which decoder each listener is running — FT8, CW, DRM, HFDL and so on — as a small green tag after the mode, and the User Statistics have a **Decoder Popularity** panel: how many sessions ran each decoder. In the Users window opened from the receiver page, **Tune** beside a listener puts you on what they hear: the same frequency and mode, their filter bandwidth and their decoder — started for you, or yours stopped when they run none. The band is then framed as **To Band** does: the waterfall shows the whole band they are in, with that band's brightness, contrast and tuning step.
 
+### Light theme
+
+The **☀️** button right after **Open Additional Info** switches the page to a light theme; on the light page it shows a moon and switches back. The panels, buttons, decoder windows and pop-up windows turn light grey, in the greys of the analog S-meter's light face — and the meter itself takes that face. The displays stay dark on purpose, like the displays of a real receiver: the waterfall and spectrum, the frequency box, the decoders' text windows, the DX Cluster and the EiBi table. The station's background picture stays too. Dark is the default; your browser remembers your choice.
+
 ### Band propagation
 
 Under **Open Additional Info**, next to *Current band propagation and statistics:*, the **🌐 Propagation** button opens a page with the band conditions for this receiver's own location. It grades every band from 160 m to 6 m as Good, Fair, Poor or Closed for five distances (up to 300 km, 300–1000 km, 1000–2000 km, 2000–3000 km and DX beyond 3000 km). The grades come from the live measurements of the nearest ionosondes (foF2 and MUF), the position of the sun, and the solar and geomagnetic data (solar flux, Kp, X-rays, solar wind). The map is a globe centred on the station: drag to spin it, right-drag (or Ctrl + drag) to tilt it, and **2D / 3D** switches to a flat map. Its **band reach** rings show, for every open band, a dashed ring where its skip zone ends and a solid ring at its farthest reach; the legend under the map lists each band's span, and clicking a band shows its own open area, shaded by Good / Fair / Poor. The globe also shows the MUF and foF2 contours, day and night with the greyline, and every ionosonde reporting now, worldwide — bright for the ones used here. The layer switches in its corner turn each of these on or off. The rings follow the ionosphere direction by direction — where the path reflects, the sun there, the auroral oval — so a band usually reaches further one way than another; the table above is the view straight overhead. The globe needs a browser with WebGL2. The page refreshes itself every 10 minutes. It is an estimate for paths from this receiver, not a record of what is being heard.
@@ -465,6 +473,14 @@ The **Auto Adj.** switch under Waterfall Controls sets the waterfall's brightnes
 The **3D** button next to **Reverse** under Waterfall Controls turns the spectrum into a relief of the last few seconds: frequency across, time going back into the screen, signal strength as height. It uses the same colours, brightness (Min), contrast (Max) and Auto Adj. as the waterfall, and follows zoom and drag like the flat spectrum. Click on it to tune, drag to move along the band and turn the mouse wheel to zoom, exactly as on the flat spectrum. The relief narrows towards the back like a table seen at an angle, and the further back a row is, the lower its peaks. A click on an older row tunes to that row's frequency, and the frequency shown under the mouse then also gives the row's age (for example 7.074.000 · −6 s). The **⚙** button opens two sliders: **Angle** (how steeply the floor climbs towards the back) and **Depth** (how strongly the relief narrows and its rows get lower towards the back); **Reset** returns to the defaults, and your setting is remembered in your browser. The marks on the left show how many seconds back a row is, those on the right how many dB above the Min level a peak reaches (they are hidden while Auto Adj. is on). **✕ 2D**, or the 3D button again, returns to the flat spectrum, and your choice is remembered in your browser. The view needs WebGL2, which every current browser offers; without it the button does not appear. A video recording made while it is open records the 3D view in place of the flat spectrum. The 3D view is adapted from PhantomSDR-ORSAT by F1NSK.
 
 **Cursor line.** Wherever the mouse is over the spectrum, the waterfall or the 3D view, a dashed yellow line marks that frequency on both the spectrum and the waterfall, and the spectrum shows it in MHz.
+
+### Activity markers
+
+The receiver itself looks for SSB voice, CW and digital signals in the amateur bands, and the page marks them along the top of the spectrum, 2D and 3D: **green** for SSB, **yellow** for CW, **magenta** for digital. Each bar spans its signal, carries a label where there is room and fades as it ages. Turn them on with the small slide switch in the top-left corner of the spectrum; they stay off until you do, and your choice is remembered in your browser. Like the other markers they appear at a span of 3.5 MHz or less. Click a marker to tune to it, in the dial and mode (USB, LSB or CW) the receiver worked out.
+
+The markers come from the waterfall spectrum the receiver already computes: no audio is decoded. Signals under about 10 dB SNR (weak SSB apart), anything wider than one channel and a steady carrier that never breaks for 10 minutes are left out. Wide digital modes such as RADE can show as SSB.
+
+> **For the station operator:** the markers are on by default for the amateur bands inside the receiver's coverage (on 2 m: 144.0–144.4 MHz). To switch them off, or to choose the bands, add an `[activity]` section to the receiver's `config*.toml` — `enabled = false`, or `bands = ["7000000-7200000", "14000000-14350000"]` — and restart the receiver. A station that has not been updated simply hides the switch. It can also be switched per receiver in the admin panel: **Receivers → ✎ CHANGE SETTINGS → ACTIVITY MARKERS**.
 
 ### Audio analyser
 
@@ -522,9 +538,10 @@ The full manual — every setting, the supported rigs, how the two sides are kep
 
 **Characteristics:**
 - 10 kHz wide, decoded as a stereo pair rather than mono AM
-- The button label turns **green** on its own when the 25 Hz stereo pilot is present, so you can see which stations are actually in stereo before selecting it
+- The button label turns **green** when the receiver plays stereo: the station's 25 Hz stereo pilot is present and clean. On an ordinary AM station, in a deep fade, or when another station on the same channel spills into the stereo signal, it plays mono and the label does not turn green. Stereo starts about two seconds after you tune in
+- Two decoders run side by side — a full C-QUAM decoder for the best separation while the carrier is steady, and a more robust one while it fades — and the receiver moves between them by itself. The 25 Hz pilot is filtered out of the sound
 - From AM, pressing the button again switches to synchronous AM on the carrier; the label turns **yellow** and reads `SAM`. A third press returns to plain AM
-- While SAM runs, a line such as `SAM +3.2 Hz · 97%` appears under the status indicators (on the digital S-meter, under VFO | mode | bandwidth): how far the station's carrier is from the dial (+ = above it) and how well the detector is locked — yellow from 85 %, grey again below 60 %. Yellow only means a steady carrier is there; it does not tell the mode: an ordinary AM carrier on a frequency marked as DRM turns it yellow too
+- While SAM runs, a line such as `SAM +3.2 Hz · 97%` appears under the status indicators (on the digital S-meter, under VFO | mode | bandwidth): how far the station's carrier is from the dial (+ = above it) and how well the detector is locked — yellow from 85 %, grey again below 60 %. Yellow only means a steady carrier is there; it does not tell the mode: an ordinary AM carrier on a frequency marked as DRM turns it yellow too Since the receiver tunes every mode exactly to the dial, a station on its nominal frequency reads within a few tenths of a hertz; a larger figure is the station's own offset.
 - C-QUAM audio is carried with Opus; every other mode uses FLAC
 
 **Best Practices:**
@@ -560,9 +577,11 @@ The full manual — every setting, the supported rigs, how the two sides are kep
 - Navigational beacons
 - Time signal stations
 
+**Filter:** CW opens 250 Hz wide (±125 Hz around the tone). For narrower listening the **IF Filters** window has **100 Hz** and **250 Hz** buttons, and the passband edges can be dragged narrower still; at 100 Hz the signal has to be tuned within about ±50 Hz. The CW decoder and the MORSE markers set their own ±250 Hz filter while they run.
+
 ### CW-L (CW, Lower Sideband)
 
-The same ±250 Hz Morse filter as **CW**, but the tone is taken from below the carrier instead of above it. Use it when a signal is easier to copy on the low side, or when an interfering carrier sits just above the one you want.
+The same 250 Hz Morse filter as **CW**, but the tone is taken from below the carrier instead of above it. Use it when a signal is easier to copy on the low side, or when an interfering carrier sits just above the one you want.
 
 **There is no CW-L button on the desktop page.** Its mode row is `USB · LSB · CW · AM · QUAM · FM · IQ`. CW-L is offered on the simplified `/mobile` page, and on the desktop it can still be set by a link or a bookmark that names it.
 

@@ -158,6 +158,7 @@ El directorio `src/` contiene la implementación del backend en C++.
 - Gestiona las conexiones de los usuarios
 - Distribuye los datos de espectro
 - Atiende las peticiones de los usuarios
+- Marcadores de actividad (`activity.cpp`): un hilo de trabajo clasifica una vez por segundo la voz SSB, la CW y las señales digitales de las bandas de radioaficionado a partir de los cuadros de cascada que el hilo FFT ya produce, y las sirve como `/activity.json`; `[activity]` en el TOML lo desactiva o elige las bandas
 
 #### 3. Controladores de SDR (`drivers/`)
 - Interfaz abstracta para el hardware SDR
@@ -169,6 +170,7 @@ El directorio `src/` contiene la implementación del backend en C++.
 - Demodulación (AM, FM, SSB, CW, etc.)
 - Filtrado y remuestreo de audio
 - AGC por oyente — Auto (ajustado por modo) o Fast / Medium / Slow como en un transceptor, elegido con la orden `agc_speed` (`utils/audioprocessing.cpp`) — y reducción de ruido
+- Cada modo se recorta en la frecuencia exacta del dial: la parte por debajo de un bin de la FFT se elimina con un desplazamiento fino de frecuencia tras la IFFT (`signal.cpp`), de modo que SSB, CW, AM, SAM, FM e IQ ya no se desvían hasta un bin (14,3 Hz en un RX888)
 
 #### 5. Servidor web (`server/`)
 - Comunicación por WebSocket
@@ -193,7 +195,8 @@ La interfaz de usuario web construida con Svelte y Vite.
 - Estructura del diseño
 - Orquestación de componentes
 - **Fila de botones de decodificador** — un botón por decodificador en el panel principal, justo debajo del selector de modos; una pulsación inicia el decodificador y abre su ventana, una segunda lo detiene. Sustituyó a la antigua fila de ancho de banda. RADE-v2U/RADE-v1L/RADE-v1U están en `lib/ModesSelector.svelte`, junto al selector de modos y dentro de las ventanas emergentes **Modes** y **Bands**.
-- **Línea de versión** — «PhantomSDR+ | v6.0.0 original from github.com/sv1btl/PhantomSDR-Plus», con la dirección como enlace; la misma línea aparece en la página /mobile. El número de versión y la dirección están en `lib/version.js`; la línea es una atribución de autoría cubierta por `ADDITIONAL_TERMS.md`.
+- **Línea de versión** — «PhantomSDR+ | v6.1.0 original from github.com/sv1btl/PhantomSDR-Plus», con la dirección como enlace; la misma línea aparece en la página /mobile. El número de versión y la dirección están en `lib/version.js`; la línea es una atribución de autoría cubierta por `ADDITIONAL_TERMS.md`.
+- **Página de escritorio escalada** — en ventanas de 640–1379 px de ancho `lib/uiZoom.js` reduce todo el diseño de escritorio para que quepa, en lugar de pasar al diseño estrecho; `frontend/postcss-desk-scaled.cjs` mantiene allí vigentes las reglas Tailwind `md:`/`lg:` del diseño ancho, y las posiciones del puntero se dividen por la proporción de zoom
 
 #### 2. Cascada (`waterfall.js` + `lib/`)
 - Representación del espectro y de la cascada en canvas y mapas de color en `waterfall.js` (JS puro, no un componente); el reajuste de brillo/contraste de **Auto Adj.** es `lib/wfAutoLevel.js`
@@ -201,6 +204,7 @@ La interfaz de usuario web construida con Svelte y Vite.
 - Superposiciones del plan de bandas y de los marcadores mediante `lib/FrequencyMarkers.svelte`
 - El analizador de audio es `lib/Spectrogram.svelte`, el informe de audio SSB `lib/SsbReport.svelte` y el informe de AM/FM `lib/AmFmReport.svelte`; sus medidas de RF (ancho ocupado, portadora y banda lateral opuesta en SSB, profundidad de AM y desviación de FM, la vista RF en AM/FM) salen de `measureOccupied`, `measureSsb`, `measureAmFm` y `getRfSlice` en `waterfall.js`, que con el analizador abierto mantiene una conexión de cascada invisible y de resolución fina en torno a la frecuencia sintonizada (`detailFollow`), de modo que funcionan con cualquier zoom; adaptado de PhantomSDR-ORSAT, de F1NSK
 - El espectro 3D es `lib/Waterfall3D.svelte` (WebGL2): mientras está abierto, `waterfall.js` le entrega a través de `waterfall.view3d` cada línea con los niveles de la cascada (Min/Max y Auto Adj. aplicados), el rango de zoom y el mapa de color; adaptado de PhantomSDR-ORSAT, de F1NSK
+- Marcadores de actividad mediante `lib/ActivityMarkers.svelte`: una capa en la parte superior del espectro 2D y 3D que obtiene `/activity.json`, con su interruptor deslizante en la esquina superior izquierda (recordado en el navegador)
 
 #### 3. Controles (`App.svelte` + `lib/`)
 - Entrada e indicación de frecuencia — `lib/FrequencyInput.svelte`
@@ -224,6 +228,7 @@ La interfaz de usuario web construida con Svelte y Vite.
 - Reducción de ruido por IA: `lib/rnnoise.js` carga el módulo WebAssembly de RNNoise (`@jitsi/rnnoise-wasm`) en el primer uso; `audio.js` lo aplica solo en modos de voz, después de la toma de los decodificadores, así que estos nunca lo oyen
 - FLAC pasa por `flacLowLatency.js`, que decodifica cada paquete en el momento en que llega y lleva la frecuencia real del flujo (por ejemplo 12016,3 Hz) a 12000 Hz con un remuestreador de 64 coeficientes (2,7 ms de retardo). El decodificador WASM de `modules/` entregaba el audio en bloques fijos de 1024 muestras y retenía unos 160 ms; se sigue usando para Opus, para las fuentes de diversidad y para FLAC cuando la página se abre con `?flac=wasm`
 - Control del búfer de reproducción (`playoutControl.js`): `ArrivalMeter` mide lo irregular que es la llegada de los paquetes respecto a la propia línea de tiempo del flujo, y la deriva entre el reloj de muestreo del receptor y la tarjeta de sonido del oyente; `CushionController` mantiene el menor búfer del último minuto cerca del margen del paso de búfer elegido, recortando o repitiendo un periodo ajustado al tono (`spliceOut` / `spliceIn`) del audio que va al altavoz. Los decodificadores y las grabaciones reciben el flujo intacto. Se aplica a la ruta de búferes programados que usa todo oyente de una estación en http simple; `?drain=0` lo desactiva y `?diag=1` muestra sus cifras
+- A los decodificadores se les indica `audioOutputSps`, la tasa que realmente reciben tras el remuestreador de la página (12000 Hz), no la tasa real del canal (unos 12016 Hz en un RX888)
 
 #### 4a. Decodificadores de modo y sus workers
 
@@ -242,7 +247,7 @@ Cada uno de los decodificadores de modo más pesados se ejecuta en su propio Web
 - **Selección, no suma.** Dos emplazamientos oyen la misma emisión por caminos ionosféricos distintos, así que sus formas de onda tienen fase no relacionada; sumarlas suena a filtro de peine. La combinación coherente exigiría un reloj común, que dos receptores por internet no comparten. Solo se mezclan durante un fundido de 30 ms
 - La alineación correla las dos **envolventes de audio** (potencia logarítmica a 100 Hz), nunca las formas de onda — la envolvente sobrevive al camino y a cualquier códec. Un enganche solo se acepta cuando una segunda búsqueda independiente coincide, lo que descarta el retardo rotundo pero equivocado que darían dos emplazamientos desvaneciéndose en antifase
 - El flujo remoto se **enclava en velocidad** con el local antes que nada. Dos receptores son dos relojes y dos cadenas de diezmado, así que su audio llega hasta un 2% desparejado aunque ambos declaren 12 kHz — 240 muestras por segundo de deriva, que ninguna correlación aguanta. La relación se mide a partir de cuántas muestras entrega realmente cada lado y la aplica un remuestreador que arrastra su fase fraccionaria entre bloques, de modo que una relación arbitraria se sostiene indefinidamente
-- La elección de emplazamiento usa un SNR por percentiles medido sobre muestras **alineadas en contenido**, con histéresis, temporizador de permanencia y una salida rápida si el emplazamiento activo se hunde. Los niveles se igualan ruido contra ruido, de modo que un cambio no altera el siseo de fondo
+- La elección de emplazamiento usa un SNR por percentiles medido sobre muestras **alineadas en contenido**, con histéresis, temporizador de permanencia y una salida rápida si el emplazamiento activo se hunde. Los niveles se igualan ruido contra ruido, de modo que un cambio no altera el siseo de fondo — y en cada cambio la ubicación entrante se ajusta además al nivel de **voz** de la saliente (bloques de habla de los últimos 2 s, sin la potencia del ruido), volviendo con una constante de tiempo de 6 s, de modo que el QSB que invierte las dos ubicaciones no produce un salto de volumen; `?divmatch=off` mantiene solo la igualación de ruido
 - Los decodificadores conservan el flujo **local**: FT8, JS8, WSPR y RADE integran de forma coherente durante una ranura, y un cambio a mitad es una discontinuidad de fase que puede costar la decodificación
 
 #### 4c. Fuentes de diversidad (`remoteSource.js`, `kiwiSource.js`, `uberSource.js`, `webSdrSource.js`)
@@ -305,11 +310,14 @@ frequencylist/
 ├── generate-current-shortwave.py
 ├── update-eibi.sh            # trae el horario EiBi para la ventana EiBi, como mucho una vez al día
 ├── generate-eibi.py          # lo convierte en frontend/public/eibi.json y frontend/dist/eibi.json
+├── blacklist.txt             # nombres de emisoras que se quitan de los marcadores, uno por línea (viene vacío)
 ├── update-markers.sh         # actualiza todo lo anterior desde las programaciones en línea
 └── README.md
 ```
 
 La ventana EiBi (el botón **EiBi**) usa una segunda lista, aparte. `update-markers.sh` ejecuta primero `update-eibi.sh`, que comprueba el horario EiBi (http://www.eibispace.de/dx/) como mucho una vez al día y solo lo descarga cuando EiBi ha publicado uno nuevo, pasando por sí solo a la lista de la temporada siguiente (verano A, invierno B); `generate-eibi.py` lo convierte en `eibi.json` para la página y deduce el modo de cada estación. Ejecute `./frequencylist/update-eibi.sh --force` para traerlo enseguida. Una descarga fallida nunca detiene la actualización de los marcadores. `update.sh` actualiza los dos scripts y pregunta antes si los ha modificado. `update-markers.sh` marca además cada entrada HFCC que escribe en `markers.json` con `"source": "hfcc"`; **Hide HFCC markers** de la ventana EiBi oculta exactamente esas.
+
+`blacklist.txt` contiene las emisoras de radiodifusión que no quiere entre los marcadores, un nombre por línea (mayúsculas o minúsculas da igual). `update-markers.sh` omite toda emisora cuyo nombre contenga alguno de ellos; cuando varias emisoras comparten una frecuencia, solo se quita de la etiqueta la de la lista y las demás se quedan. Los marcadores DRM nunca se omiten. Si el archivo falta o está vacío no cambia nada, y `update.sh` nunca lo toca.
 
 ### Formato (`mymarkers.json`, `shortwavestations.json`)
 
@@ -344,6 +352,11 @@ iq = true
 # así que una configuración sin ellos se comporta como siempre. Vea CONNECTION_LIMITS.md.
 per_ip = 3              # oyentes simultáneos desde una dirección
 per_ip_rate = 40        # conexiones nuevas por minuto desde una dirección
+
+[activity]
+# Marcadores de actividad en el espectro (SSB/CW/digital) — activados por defecto
+enabled = true
+# bands = ["7000000-7200000", "14000000-14350000"]   # por defecto: las bandas de radioaficionado en la cobertura del receptor
 
 [websdr]
 # Online registration

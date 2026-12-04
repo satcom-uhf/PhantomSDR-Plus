@@ -16,7 +16,7 @@ threads=2
 min_client_version=2
 
 [websdr]
-register_online=false # Enable directory registration updates
+register_online=true # Enable directory registration updates
 register_urls=[
   "https://sdr-list.xyz/api/update_websdr",
   "https://sdr.shbrg.nl/api/update_websdr"
@@ -27,7 +27,7 @@ grid_locator="ChangeThis" # 4 or 6 length Grid Locatlr shown on https://sdr-list
 hostname="" # If you use ddns or something to host with a domain enter it here for https://sdr-list.xyz
 
 # In case you want to register to websdr.org, please uncomment and fill with your data
-# [websdr.org]
+[websdr.org]
 # enabled     = true
 # public_host = "yourIP"
 # public_port = port
@@ -81,8 +81,8 @@ signal="iq" # real or iq
 accelerator="opencl" # Accelerator: none, cuda, opencl
 audio_sps=12000 # Audio Sample Rate
 audio_compression="flac" # flac or opus
-smeter_offset=0 # digital-only S-meter offset
-analog_smeter_offset=0 # analog-only S-meter offset
+smeter_offset=0 # no longer used since 6.1.0: analog_smeter_offset sets both meters
+analog_smeter_offset=0 # S-meter offset in dB for both meters (analog and digital) and their dBm figure
 
 [input.driver]
 name="stdin" # Driver name
@@ -100,3 +100,6 @@ audio_gain    = 70.0    # dB, Kiwi clients only. 0 = untouched. 70 is the
 wf_cal        = 0.0   # dB, display taste. 0 = agrees with the S-meter.
 wf_fps_max    = 23      # frames/s. 23 is the protocol maximum.
 # smeter_offset = 5.0   # dB. Defaults to input.analog_smeter_offset.
+
+[activity]
+enabled=true

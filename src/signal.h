@@ -357,12 +357,40 @@ class AudioClient : public Client,
 
     std::vector<float,   AlignedAllocator<float>>   audio_real;
     std::vector<float,   AlignedAllocator<float>>   audio_real_prev;
+    // Sub-bin tuning (SSB/CW). The audio is cut from whole FFT bins starting
+    // at floor(audio_mid), which leaves USB up to one bin (~14 Hz) high and
+    // LSB up to one bin low. A second inverse FFT of the same bins times -j
+    // gives the frame's Hilbert companion, time-aligned and with no added
+    // delay, and the output half is shifted by the leftover fraction.
+    std::unique_ptr<std::complex<float>[], ComplexDeleter> audio_fft_input_h;
+    std::vector<float,   AlignedAllocator<float>>   audio_hilb;
+    std::vector<float,   AlignedAllocator<float>>   audio_hilb_prev;
+    fftwf_plan p_real_h;
+    double fine_phase = 0.0;
+    double fine_phase_c = 0.0;   // same, for the complex baseband (AM/SAM/FM/IQ)
+    double fine_phase_w = 0.0;   // same, for the wide IQ (24/48 kHz) stream
     std::vector<int32_t, AlignedAllocator<int32_t>> audio_real_int16;
 
     // Pre-allocated C-QUAM stereo channel buffers — avoids per-frame heap
     // allocation in the AM stereo path (send_audio is called at ~50 Hz).
     std::vector<float,   AlignedAllocator<float>>   cquam_L;
     std::vector<float,   AlignedAllocator<float>>   cquam_R;
+
+    // AM carrier-to-noise (AGC::process_carrier): each passband bin's power
+    // averaged over ~0.5 s; restarted when the window moves.
+    std::vector<float> am_bin_avg;
+    int am_avg_l = -1;
+    float am_pow_avg = 0.0f;   // frame power, same ~0.5 s average (noise level)
+    // AM frequency jump > 2 kHz: frames to go before the carrier AGC starts
+    // afresh (on_window_message sets it, send_audio counts it down).
+    std::atomic<int> am_jump_frames{0};
+    bool am_jump_step();
+    bool am_jump_step_locked();
+    void am_jump_guard(float *l, float *r, int n, bool jump, float cnr_db);
+    int   am_smooth_frames = 0;   // frames left of the post-jump glide
+    float am_out_db = -300.0f;    // output level of the last frame, dB
+    float am_anchor_db = -300.0f; // output level just before the jump, dB
+    float am_guard_scale = 1.0f;  // last applied glide scale
 
     // IFFT plans for demodulation
     fftwf_plan p_complex;

@@ -258,41 +258,28 @@ Las páginas que se recargan después de una actualización reciben además el a
 
 ### Calibración del S-metro
 
-Los dos instrumentos están deliberadamente en **cadenas separadas**, por lo que se ajustan con dos mandos distintos.
-
-#### Los dos mandos
-
-Ambos están en la sección `[input]` del fichero de configuración con el que se arranca el servidor (`config.toml`, `config-rx888mk2.toml`, etc.):
+Desde la 6.1.0 **un solo ajuste** calibra los dos instrumentos: `analog_smeter_offset`, en la sección `[input]` del archivo de configuración con el que se arranca el servidor (`config.toml`, `config-rx888mk2.toml`, etc.). La aguja analógica, la barra digital, la barra de /mobile y las cifras dBm / dBµV / NF lo siguen todas.
 
 ```toml
 [input]
-smeter_offset=5         # solo la barra digital
-analog_smeter_offset=5  # solo la aguja analógica
+analog_smeter_offset=5  # los dos instrumentos y su cifra de dBm
 ```
 
-#### Cadena analógica
+`smeter_offset`, que antes ajustaba solo la barra digital, ya no se usa; puede quedarse en el archivo.
+
+#### Cómo indican los instrumentos
 
 ```
-dBm mostrados = -130 + (rawDb + analog_smeter_offset + 130) x 1,1
+dBm mostrados = -130 + (rawDb + analog_smeter_offset + 130) x 1,1 + 5
 ```
 
-#### Cadena digital
-
-```
-value    = (rawDb / 150) x 100 + smeter_offset   -> limitado a [-100, 0]
-segments = round((value + 100) x 35 / 100) + DIGITAL_BAR_TRIM
-```
-
-#### Las ventanas LED se alimentan de la cadena analógica en ambos instrumentos
-
-Las ventanas dBm / dBµV / SNR / NF de **ambos** instrumentos leen el valor calibrado analógico y suman un `VISUAL_DBM_OFFSET` fijo de 5, escrito en el código de `SMeterAnalog.svelte` y `SMeterDigital.svelte`. Por tanto:
+La aguja y las barras van a esos dBm sobre su escala impresa: S1 = −121 dBm, S9 = −73 dBm, 6 dB por unidad S hasta S9 y luego 20 dB por rótulo hasta +60 (−13 dBm); por encima de 30 MHz indican unidades S de VHF (S9 = −93 dBm). Así la cifra, la aguja y las barras indican siempre lo mismo. Los 5 dB del final son el `VISUAL_DBM_OFFSET` fijo de los instrumentos.
 
 #### Procedimiento
 
 1. Inyectar un nivel conocido en la entrada de antena (generador a -73 dBm = S9), en SSB/CW con un ancho de banda estable. Las lecturas dependen del ancho de banda y del AGC, así que fija primero modo y ancho.
-2. Anotar lo que muestra la ventana dBm analógica y poner `analog_smeter_offset ~= 0,91 x (-73 - valor mostrado)`. Reiniciar el servidor y volver a comprobar. Con una iteración basta; la aguja debe quedar en S9.
-3. Pasar al instrumento digital y ajustar `smeter_offset` para que la longitud de la barra sitúe S9 donde se desee — unas 3 unidades por segmento. Este paso es puramente estético y no afecta a las lecturas.
-4. Sin generador, una buena alternativa es una banda tranquila con una baliza de nivel conocido, o simplemente anclar el suelo de ruido a un valor plausible (p. ej. -120 dBm en 20 m con una antena decente) — asumiendo que así se calibra toda la cadena, incluida la ganancia de antena, y no solo el receptor.
+2. Anotar lo que muestra la ventana dBm y poner `analog_smeter_offset ~= 0,91 x (-73 - mostrado)`. Reiniciar el servidor y comprobar de nuevo. Una pasada debería bastar; la aguja y la barra deberían quedar ambas en S9.
+3. Sin generador, una buena alternativa es una banda tranquila con una baliza de nivel conocido, o simplemente anclar el suelo de ruido a un valor plausible (p. ej. -120 dBm en 20 m con una antena decente) — asumiendo que así se calibra toda la cadena, incluida la ganancia de antena, y no solo el receptor.
 
 
 ---

@@ -18,7 +18,7 @@
   // (dial frequency, USB). Activity comes and goes: these are starting points.
   const FREQS = {
     k5aqc: [
-      { group: "USAF Special Ops net (Hurlburt sounds in AQC-ALE, 2018 — ominous-valve ALE list)", list: [4625.0, 5100.0, 7500.0, 8425.0, 8501.4, 10476.4, 12100.0, 12501.4, 13465.0, 14774.4, 14980.0] },
+      { group: "USAF Special Ops net (Hurlburt sounds in AQC-ALE, 2018 — ominous-valve ALE list)", list: [4625.0, 5100.0, 5280.0, 5281.0, 7500.0, 8425.0, 8501.4, 10476.4, 12100.0, 12501.4, 13465.0, 14774.4, 14980.0] },
     ],
     k5fsk: [
       { group: "SITOR-A — MFA Cairo and others (i56578-swl logs)", list: [[17415.0, "MFA Cairo, 2016"], [18046.8, "MFA Cairo, 2015"], [16766.5, "unidentified, 2016"]] },

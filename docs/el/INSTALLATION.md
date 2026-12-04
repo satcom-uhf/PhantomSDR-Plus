@@ -303,7 +303,7 @@ fft_threads = 2                  # FFT processing threads
 accelerator = "opencl"           # "none", "cuda", or "opencl"
 audio_sps = 12000                # Audio sample rate (keep at 12000)
 audio_compression = "opus"       # "flac" or "opus"
-smeter_offset = -2               # S-meter calibration
+analog_smeter_offset = 0         # S-meter calibration
 waterfall_size = 1024            # Waterfall FFT size
 waterfall_compression = "zstd"   # Waterfall compression
 
@@ -343,7 +343,7 @@ nano frontend/site_information.json
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.0.0",
+  "siteSoftware": "PhantomSDR-Plus v6.1.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -366,7 +366,7 @@ nano frontend/site_information.json
 nano markers.json
 ```
 
-Προσθέστε τις αγαπημένες σας συχνότητες, αναμεταδότες και ραδιοφωνικούς σταθμούς. Ένας δείκτης με ψηφιακό τρόπο, όπως `FT8` ή `APRS`, ξεκινά εκείνον τον αποκωδικοποιητή όταν τον πατήσετε — δείτε [Αποκωδικοποιητές](DECODERS.md#εκκίνηση-αποκωδικοποιητή-από-δείκτη-συχνότητας).
+Προσθέστε τις αγαπημένες σας συχνότητες, αναμεταδότες και ραδιοφωνικούς σταθμούς. Ένας δείκτης με ψηφιακό τρόπο, όπως `FT8` ή `APRS`, ξεκινά εκείνον τον αποκωδικοποιητή όταν τον πατήσετε — δείτε [Αποκωδικοποιητές](DECODERS.md#εκκίνηση-αποκωδικοποιητή-από-δείκτη-συχνότητας). Για να αφαιρέσετε ραδιοφωνικούς σταθμούς από τους δείκτες, γράψτε τα ονόματά τους στο `frequencylist/blacklist.txt` — δείτε [Δομή του έργου](PROJECT_STRUCTURE.md#λίστες-συχνοτήτων-frequencylist).
 
 ### 5. Επεξεργαστείτε το σενάριο εκκίνησης
 
@@ -889,7 +889,7 @@ update-backups/phantomsdr-backup-20260923-164530.zip
 ./update.sh --apply --yes     # δεν ρωτά ποτέ· ό,τι έχετε αλλάξει ΔΙΑΤΗΡΕΙΤΑΙ
 ./update.sh --check           # μόνο αναφορά, ποτέ ερώτηση — για cron (10 = υπάρχει ενημέρωση)
 ./update.sh --from FILE|DIR   # η νέα έκδοση από .zip/.tar.gz ή φάκελο — χωρίς δίκτυο
-./update.sh --ref v6.0.0      # ετικέτα, κλάδος ή commit αντί για το τρέχον δέντρο
+./update.sh --ref v6.1.0      # ετικέτα, κλάδος ή commit αντί για το τρέχον δέντρο
 ./update.sh --list-excludes   # τυπώνει τους κανόνες "μην αγγίζεις" όπως ισχύουν εδώ
 ./update.sh --verbose         # εμφανίζει όλα τα αρχεία, όχι μόνο τα πρώτα 40
 ```
@@ -973,7 +973,6 @@ audio_sps = 12000
 audio_compression = "flac"
 waterfall_size = 1024
 waterfall_compression = "zstd"
-smeter_offset = 5
 analog_smeter_offset = 5
 
 [input.driver]

@@ -2,6 +2,7 @@
 #include "spectrumserver.h"
 #include "utils.h"
 #include "crash_handler.h"
+#include "activity.h"
 
 #include <numeric>
 #include <csignal>
@@ -174,6 +175,9 @@ void broadcast_server::fft_task() {
         // skip_num boundary, but Kiwi clients need the frames in between to
         // reach the ~23 fps their protocol asks for.
         waterfall_futures = waterfall_loop_fn(frame_num % skip_num != 0);
+        // Activity markers take the browser-cadence frames (a memcpy of the
+        // band slices; the analysis runs on its own thread).
+        if (frame_num % skip_num == 0) activity_feed(quantized_buffer);
         frame_num++;
 
         /*auto cur_data = std::chrono::steady_clock::now();

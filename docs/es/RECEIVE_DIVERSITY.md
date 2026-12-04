@@ -12,6 +12,8 @@ El segundo receptor puede ser otro PhantomSDR-Plus, un KiwiSDR, un UberSDR o un 
 
 Aquí diversidad significa **selección**: en cada instante está escuchando a uno u otro emplazamiento, con un breve fundido al cambiar. No es una agrupación en fase y no suma las dos señales.
 
+**Volumen de voz uniforme.** La página iguala las dos ubicaciones para que la voz no salte en un cambio. El ruido de fondo se iguala todo el tiempo; en cada cambio, la ubicación que toma el relevo empieza además con el volumen de voz de la que sustituye y luego vuelve suavemente a su propio nivel en unos segundos. Así la ubicación más fuerte sigue sonando más alta al final, como debe ser, pero cuando el QSB invierte las dos ubicaciones no hay un salto brusco. Para oír el comportamiento anterior y comparar, abra la página con `?divmatch=off` al final de la dirección y vuelva a iniciar la diversidad.
+
 Lo que se gana, por tanto, es **continuidad, no intensidad de señal**:
 
 - En un camino estable donde un receptor es simplemente mejor, oirá ese receptor y no ganará nada. Es lo normal.

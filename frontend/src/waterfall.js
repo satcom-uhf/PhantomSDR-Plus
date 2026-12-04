@@ -324,7 +324,9 @@ export default class SpectrumWaterfall {
 
     let canvasWidth = screenWidth > 1380 ? 1380 : screenWidth;
     canvasWidth *= dpr;
-    if (canvasWidth < 1200) {
+    // 640 px and up is the desktop layout, zoomed to fit below 1380 px
+    // (lib/uiZoom.js), so it keeps the desktop scale font.
+    if (canvasWidth < 1200 && screenWidth < 640) {
       this.mobile = true;
     }
 
@@ -1132,7 +1134,11 @@ export default class SpectrumWaterfall {
     const ctx = this.spectrumCtx;
 
     // Normalize the array — y=0 is top (strong signal), y=height is bottom (noise floor)
-    const normalizedArr = arr.map(x => height - (x / 255) * height);
+    // Float32Array, not arr.map(): arr is a Uint8Array, whose map() returns a
+    // Uint8Array, so every y wrapped modulo 256 once the canvas is taller than
+    // 255 px (128 px x devicePixelRatio >= 2: phones, HiDPI laptops) and the
+    // noise floor jumped to the top, filling the spectrum red.
+    const normalizedArr = Float32Array.from(arr, x => height - (x / 255) * height);
 
     // ── Background ─────────────────────────────────────────────────────────────
     ctx.clearRect(0, 0, width, height);
@@ -1247,7 +1253,12 @@ export default class SpectrumWaterfall {
       ctx.fillStyle = 'rgba(255, 255, 180, 0.95)';
       ctx.textAlign = 'left';
       ctx.shadowBlur = 0;
-      ctx.fillText((this.spectrumFreq / 1e6).toFixed(6) + ' MHz', 10, labelFontSize + 4);
+      // ActivityMarkers.svelte keeps its switch in the top-left corner: start
+      // the readout right of it (spectrumLabelInsetCss, CSS px → canvas px).
+      const inset = this.spectrumLabelInsetCss
+        ? this.spectrumLabelInsetCss * (width / (this.spectrumCanvasElem.clientWidth || width))
+        : 0;
+      ctx.fillText((this.spectrumFreq / 1e6).toFixed(6) + ' MHz', 10 + inset, labelFontSize + 4);
 
       ctx.strokeStyle = 'rgba(255, 240, 80, 0.60)';
       ctx.lineWidth = 1;

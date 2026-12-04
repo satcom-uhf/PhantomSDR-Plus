@@ -41,16 +41,6 @@ AGC::AGC(float desiredLevel, float attackTimeMs, float releaseTimeMs, float look
     // Dual time constant (fast branch, common to all modes)
     fast_attack_coeff = 1.0f - std::exp(-1.0f / (0.003f * sample_rate)); // ~3 ms
 
-    // Stereo shared-gain AGC defaults (used by C-QUAM).
-    stereo_level = 0.1f;
-    stereo_gain = 1.0f;
-    stereo_min_gain = 0.25f;
-    stereo_max_gain = 10.0f;
-    stereo_attack_alpha = 0.22f;
-    stereo_release_alpha_fast = 0.006f;
-    stereo_release_alpha_slow = 0.003f;
-    stereo_level_alpha = 0.02f;
-    stereo_target_level = 0.20f;
 
     // ▼ Default profile: SSB / CW (more agile speech AGC)
     configureForSSB();
@@ -137,31 +127,11 @@ void AGC::configureForAM() {
 // C-QUAM stereo: shared gain for both channels to preserve stereo image,
 // with loudness kept close to mono AM but cleaner / less "fighty" than original.
 void AGC::configureForQUAM() {
-    // Base stage: gentler than plain AM so it protects and stabilizes,
-    // but does not dominate the final loudness.
+    // Timing of the Auto AGC in AM-S (process_linked): gentler than plain AM
+    // so music does not pump; Fast/Medium/Slow override it as in every mode.
     hang_time        = static_cast<size_t>(0.45f * sample_rate);
     am_attack_coeff  = attack_coeff * 0.40f;
     am_release_coeff = release_coeff * 0.25f;
-
-    // Stereo shared-gain stage: hot enough to match AM loudness,
-    // but slightly smoother/cleaner than the original defaults.
-    stereo_min_gain = 0.25f;
-    stereo_max_gain = 9.0f;
-    stereo_attack_alpha = 0.18f;
-    // Release made much slower (smaller alpha = longer release) for very smooth,
-    // non-"pumping" C-QUAM music: ~18 s / ~37 s recovery.  Downside: sluggish
-    // level recovery on HF fades / when tuning to a weaker station.
-    // TO RESTORE original: fast = 0.007f, slow = 0.0035f.
-    // Previous (~2× slower) step was: fast = 0.0035f, slow = 0.0018f.
-    stereo_release_alpha_fast = 0.0018f;  // ~18 s
-    stereo_release_alpha_slow = 0.0009f;  // ~37 s (near max gain)
-    stereo_level_alpha = 0.018f;
-    // Lowered from 0.20f → 0.10f: this is the level the C-QUAM AGC raises strong
-    // signals up to, and 0.20 made QUAM louder than mono AM.  Weak stations are
-    // limited by stereo_max_gain (they never reach the target), so they are
-    // unaffected — matching the "only strong stations" symptom.
-    // TO RESTORE the old behaviour: set this back to 0.20f.
-    stereo_target_level = 0.10f;   // was 0.20f (tried 0.14f)
 }
 
 // --------------------------------------------------------------------------
@@ -433,33 +403,194 @@ void AGC::process(float *arr, size_t len) {
     }
 }
 
-void AGC::process_stereo(float *left, float *right, size_t len) {
-    if (!left || !right || len == 0) {
+void AGC::process_carrier(float *left, float *right, size_t len, float carrier,
+                          float noise, float cnr_db) {
+    // The audio-peak AGC raised the gain in every pause of an AM programme,
+    // so the band noise swelled up between words ("breathing").  An AM
+    // carrier is steady through pauses and fades with the signal, so a gain
+    // of target / carrier keeps the station's own dynamics, stays put in the
+    // pauses and still follows QSB.  100 % modulation peaks at the same
+    // target as process() (desired_level x 0.01), with its +20 dB ceiling.
+    //
+    // Between stations, as on a real receiver, the noise is a weak steady
+    // hiss: no carrier, no gain riding up (a squelch tried first, 2026-11-26,
+    // lifted the noise and pulled it back down over seconds; "not like a
+    // natural receiver", "AGC in blank frequencies must not rise").  Stations
+    // are regulated by
+    // their carrier as before.  carrier = mean envelope, noise = noise rms,
+    // cnr_db = passband carrier-to-noise (the server's measure); noise 0
+    // (FM) = carrier AGC only.
+    if (!left || len == 0) return;
+    const float target = desired_level * 0.01f;
+    const float max_g  = max_gain * 0.01f;
+    const float dt     = static_cast<float>(len) / sample_rate;
+    // Carrier up: follow within ~10 ms (no blast).  Carrier down (fade):
+    // recover at the listener's AGC speed (Auto/Medium 0.3 s, Fast 0.1 s,
+    // Slow 1 s).
+    const float tau_rel = trx_speed == 1 ? 0.1f : trx_speed == 3 ? 1.0f : 0.3f;
+    const float c = std::max(carrier, 1e-12f);
+    if (car_level <= 0.0f) {
+        car_level = c;
+    } else {
+        const float tau = c > car_level ? 0.01f : tau_rel;
+        car_level += (1.0f - std::exp(-dt / tau)) * (c - car_level);
+    }
+    // +2 dB: broadcast audio peaks a little under 100 % on average; this
+    // matches the peak AGC's loudness on real stations (1350/729/864 kHz).
+    const float car_target = 1.25f * target;
+    float g_tgt = car_target / std::max(car_level, car_target / max_g);
+    // No usable carrier: the gain that plays the noise (~noise/sqrt2 rms
+    // demodulated) as a weak steady hiss, kHiss x target -- about -78 dBFS,
+    // 10-14 dB under the stations.  It is set from the measured noise, so
+    // it holds from the first frame: nothing rises, nothing moves.  A
+    // station (carrier-to-noise >= -0.5 dB) keeps the carrier AGC exactly;
+    // from -4 dB down only the hiss gain; in between a blend in dB.  A pure
+    // noise ceiling for every station was tried and dropped: it held weak
+    // real stations (0..+4 dB) at hiss level.
+    // Measured 2026-11-26 at night: empty -21..-22 dB, distant buried
+    // carriers (810 kHz, heard as noise) -9..-1, weak real stations ~0..+4,
+    // locals ~+20.
+    constexpr float kHiss = 0.12f;
+    constexpr float kCarOn = -0.5f, kCarOff = -4.0f;
+    if (noise > 0.0f) {
+        // Station weight, smoothed over ~1 s so a weak station hovering at
+        // the threshold drifts instead of flickering between programme and
+        // hiss level every half second (612 kHz at night); a clear station
+        // (>= +2 dB) is taken at once.  Starts at 0: hiss until shown
+        // otherwise, so tuning to an empty channel never puffs up.
+        const float w_tgt = std::clamp((cnr_db - kCarOff) / (kCarOn - kCarOff), 0.0f, 1.0f);
+        if (cnr_db >= 2.0f) car_w = 1.0f;
+        else car_w += (1.0f - std::exp(-dt / 1.0f)) * (w_tgt - car_w);
+        if (car_w < 0.999f) {
+            const float g_hiss = std::min(kHiss * target / noise, max_g);
+            g_tgt = std::exp(car_w * std::log(g_tgt) + (1.0f - car_w) * std::log(g_hiss));
+        }
+    }
+    // Short fade in: the gain may rise at most 120 dB/s (falls stay
+    // instant), so after a reset (mode change; it starts 20 dB low) a station
+    // comes up over ~0.15 s instead of at once.  40 dB/s was tried first and
+    // the user found it far too slow.
+    const float g_prev = car_gain > 0.0f ? car_gain : g_tgt * 0.1f;
+    {
+        const float g_max_up = g_prev * std::pow(10.0f, 120.0f * dt / 20.0f);
+        if (g_tgt > g_max_up) g_tgt = g_max_up;
+    }
+    const float step   = (g_tgt - g_prev) / static_cast<float>(len);   // ramp, no step
+
+    // Peak limiter 6 dB above the target, with the AGC's look-ahead: idle on
+    // a normal station (100 % modulation peaks at the target), so it adds no
+    // breathing; it only holds down noise/interference that would blast on
+    // a weak carrier (1440 kHz at night: +7 dB louder than the peak AGC).
+    const float lim     = 2.0f * target;
+    const float lim_att = 1.0f - std::exp(-1.0f / (0.002f * sample_rate));
+    const float lim_rel = 1.0f - std::exp(-1.0f / (0.3f * sample_rate));
+    float g = g_prev;
+    for (size_t i = 0; i < len; ++i) {
+        g += step;
+        const float yl = left[i] * g;
+        const float yr = right ? right[i] * g : 0.0f;
+        float ol = yl, or_ = yr, peak = std::max(std::fabs(yl), std::fabs(yr));
+        if (look_ahead_samples > 0) {
+            push(peak);
+            dly_l.push_back(yl);
+            dly_r.push_back(yr);
+            if (dly_l.size() > look_ahead_samples) { dly_l.pop_front(); dly_r.pop_front(); }
+            if (lookahead_buffer.size() < look_ahead_samples) {
+                left[i] = 0.0f;
+                if (right) right[i] = 0.0f;
+                continue;
+            }
+            ol = dly_l.front();
+            or_ = dly_r.front();
+            peak = max();
+        }
+        const float want = peak > lim ? lim / peak : 1.0f;
+        lim_gain += (want < lim_gain ? lim_att : lim_rel) * (want - lim_gain);
+        left[i] = ol * lim_gain;
+        if (right) right[i] = or_ * lim_gain;
+    }
+    car_gain = g_tgt;
+}
+
+void AGC::retune_carrier() {
+    // Forget the old frequency's carrier (its level decayed only slowly, so
+    // the hiss of an empty channel crawled back over ~2 s).  The applied gain
+    // is kept and moves on at process_carrier's rate.  Scaling it down here
+    // as well (tried) left a strong station's low gain 20 dB lower still:
+    // silence, then a slow crawl.
+    car_level = 0.0f;
+    car_w     = 0.0f;
+}
+
+void AGC::process_linked(float *left, float *right, size_t len) {
+    // C-QUAM stereo. The previous stereo AGC (average level, gain clamped to
+    // 0.25..9) regulated over too small a range: measured on 16 MW stations
+    // 2026-11-25, AM-S followed the signal strength from -59 to -104 dBFS
+    // while AM held -70 dBFS on all of them. This runs process()'s algorithm
+    // unchanged on the detector d = max(|L|,|R|), so AM-S levels like AM on
+    // every station, Fast/Medium/Slow included, and one gain keeps the image.
+    if (!left || !right || len == 0) return;
+
+    auto delay = [this](float l, float r, float &ol, float &or_) -> bool {
+        // Returns false while the look-ahead window is still filling.
+        dly_l.push_back(l);
+        dly_r.push_back(r);
+        if (dly_l.size() > look_ahead_samples) { dly_l.pop_front(); dly_r.pop_front(); }
+        if (lookahead_buffer.size() < look_ahead_samples) return false;
+        ol = dly_l.front();
+        or_ = dly_r.front();
+        return true;
+    };
+
+    if (trx_speed != 0) {
+        const float target   = desired_level * 0.01f;
+        const float max_g    = max_gain * 0.01f;
+        const float floor_lv = target / max_g;
+        for (size_t i = 0; i < len; ++i) {
+            const float d = std::max(std::fabs(left[i]), std::fabs(right[i]));
+            float cl, cr, env;
+            if (look_ahead_samples == 0) {
+                cl = left[i]; cr = right[i]; env = d;
+            } else {
+                push(d);
+                if (!delay(left[i], right[i], cl, cr)) { left[i] = right[i] = 0.0f; continue; }
+                env = max();
+            }
+            if (trx_level == 0.0f) trx_level = env;
+            if (env > trx_level) {
+                trx_level += (env - trx_level) * trx_attack_coeff;
+                trx_hang_counter = trx_hang_samples;
+            } else if (trx_hang_counter > 0) {
+                trx_hang_counter--;
+            } else {
+                trx_level = std::max(env, trx_level * trx_decay_mult);
+            }
+            const float desired = target / std::max(trx_level, floor_lv);
+            trx_gain += (desired - trx_gain) * (desired < trx_gain ? 1.0f : trx_gain_coeff);
+            left[i]  = cl * trx_gain;
+            right[i] = cr * trx_gain;
+        }
         return;
     }
 
-    float avg_abs = 0.0f;
     for (size_t i = 0; i < len; ++i) {
-        avg_abs += 0.5f * (std::fabs(left[i]) + std::fabs(right[i]));
-    }
-    avg_abs /= static_cast<float>(len);
-
-    stereo_level += stereo_level_alpha * (avg_abs - stereo_level);
-
-    float target_gain = 1.0f;
-    if (stereo_level > 1e-6f) {
-        target_gain = stereo_target_level / stereo_level;
-        target_gain = std::clamp(target_gain, stereo_min_gain, stereo_max_gain);
-    }
-
-    const bool  near_max_gain = (stereo_gain > stereo_max_gain * 0.75f);
-    const float release_alpha  = near_max_gain ? stereo_release_alpha_slow : stereo_release_alpha_fast;
-    const float alpha          = (target_gain < stereo_gain) ? stereo_attack_alpha : release_alpha;
-    stereo_gain += alpha * (target_gain - stereo_gain);
-
-    for (size_t i = 0; i < len; ++i) {
-        left[i]  *= stereo_gain;
-        right[i] *= stereo_gain;
+        const float d = std::max(std::fabs(left[i]), std::fabs(right[i]));
+        float cl, cr, peak;
+        if (look_ahead_samples == 0) {
+            cl = left[i]; cr = right[i]; peak = d;
+        } else {
+            push(d);
+            if (!delay(left[i], right[i], cl, cr)) { left[i] = right[i] = 0.0f; continue; }
+            peak = max();
+        }
+        const float desired_gain = std::min(desired_level / (peak + 1e-15f), max_gain);
+        applyProgressiveAGC(desired_gain);
+        float total_gain = 1.0f;
+        for (float g : gains) total_gain *= g;
+        total_gain = std::min(total_gain, max_gain);
+        const float g = total_gain * 0.01f;
+        left[i]  = cl * g;
+        right[i] = cr * g;
     }
 }
 
@@ -522,6 +653,10 @@ void AGC::reset() {
     lookahead_buffer.clear();
     lookahead_max.clear();
     hang_counter = 0;
-    stereo_level = 0.1f;
-    stereo_gain  = 1.0f;
+    dly_l.clear();
+    dly_r.clear();
+    car_level = 0.0f;
+    car_gain  = 0.0f;
+    lim_gain  = 1.0f;
+    car_w     = 0.0f;
 }

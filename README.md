@@ -1,9 +1,9 @@
-# PhantomSDR-Plus WebSDR (version 6.0.0, November 19th, 2026)
+# PhantomSDR-Plus WebSDR (version 6.1.0, November 28th, 2026)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-cyan.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![Version](https://img.shields.io/badge/version-6.0.0-cyan.svg)](https://github.com/sv1btl/PhantomSDR-Plus)
+[![Version](https://img.shields.io/badge/version-6.1.0-cyan.svg)](https://github.com/sv1btl/PhantomSDR-Plus)
 
-**Maintained by SV1BTL.** The current version is 6.0.0, and the project lives at
+**Maintained by SV1BTL.** The current version is 6.1.0, and the project lives at
 **https://github.com/sv1btl/PhantomSDR-Plus** — that is the one to clone, link to
 and report issues against.
 
@@ -16,6 +16,18 @@ PhantomSDR-Plus is licensed under the GPL v3 with the [additional terms](ADDITIO
 🎬 **Desktop app video: [Desktop PhantomSDR+ 6.0.0](https://youtu.be/PG4adcL8nvs)** — opening the application, connecting your own transceiver, and three receivers with a live Icom IC-7300 in step, in three and a half minutes, with subtitles in the same seven languages.
 
 ## Note: Tested on Debian 12 (Bookworm), Debian 13 (Trixie), Ubuntu 22.04, Ubuntu 24.04.
+
+**What's new in v.6.1.0**
+
+* **The S-meters read on their printed scales.** The analog needle, the digital bar and the /mobile bar now go to the dBm figure printed beside them, on their own S1…S9…+60 labels (6 dB per S-unit up to S9 = −73 dBm, 20 dB per label above), so the figure, the needle and the bars always read the same; before, each used its own curve and could be up to 10 dB apart. One setting, `analog_smeter_offset`, now calibrates both meters; `smeter_offset` is no longer used. See [S-meter calibration](docs/README.md#s-meter-calibration).
+* **Activity markers.** SSB voice, CW and digital signals in the amateur bands are marked along the top of the spectrum; switched per receiver in the admin panel (Receivers → CHANGE SETTINGS → ACTIVITY MARKERS) or with `[activity] enabled`.
+* **AM and FM without breathing.** AM and AM-S use an AGC that follows the carrier, not the audio peaks, so the volume no longer rises in every pause; between stations a weak steady hiss, and frequency changes glide like an analog radio. FM gets a fixed gain set by the deviation.
+* **Better AM stereo (C-QUAM).** An adaptive decoder, stereo only when the pilot is there and the stereo is credible, and the 25 Hz pilot notched out of the audio.
+* **Tuning exact to the dial.** SSB, CW, AM, SAM, FM and IQ now come out exactly on the dial frequency; they were up to one FFT bin off.
+* **Light theme.** A ☀️ button after "Open Additional Info" switches the page to a light theme and back.
+* **Narrower IF filters for CW.** The IF Filter buttons start at 100 Hz and 250 Hz, and CW and CW-L open 250 Hz wide.
+* **The full page in smaller windows.** Browser windows 640 to 1379 px wide get the whole desktop page, scaled down, instead of a squeezed column; the spectrum no longer fills solid red on phones and HiDPI screens.
+* **Receive diversity at even loudness**, decoders (NAVTEX, HFDL, SERVICES, Signal ID, FSK) told the exact sample rate, and a station blacklist for the markers (`frequencylist/blacklist.txt`).
 
 **What's new in v.6.0.0**
 
@@ -394,7 +406,7 @@ fft_threads=2<br />
 accelerator="none" # Accelerator: none, cuda, opencl<br />
 audio_sps=12000 # Audio Sample Rate. Keep it always to 12000 for FT8 and Opus<br />
 audio_compression="flac" # flac or opus (default is flac)<br />
-smeter_offset=-2<br />
+analog_smeter_offset=0 # S-meter offset in dB for both meters (analog and digital) and their dBm figure<br />
 waterfall_size=1024<br />
 waterfall_compression="zstd"<br />
 
@@ -509,7 +521,7 @@ Every release carries **`update-known.txt`**, the fingerprint of every version o
 For a machine you do not sit at: <br />
 ```
 bash update.sh --apply --yes   never asks; every file you have edited is KEPT
-bash update.sh --ref v6.0.0    a tag, branch or commit instead of the current tree
+bash update.sh --ref v6.1.0    a tag, branch or commit instead of the current tree
 ```
 
 **On a very old installation the rebuild may fail**, because `update.sh` updates files and not system packages. If the rebuild stops with a compiler or meson error, run `bash install.sh` — itself brought up to date by the same run — and your configuration survives that too. <br />

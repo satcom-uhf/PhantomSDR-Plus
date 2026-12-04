@@ -68,7 +68,7 @@ The entry point. Nothing but the App instantiation and the two `__PHANTOM_*__` d
 
 The whole application: waterfall, tuning, decoders, bookmarks, panels, desktop layout AND the responsive phone layout. Almost every edit you will ever make goes here.
 
-### `frontend/src/lib/SMeterAnalog.svelte` — 824 lines
+### `frontend/src/lib/SMeterAnalog.svelte` — 858 lines
 
 The moving-needle meter, complete: face drawing, needle, the light/dark face toggle and its localStorage key, and the needle smoothing.
 
@@ -112,15 +112,14 @@ It reports the current default, sets the new one, bumps the reset counter (alway
 
 The counter's one-time wipe overrides everyone, including visitors who deliberately clicked their own face. That is intended: it is the only way to bring the whole site back onto one look. Use `--no-reset` when you would rather leave them alone.
 
-### `frontend/src/lib/SMeterDigital.svelte` — 184 lines
+### `frontend/src/lib/SMeterDigital.svelte` — 177 lines
 
 The segmented bar meter, complete.
 
-- Input props: `rawDb` — the RAW `audio.getPowerDb()`
-- `smeterOffset` — `audio.smeter_offset`
+- Input props: `dbm` — the dBm the meter prints (`smeterShownDbm`)
 - `mobile` — smaller canvas attributes
 
-> **NOTE:** this meter is deliberately driven from the RAW power plus the offset, NOT from the calibrated dBm the analog face uses. It has always done its own mapping. Feeding it the calibrated value would shift every reading on every digital site. Do not "unify" these two inputs.
+> **NOTE:** since 6.1.0 this meter is driven from the same dBm as the analog face and lights up to that dBm on its printed scale (`barSegments` in `lib/sUnits.js`), so the bar, the figure and the needle agree. `audio.smeter_offset` is no longer read.
 
 ### `frontend/src/lib/BandSelector.svelte` — 69 lines
 
@@ -163,9 +162,7 @@ Write both alternatives out as whole literals, as above. Tailwind scans the sour
 In the `<script>` block: try NOT to branch at all. The script deliberately computes the inputs of BOTH meters on every tick —
 
 ```js
-smeterDbm    = powerDb;                    // analog face
-smeterRawDb  = audio.getPowerDb();         // digital face
-smeterOffset = audio.smeter_offset;        // digital face
+smeterShownDbm = window._lastPowerDb + 5;  // both faces
 ```
 
 — so only the markup has to choose. That is why there are just 15 variant switches in a 17000-line file. Keep it that way; script-level branching is what made the four old files drift apart.

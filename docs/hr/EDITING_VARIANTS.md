@@ -68,7 +68,7 @@ Ulazna točka. Ništa osim instanciranja App-a i dviju `__PHANTOM_*__` vrijednos
 
 Cijela aplikacija: slap, ugađanje, dekoderi, oznake, ploče, raspored za računalo I prilagodljivi raspored za mobitel. Gotovo svaka izmjena koju ćete ikada raditi ide ovdje.
 
-### `frontend/src/lib/SMeterAnalog.svelte` — 824 retka
+### `frontend/src/lib/SMeterAnalog.svelte` — 858 retka
 
 Instrument s pomičnom kazaljkom, u cijelosti: crtanje brojčanika, kazaljka, prebacivanje svijetlog/tamnog brojčanika i njegov ključ u localStorage, te zaglađivanje kazaljke.
 
@@ -113,15 +113,14 @@ Prijavljuje trenutnu zadanu vrijednost, postavlja novu, povećava brojač poniš
 Jednokratno brisanje putem brojača nadjačava sve, uključujući posjetitelje koji su namjerno kliknuli vlastiti izgled. To je namjerno: to je jedini način da se cijela stranica vrati na jedan izgled. Upotrijebite `--no-reset` ako ih radije želite ostaviti na miru.
 
 
-### `frontend/src/lib/SMeterDigital.svelte` — 184 retka
+### `frontend/src/lib/SMeterDigital.svelte` — 177 retka
 
 Segmentirani stupčasti instrument, u cijelosti.
 
-- Ulazni propovi: `rawDb` — SIROVA vrijednost `audio.getPowerDb()`
-- `smeterOffset` — `audio.smeter_offset`
+- Ulazni propovi: `dbm` — dBm koji instrument prikazuje (`smeterShownDbm`)
 - `mobile` — manji atributi canvasa
 
-> **NAPOMENA:** ovaj instrument namjerno se napaja SIROVOM snagom plus pomakom, a NE kalibriranom dBm vrijednošću koju koristi analogni brojčanik. Oduvijek je imao vlastito preslikavanje. Davanje kalibrirane vrijednosti pomaknulo bi svako očitanje na svakoj digitalnoj postaji. Nemojte „ujednačavati“ ova dva ulaza.
+> **NAPOMENA:** od verzije 6.1.0 ovaj se instrument napaja istim dBm kao analogni brojčanik i svijetli do tog dBm na svojoj otisnutoj skali (`barSegments` u `lib/sUnits.js`), pa se traka, brojka i kazaljka slažu. `audio.smeter_offset` se više ne čita.
 
 ### `frontend/src/lib/BandSelector.svelte` — 69 redaka
 
@@ -164,9 +163,7 @@ Napišite obje mogućnosti kao cjelovite doslovne nizove, kao gore. Tailwind pre
 U bloku `<script>`: pokušajte uopće ne granati. Skripta namjerno računa ulaze OBAJU instrumenata u svakom ciklusu —
 
 ```js
-smeterDbm    = powerDb;                    // analogni brojčanik
-smeterRawDb  = audio.getPowerDb();         // digitalni brojčanik
-smeterOffset = audio.smeter_offset;        // digitalni brojčanik
+smeterShownDbm = window._lastPowerDb + 5;  // oba brojčanika
 ```
 
 — pa samo oznake moraju birati. Zato u datoteci od 17000 redaka postoji samo 15 prekidača varijanti. Neka tako i ostane; grananje na razini skripte je ono što je razdvojilo četiri stare datoteke.

@@ -109,16 +109,23 @@
     geometryTick += 1;
   }
 
+  // Screen px -> CSS px inside the overlay; not 1 when the desktop page is
+  // zoomed to fit a narrow window (lib/uiZoom.js).
+  function toCss(r) {
+    return r.width > 0 ? overlayEl.clientWidth / r.width : 1;
+  }
+
   // Live drag rectangle, in coordinates local to the overlay.
   $: dragBox =
     dragging && overlayEl
       ? (() => {
           const r = overlayEl.getBoundingClientRect();
+          const k = toCss(r);
           return {
-            left: Math.min(startX, curX) - r.left,
-            top: Math.min(startY, curY) - r.top,
-            width: Math.abs(curX - startX),
-            height: Math.abs(curY - startY),
+            left: (Math.min(startX, curX) - r.left) * k,
+            top: (Math.min(startY, curY) - r.top) * k,
+            width: Math.abs(curX - startX) * k,
+            height: Math.abs(curY - startY) * k,
           };
         })()
       : null;
@@ -130,11 +137,12 @@
     const b = layerBounds();
     if (!b) return null;
     const r = overlayEl.getBoundingClientRect();
+    const k = toCss(r);
     return {
-      left: b.left - r.left + crop.x * (b.right - b.left),
-      top: b.top - r.top + crop.y * (b.bottom - b.top),
-      width: crop.w * (b.right - b.left),
-      height: crop.h * (b.bottom - b.top),
+      left: (b.left - r.left + crop.x * (b.right - b.left)) * k,
+      top: (b.top - r.top + crop.y * (b.bottom - b.top)) * k,
+      width: crop.w * (b.right - b.left) * k,
+      height: crop.h * (b.bottom - b.top) * k,
     };
   })(geometryTick);
 </script>
