@@ -343,7 +343,7 @@ Bearbeiten Sie die folgenden Felder:
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.1.0",
+  "siteSoftware": "PhantomSDR-Plus v6.2.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -890,7 +890,7 @@ Jedes Archiv enthält außerdem ein eigenes `restore.sh`, für den Fall, dass `u
 ./update.sh --apply --yes     # fragt nie; jede von Ihnen geänderte Datei BLEIBT
 ./update.sh --check           # nur Bericht, nie Fragen — für Cron (10 = Update wartet)
 ./update.sh --from FILE|DIR   # die neue Fassung aus .zip/.tar.gz oder einem Ordner — ohne Netz
-./update.sh --ref v6.1.0      # ein Tag, Branch oder Commit statt des aktuellen Standes
+./update.sh --ref v6.2.0      # ein Tag, Branch oder Commit statt des aktuellen Standes
 ./update.sh --list-excludes   # zeigt die Nie-anrühren-Regeln, wie sie hier gelten
 ./update.sh --verbose         # listet jede Datei, nicht nur die ersten 40
 ```

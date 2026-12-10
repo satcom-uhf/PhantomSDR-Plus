@@ -22,7 +22,7 @@ Ambos servicios leen su configuración de `admin_config.json`, que escribe `setu
 - **Panel de control** — estado del servidor en directo, CPU/RAM, procesos principales, salida reciente de los registros, terminal
 - **Editor de configuración** — ver, editar y guardar cualquier archivo `.toml`, `.sh`, `.json`, `.h` o `.cpp` de su instalación
 - **Visor de registros** — seguir cualquier archivo de registro en tiempo real (servidor SDR, panel de administración, RADE, fallos, autorun, proxy)
-- **Marcadores** — ver y editar los marcadores de frecuencia
+- **Marcadores** — sus marcadores de frecuencia, el estado de HFCC y EiBi, la actualización inmediata y la lista negra
 - **Historial del chat** — ver el registro del chat del WebSDR, borrarlo por completo o eliminar mensajes concretos sin reiniciar el servidor
 - **Mensaje en la cascada** — difundir un cartel persistente a todos los usuarios conectados, visible en tiempo real en la cascada
 - **Usuarios** — lista en vivo de los oyentes conectados con su nombre o indicativo, ubicación y dirección IP, frecuencia, modo y duración, un botón ⚡ Kick y un menú ⛔ Ban ▾ (8, 16 o 24 horas), ⛔ bloqueos de redes enteras (número AS o nombre del proveedor), y un mapa de dónde están
@@ -357,6 +357,16 @@ El panel **Waterfall Message** permite enviar un cartel de texto persistente a l
 Pulse **Clear** para quitar el cartel de todas las cascadas. El estado del mensaje se mantiene en memoria en el panel de administración; se borra automáticamente si el proceso del panel se reinicia.
 
 ---
+
+## Marcadores
+
+La página **Markers** se ocupa de los marcadores de frecuencia de la cascada: los suyos, la lista de radiodifusión del HFCC y el horario de EiBi. En el receptor principal los marcadores de la cascada (`markers.json`) los construye `frequencylist/update-markers.sh`, que cron ejecuta cada 30 minutos, a partir de sus propios marcadores (`frequencylist/mymarkers.json`), los marcadores de decodificador y la lista del HFCC, menos la lista negra. Por eso la página edita su propia lista y la lista negra, nunca el propio `markers.json`, que la siguiente ejecución sobrescribiría.
+
+- **STATUS** — la edición del HFCC (por ejemplo B26), la fecha de su última actualización en el HFCC y cuándo se descargó aquí; la temporada de EiBi, la fecha del archivo de EiBi y cuándo se comprobó por última vez; y cuántos marcadores hay en la cascada: los suyos, los del HFCC mostrados (de todas las entradas del HFCC) y el total, con la hora de la última reconstrucción.
+- **UPDATE NOW** — comprueba HFCC y EiBi al momento (EiBi aunque ya se haya comprobado hoy) y reconstruye los marcadores; el resumen del script aparece bajo el botón. Sin él, lo mismo ocurre solo cada 30 minutos, EiBi una vez al día.
+- **YOUR MARKERS** — sus marcadores en una tabla: frecuencia en kHz, nombre y modo (una lista ofrece los modos del receptor y de los decodificadores; un modo de decodificador como `FT8` inicia ese decodificador al pulsar el marcador). Busque por nombre, modo o kHz; **+ ADD MARKER** añade una fila vacía arriba; ✕ borra una fila. **SAVE** comprueba antes cada fila (cada una necesita frecuencia, nombre y modo) y no guarda nada mientras alguna esté mal. Conserva el archivo anterior en `frequencylist/backups/` (los 20 últimos), ordena la lista por frecuencia y reconstruye los marcadores, que el receptor muestra en menos de un minuto. Su marcador prevalece sobre un marcador del HFCC o de decodificador en la misma frecuencia.
+- **Otros receptores** — con un receptor adicional (por ejemplo 2 m) una lista junto al cuadro de búsqueda cambia a él. Sus marcadores son su propio `instances/<id>/markers.json`, sin lista del HFCC ni reconstrucción, y se guardan tal cual.
+- **BLACKLIST** — emisoras del HFCC que no quiere en la cascada, un nombre o parte de un nombre por línea (las mayúsculas no importan). **PREVIEW** muestra, antes de guardar nada, qué marcadores del HFCC quitaría (✕) o acortaría (✂, donde varias emisoras comparten una frecuencia); **SAVE BLACKLIST** la guarda y reconstruye los marcadores. Sus marcadores, los de decodificador y los DRM nunca se quitan.
 
 ## Gráficas del sistema
 

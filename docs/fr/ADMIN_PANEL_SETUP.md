@@ -22,7 +22,7 @@ Les deux services lisent leur configuration dans `admin_config.json`, écrit par
 - **Tableau de bord** — état du serveur en direct, CPU/RAM, processus principaux, sortie récente des journaux, terminal
 - **Éditeur de configuration** — consultez, modifiez et enregistrez n'importe quel fichier `.toml`, `.sh`, `.json`, `.h`, `.cpp` de votre installation
 - **Visionneuse de journaux** — suivez n'importe quel fichier journal en temps réel (serveur SDR, panneau d'administration, RADE, plantages, autorun, proxy)
-- **Marqueurs** — consultez et modifiez les marqueurs de fréquence
+- **Marqueurs** — vos marqueurs de fréquence, l'état HFCC et EiBi, la mise à jour immédiate et la liste noire
 - **Historique du chat** — consultez le journal du chat WebSDR, effacez-le entièrement ou supprimez des messages individuels sans redémarrer le serveur
 - **Message sur la cascade** — diffusez une bannière persistante à tous les utilisateurs connectés, visible en temps réel sur l'affichage en cascade
 - **Utilisateurs** — liste en direct des auditeurs connectés avec leur nom ou indicatif, leur localisation et leur adresse IP, la fréquence, le mode et la durée, un bouton ⚡ Kick et un menu ⛔ Ban ▾ (8, 16 ou 24 heures), ainsi que des ⛔ bannissements de réseaux entiers (numéro AS ou nom du fournisseur), et une carte de leur position
@@ -357,6 +357,16 @@ Le panneau **Waterfall Message** permet de pousser une bannière de texte persis
 Cliquez sur **Clear** pour retirer la bannière de toutes les cascades. L'état du message est conservé en mémoire par le panneau d'administration ; il est effacé automatiquement si le processus du panneau redémarre.
 
 ---
+
+## Marqueurs
+
+La page **Markers** s'occupe des marqueurs de fréquence de la cascade : les vôtres, la liste de radiodiffusion du HFCC et la grille EiBi. Sur le récepteur principal, les marqueurs de la cascade (`markers.json`) sont construits par `frequencylist/update-markers.sh`, que cron lance toutes les 30 minutes, à partir de vos propres marqueurs (`frequencylist/mymarkers.json`), des marqueurs de décodeur et de la liste du HFCC, moins la liste noire. La page modifie donc votre propre liste et la liste noire, jamais `markers.json` lui-même, que le passage suivant écraserait.
+
+- **STATUS** — l'édition du HFCC (par exemple B26), la date de sa dernière mise à jour par le HFCC et celle de son téléchargement ici ; la saison EiBi, la date du fichier d'EiBi et la dernière vérification ; et le nombre de marqueurs sur la cascade : les vôtres, ceux du HFCC affichés (sur toutes les entrées du HFCC) et le total, avec l'heure de la dernière reconstruction.
+- **UPDATE NOW** — vérifie tout de suite HFCC et EiBi (EiBi même s'il a déjà été vérifié aujourd'hui) et reconstruit les marqueurs ; le résumé du script s'affiche sous le bouton. Sans lui, la même chose se fait seule toutes les 30 minutes, EiBi une fois par jour.
+- **YOUR MARKERS** — vos marqueurs sous forme de tableau : fréquence en kHz, nom et mode (une liste propose les modes du récepteur et des décodeurs ; un mode de décodeur comme `FT8` lance ce décodeur au clic sur le marqueur). Recherche par nom, mode ou kHz ; **+ ADD MARKER** ajoute une ligne vide en haut ; ✕ supprime une ligne. **SAVE** vérifie d'abord chaque ligne (chacune doit avoir une fréquence, un nom et un mode) et n'enregistre rien tant qu'une ligne est fausse. Il garde le fichier précédent dans `frequencylist/backups/` (les 20 derniers), trie la liste par fréquence et reconstruit les marqueurs, que le récepteur affiche en moins d'une minute. Votre marqueur l'emporte sur un marqueur HFCC ou de décodeur sur la même fréquence.
+- **Autres récepteurs** — avec un récepteur supplémentaire (par exemple 2 m), une liste à côté du champ de recherche bascule vers lui. Ses marqueurs sont son propre `instances/<id>/markers.json`, sans liste HFCC ni reconstruction, enregistrés tels quels.
+- **BLACKLIST** — les stations du HFCC que vous ne voulez pas sur la cascade, un nom ou une partie de nom par ligne (majuscules sans importance). **PREVIEW** montre, avant tout enregistrement, les marqueurs HFCC qu'elle retirerait (✕) ou raccourcirait (✂, là où plusieurs stations partagent une fréquence) ; **SAVE BLACKLIST** l'enregistre et reconstruit les marqueurs. Vos marqueurs, les marqueurs de décodeur et les marqueurs DRM ne sont jamais retirés.
 
 ## Graphiques système
 

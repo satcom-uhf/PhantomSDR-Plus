@@ -8,52 +8,52 @@ cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" || exit 1
 # the network at most once a day; a failure there never stops the markers.
 bash ./update-eibi.sh || echo "EiBi update failed, SW Schedule keeps its last list"
 
-#is the last HFCC DB downloaded?
-curl https://new.hfcc.org/data/ > ./curl-output.txt
-#scan the page and keep the last update at $lastUpdateLine
-while IFS= read -r line; do
-	if echo "$line" | grep -q "Last updated on "; then
-		echo "matched --> $line";
-		lastUpdateLine=$line
-	fi
-done < ./curl-output.txt
-echo "Last Update: $lastUpdateLine"
-
-#get the currently used release by the stored file
-currentUpdateLine=$(<./currentUpdateFile.txt)
-
-#check if a new release exist
-#delete all NL, tabs and CR at booth var
-lastUpdateLine=$(echo $lastUpdateLine|tr -d '\n\t\r ')
-currentUpdateLine=$(echo $currentUpdateLine|tr -d '\n\t\r ')
-
-if [[ "$lastUpdateLine" == "$currentUpdateLine" ]]; then
-	echo "match --> no download needed"
+# ── HFCC: is there a newer schedule? ─────────────────────────────────────────
+# The current list (0.TXT) is replaced only by a complete new one: when the
+# site does not answer, answers without the release line, or the download or
+# unzip fails, the station keeps the list it has and tries again next run.
+hfcc_keep() { echo "HFCC: $1 -- keeping the current list"; }
+HFCC_URL="https://new.hfcc.org/data/"
+if ! curl -sS -f -L -m 60 "$HFCC_URL" -o ./curl-output.txt.part; then
+	rm -f ./curl-output.txt.part
+	hfcc_keep "the site did not answer"
 else
-	echo "new download needed"
-	echo "old release: $currentUpdateLine"
-	echo "new release: $lastUpdateLine"
-	echo $lastUpdateLine > ./currentUpdateFile.txt
-	rm ./*0.TXT
-	rm ./*.zip
-	
-	#extract the zip archive name
-	zipArchive=$(echo "$lastUpdateLine"| cut -d'"' -f 2)
-	url="https://new.hfcc.org/data/"
-	url+=$zipArchive
-	zipArchive=$(echo "$zipArchive"| cut -d'/' -f 2)
-
-	#download the new release of DB
-	curl $url --output ./$zipArchive
-	
-	#extract zip
-	unzip -o $zipArchive
-	
-	#rename
-	dbFilename=${zipArchive:0:3}
-	dbFilename=${dbFilename^^}
-	dbFilename+='all00.TXT'
-	mv $dbFilename ./0.TXT
+	mv -f ./curl-output.txt.part ./curl-output.txt
+	# the last "Last updated on" line names the newest release's zip
+	lastUpdateLine=$(grep "Last updated on " ./curl-output.txt | tail -1)
+	echo "Last Update: $lastUpdateLine"
+	currentUpdateLine=$(<./currentUpdateFile.txt) 2>/dev/null
+	# compare without newlines, tabs, CRs and spaces
+	lastCmp=$(echo $lastUpdateLine | tr -d '\n\t\r ')
+	currentCmp=$(echo $currentUpdateLine | tr -d '\n\t\r ')
+	zipPath=$(echo "$lastUpdateLine" | cut -d'"' -f 2)      # e.g. b26/b26allx2.zip
+	zipArchive=$(basename "$zipPath")
+	if [ -z "$lastCmp" ] || ! [[ "$zipArchive" =~ ^[A-Za-z][0-9][0-9]allx2\.zip$ ]]; then
+		hfcc_keep "the page has no release line"
+	elif [[ "$lastCmp" == "$currentCmp" ]] && [ -s ./0.TXT ]; then
+		echo "match --> no download needed"
+	else
+		echo "new download needed"
+		echo "old release: $currentUpdateLine"
+		echo "new release: $lastUpdateLine"
+		dbFilename=${zipArchive:0:3}
+		dbFilename=${dbFilename^^}all00.TXT                   # e.g. B26all00.TXT
+		tmp=$(mktemp -d ./.hfcc-new.XXXXXX)
+		if curl -sS -f -L -m 300 "$HFCC_URL$zipPath" -o "$tmp/$zipArchive" \
+		   && unzip -o -q "$tmp/$zipArchive" -d "$tmp" \
+		   && [ -s "$tmp/$dbFilename" ]; then
+			rm -f ./*0.TXT ./*.zip
+			mv -f "$tmp/$zipArchive" ./
+			mv -f "$tmp/$dbFilename" ./0.TXT
+			# the tables that come with it (broadcas.txt, site.txt, ...)
+			for f in "$tmp"/*; do [ -f "$f" ] && mv -f "$f" ./; done
+			echo "$lastUpdateLine" > ./currentUpdateFile.txt
+			echo "HFCC: $zipArchive installed"
+		else
+			hfcc_keep "the download of $zipArchive failed"
+		fi
+		rm -rf "$tmp"
+	fi
 fi
 
 ##############################################################

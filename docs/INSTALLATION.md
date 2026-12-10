@@ -343,7 +343,7 @@ Edit the following fields:
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.1.0",
+  "siteSoftware": "PhantomSDR-Plus v6.2.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -888,7 +888,7 @@ Each archive also carries its own `restore.sh`, for the case where `update.sh` i
 ./update.sh --apply --yes     # never asks; every file you edited is KEPT
 ./update.sh --check           # report only, never ask — for cron (10 = update waiting)
 ./update.sh --from FILE|DIR   # the new version from a .zip/.tar.gz or a folder — no network
-./update.sh --ref v6.1.0      # a tag, branch or commit instead of the current tree
+./update.sh --ref v6.2.0      # a tag, branch or commit instead of the current tree
 ./update.sh --list-excludes   # print the never-touch rules as they resolve here
 ./update.sh --verbose         # list every file, not only the first 40
 ```

@@ -210,6 +210,12 @@ Pritisak odabire dekoder, uključuje dekoder (ON), zatvara skočni prozor u koje
 
 Gumb **RADE-v2U** stoji ispred RADE-v1L i RADE-v1U na ista tri mjesta (i gumb RADE2 na `/mobile`); pokreće RADE V2 (beta) u USB-u — pogledajte [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
 
+### FreeDV Reporter
+
+**📡 FreeDV Reporter** u RADE ploči otvara živi popis FreeDV postaja na pojasu na koji ste ugođeni (s qso.freedv.org): pozivni znak, lokator, frekvencija, odašilju li, njihov način rada — **RADEV1** ili **RADEV2** — i koga su zadnje čuli. Mali **USB** ili **LSB** iza frekvencije bočni je pojas koji javlja sam FreeDV postaje; šalju ga samo novije verzije FreeDV-a s upravljanjem uređajem.
+
+Kliknite frekvenciju postaje da se ugodite na nju. Kad je RADE uključen, dekoder prati postaju: postaja **RADEV2** pokreće **RADE-v2U**; postaja **RADEV1** pokreće **RADE-v1L** ili **RADE-v1U** na bočnom pojasu koji javlja ili, ako ne javlja nijedan, na uobičajenom za taj pojas (LSB ispod 10 MHz, USB iznad i na 60 m). Postaja koja još nije odašiljala ostavlja RADE-v2U uključen ako je uključen.
+
 ### Stanja pokazatelja na ploči
 
 | Pokazatelj | Značenje |

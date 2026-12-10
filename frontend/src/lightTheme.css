@@ -79,29 +79,29 @@ html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.text-white, .te
   color: #1c1b19;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.text-gray-300, .text-gray-400):not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
-  color: #3d3c39;
+  color: #2e2d2a;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.text-gray-500, .text-gray-600):not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
-  color: #52504c;
+  color: #403e3a;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.hover\:text-white, .hover\:text-gray-200):hover:not(:is([class^="bg-sky-"], [class*=" bg-sky-"], [class^="bg-blue-"], [class*=" bg-blue-"], [class^="bg-green-"], [class*=" bg-green-"], [class^="bg-emerald-"], [class*=" bg-emerald-"], [class^="bg-teal-"], [class*=" bg-teal-"], [class^="bg-cyan-"], [class*=" bg-cyan-"], [class^="bg-red-"], [class*=" bg-red-"], [class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-yellow-"], [class*=" bg-yellow-"], [class^="bg-orange-"], [class*=" bg-orange-"], [class^="bg-indigo-"], [class*=" bg-indigo-"], [class^="bg-purple-"], [class*=" bg-purple-"], [class^="bg-violet-"], [class*=" bg-violet-"], [class^="bg-rose-"], [class*=" bg-rose-"], [class^="bg-pink-"], [class*=" bg-pink-"], [class^="bg-fuchsia-"], [class*=" bg-fuchsia-"], [class^="bg-lime-"], [class*=" bg-lime-"], .recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
   color: #000000;
 }
 /* the bright accents, darkened so they still read on a light plate */
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.text-cyan-200, .text-cyan-300, .text-cyan-400, .text-sky-300, .text-teal-300, .text-teal-400):not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
-  color: #0e7490;
+  color: #164e63;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500):not(:is([class^="bg-sky-"], [class*=" bg-sky-"], [class^="bg-blue-"], [class*=" bg-blue-"], [class^="bg-green-"], [class*=" bg-green-"], [class^="bg-emerald-"], [class*=" bg-emerald-"], [class^="bg-teal-"], [class*=" bg-teal-"], [class^="bg-cyan-"], [class*=" bg-cyan-"], [class^="bg-red-"], [class*=" bg-red-"], [class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-yellow-"], [class*=" bg-yellow-"], [class^="bg-orange-"], [class*=" bg-orange-"], [class^="bg-indigo-"], [class*=" bg-indigo-"], [class^="bg-purple-"], [class*=" bg-purple-"], [class^="bg-violet-"], [class*=" bg-violet-"], [class^="bg-rose-"], [class*=" bg-rose-"], [class^="bg-pink-"], [class*=" bg-pink-"], [class^="bg-fuchsia-"], [class*=" bg-fuchsia-"], [class^="bg-lime-"], [class*=" bg-lime-"], .recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
-  color: #1d4ed8;
+  color: #1e3a8a;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-emerald-300):not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
-  color: #15803d;
+  color: #14532d;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.text-amber-200, .text-amber-300, .text-amber-400, .text-yellow-200, .text-yellow-300, .text-yellow-400):not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
-  color: #a16207;
+  color: #713f12;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.text-red-200, .text-red-300, .text-red-400):not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
-  color: #b91c1c;
+  color: #7f1d1d;
 }
 
 /* ── buttons: light keycaps, softer shadow (the plate is lighter) ── */
@@ -129,7 +129,7 @@ html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.glass-button, .
 html[data-theme="light"] :is(.screw-panel, .decoder-window) .glass-toggle-button.active:not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
   background: rgba(16, 185, 129, 0.22);
   border-color: rgba(5, 150, 105, 0.6);
-  color: #065f46;
+  color: #064e3b;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) .glass-button.active:not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
   background: linear-gradient(135deg, #c7d2fe, #ddd6fe);
@@ -145,7 +145,7 @@ html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.glass-input, .c
   box-shadow: inset 0 1px 2px rgba(48, 47, 45, 0.15);
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.glass-input, .chat-input, input)::placeholder {
-  color: #6e6c68;
+  color: #57554f;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) .glass-select:not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
   background: linear-gradient(180deg, #f7f6f2, #dddbd6);
@@ -155,6 +155,11 @@ html[data-theme="light"] :is(.screw-panel, .decoder-window) .glass-select:not(:i
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 2px 0 rgba(48, 47, 45, 0.2),
     0 4px 8px rgba(48, 47, 45, 0.14);
+}
+/* disabled selects (NR preset, decoder picker): 0.5 opacity is too faint on
+   the light plate; 0.7 still reads as inactive */
+html[data-theme="light"] :is(.screw-panel, .decoder-window) .glass-select:disabled {
+  opacity: 0.7;
 }
 html[data-theme="light"] .glass-select option {
   background-color: #fbfaf7;
@@ -182,13 +187,13 @@ html[data-theme="light"] .bg-gray-900.custom-scrollbar .bg-gray-800 {
   border: 1px solid #b4b2ad;
 }
 html[data-theme="light"] .chat-quote {
-  color: #52504c;
+  color: #403e3a;
 }
 html[data-theme="light"] .chat-reply {
   border-left-color: #9c9a95;
 }
 html[data-theme="light"] .chat-reply-btn {
-  color: #52504c;
+  color: #403e3a;
 }
 html[data-theme="light"] .chat-replying {
   color: #2a2927;
@@ -209,10 +214,10 @@ html[data-theme="light"] :is(.screw-panel, .decoder-window) .toggle-slider {
 
 /* ── header links and badges that carry their colour inline ── */
 html[data-theme="light"] :is(.screw-panel, .decoder-window) a[style*="0, 225, 255"]:not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
-  color: #0369a1 !important;
+  color: #082f49 !important;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) .text-fuchsia-400 {
-  color: #a21caf;
+  color: #701a75;
 }
 
 /* ── Step 2: decoder windows, popups, dialogs ───────────────────────────── */
@@ -256,7 +261,7 @@ html[data-theme="light"] .modal-header :is(h1, h2, h3, h4) {
   color: #1c1b19;
 }
 html[data-theme="light"] .close-btn {
-  color: #3d3c39;
+  color: #2e2d2a;
 }
 html[data-theme="light"] .close-btn:hover {
   color: #000000;
@@ -270,7 +275,7 @@ html[data-theme="light"] .shortcuts-table td {
   border-bottom-color: #c6c4bf;
 }
 html[data-theme="light"] .hint {
-  color: #52504c;
+  color: #403e3a;
 }
 html[data-theme="light"] kbd {
   background: #fbfaf7;
@@ -307,22 +312,22 @@ html[data-theme="light"] .ftx-grid.ftx-open {
 
 /* JS8 message list (app.css) */
 html[data-theme="light"] .js8-row { border-bottom-color: rgba(48, 47, 45, 0.12); }
-html[data-theme="light"] .js8-head { color: #3d3c39; border-bottom-color: rgba(48, 47, 45, 0.3); }
-html[data-theme="light"] .js8-mode { color: #047857; }
+html[data-theme="light"] .js8-head { color: #2e2d2a; border-bottom-color: rgba(48, 47, 45, 0.3); }
+html[data-theme="light"] .js8-mode { color: #065f46; }
 html[data-theme="light"] .js8-hz { color: #2a2927; }
-html[data-theme="light"] .js8-snr { color: #52504c; }
+html[data-theme="light"] .js8-snr { color: #403e3a; }
 html[data-theme="light"] .js8-text { color: #1c1b19; }
-html[data-theme="light"] .js8-call { color: #15803d; }
-html[data-theme="light"] .js8-incomplete .js8-text { color: #6e6c68; }
+html[data-theme="light"] .js8-call { color: #14532d; }
+html[data-theme="light"] .js8-incomplete .js8-text { color: #57554f; }
 html[data-theme="light"] .js8-row-pending .js8-text,
-html[data-theme="light"] .js8-caret { color: #047857; }
+html[data-theme="light"] .js8-caret { color: #065f46; }
 
 /* cyan links written inline in the decoder windows */
 html[data-theme="light"] .decoder-window a[style*="cyan"] {
-  color: #0e7490 !important;
+  color: #164e63 !important;
 }
 html[data-theme="light"] :is(.screw-panel, .decoder-window) :is(.text-orange-300, .text-orange-400):not(:is(.recess-window, #smeter-tut, .glass-window, #outer-waterfall-container, .sws-table, .lt-keep-dark) *) {
-  color: #c2410c;
+  color: #7c2d12;
 }
 
 /* EiBi schedule table: a display, solid dark like the DX Cluster */
@@ -332,5 +337,5 @@ html[data-theme="light"] .sws-table.sws-table {
 /* EiBi filter labels (component CSS, so the class is doubled) */
 html[data-theme="light"] .sws-filters.sws-filters label,
 html[data-theme="light"] .sws-filters.sws-filters > div {
-  color: #3d3c39;
+  color: #2e2d2a;
 }

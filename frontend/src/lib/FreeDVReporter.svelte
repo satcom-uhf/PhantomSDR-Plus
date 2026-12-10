@@ -4,8 +4,9 @@
   import { reporter, sortStations } from "./freedv-reporter.js";
 
   // dialHz: where the receiver is tuned; only the stations on that amateur
-  // band are listed (all of them outside the bands). onTune(hz): QSY on a
-  // click on a station's frequency.
+  // band are listed (all of them outside the bands). onTune(hz, station): QSY
+  // on a click on a station's frequency; the station's mode and sideband
+  // let the page pick the RADE decoder that matches it.
   export let dialHz = 0;
   export let onTune = null;
 
@@ -21,10 +22,10 @@
 
   // On the press, not the click: the list re-renders on every reporter
   // update, and a press + release split by one was lost as a click.
-  function tune(ev, hz) {
-    if (ev.button !== 0 || !hz || !onTune) return;
+  function tune(ev, s) {
+    if (ev.button !== 0 || !s.freq || !onTune) return;
     ev.preventDefault();
-    onTune(hz);
+    onTune(s.freq, s);
   }
 
   function freqMHz(hz) {
@@ -100,10 +101,14 @@
                 <button
                   type="button"
                   class="qsy"
-                  title="Tune to {freqMHz(s.freq)} MHz"
-                  on:mousedown={(ev) => tune(ev, s.freq)}
+                  title="Tune to {freqMHz(s.freq)} MHz{s.sideband ? ' ' + s.sideband : ''}"
+                  on:mousedown={(ev) => tune(ev, s)}
                   >{freqMHz(s.freq)}<span class="unit"> MHz</span></button
-                >{#if Math.abs(s.freq - dialHz) <= ONFREQ_HZ}<span
+                >{#if s.sideband}<span
+                    class="sb"
+                    title="The station's radio is on {s.sideband} (reported by its FreeDV)"
+                    >{s.sideband}</span
+                  >{/if}{#if Math.abs(s.freq - dialHz) <= ONFREQ_HZ}<span
                     class="onfreq"
                     title="Tuned here"> ●</span
                   >{/if}
@@ -254,6 +259,14 @@
   }
   .unit {
     color: #6b7280;
+  }
+  .sb {
+    margin-left: 4px;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: #1f3a2e;
+    color: #86efac;
+    font-size: 9px;
   }
   .band {
     margin-left: 4px;

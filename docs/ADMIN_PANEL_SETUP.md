@@ -22,7 +22,7 @@ Both services read their configuration from `admin_config.json`, which is writte
 - **Dashboard** — live server status, CPU/RAM, top processes, recent log output, terminal
 - **Config Editor** — view, edit and save any `.toml`, `.sh`, `.json`, `.h`, `.cpp` file in your installation
 - **Log Viewer** — tail any log file in real time (SDR server, admin panel, RADE, crash, autorun, proxy)
-- **Markers** — view and edit frequency markers
+- **Markers** — your frequency markers, the HFCC and EiBi status, an immediate update and the blacklist
 - **Chat History** — view the WebSDR chat log, clear it entirely, or delete individual messages without restarting the server
 - **Waterfall Message** — broadcast a persistent banner message to all connected users, visible on the waterfall display in real time
 - **Users** — live list of connected listeners with their name or callsign, location and IP address, tuned frequency, mode and duration, a ⚡ Kick button and a ⛔ Ban ▾ menu (8, 16 or 24 hours), and ⛔ bans of whole networks (AS number or ISP name), and a map of where they are
@@ -357,6 +357,16 @@ The **Waterfall Message** panel lets you push a persistent text banner to every 
 Click **Clear** to remove the banner from all waterfalls. The message state is held in memory by the admin panel; it is cleared automatically if the admin panel process is restarted.
 
 ---
+
+## Markers
+
+The **Markers** page looks after the waterfall's frequency markers: your own, the HFCC broadcast list and the EiBi schedule. On the main receiver the markers on the waterfall (`markers.json`) are built by `frequencylist/update-markers.sh`, which cron runs every 30 minutes, from your own markers (`frequencylist/mymarkers.json`), the decoder markers and the HFCC list, less the blacklist. So the page edits your own list and the blacklist, never `markers.json` itself, which the next run would overwrite.
+
+- **STATUS** — the HFCC release (for example B26), the date HFCC last updated it and when it was downloaded here; the EiBi season, the date of EiBi's file and when it was last checked; and how many markers are on the waterfall: yours, the HFCC ones shown (of all HFCC entries) and the total, with the time of the last rebuild.
+- **UPDATE NOW** — checks HFCC and EiBi at once (EiBi even if it was checked today) and rebuilds the markers; the script's summary shows under the button. Without it the same happens by itself every 30 minutes, EiBi once a day.
+- **YOUR MARKERS** — your markers as a table: frequency in kHz, name and mode (a list offers the receiver and decoder modes; a decoder mode such as `FT8` starts that decoder when the marker is clicked). Search by name, mode or kHz; **+ ADD MARKER** puts an empty row at the top; ✕ deletes a row. **SAVE** checks every row first (each needs a frequency, a name and a mode) and saves nothing while one is wrong. It keeps the previous file in `frequencylist/backups/` (the last 20), sorts the list by frequency and rebuilds the markers, which the receiver shows within a minute. Your marker wins over an HFCC or decoder marker on the same frequency.
+- **Other receivers** — with an extra receiver (for example 2 m) a list beside the search box switches to it. Its markers are its own `instances/<id>/markers.json`, with no HFCC list and no build step, saved as they are.
+- **BLACKLIST** — HFCC stations you do not want on the waterfall, one name or part of a name per line (capital letters do not matter). **PREVIEW** lists the HFCC markers it would remove (✕) or shorten (✂, where several stations share a frequency) before anything is saved; **SAVE BLACKLIST** saves it and rebuilds the markers. Your markers, the decoder markers and DRM markers are never removed.
 
 ## System Graphs
 

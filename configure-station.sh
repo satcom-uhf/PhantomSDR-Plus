@@ -920,92 +920,98 @@ port_sdr = int(E["PORT_SDR"])
 # ── config-<receiver>.toml ────────────────────────────────────────────────────
 # Line-based on purpose: a TOML library would drop every comment, and the
 # comments in these files are the documentation sysops actually read.
-cfg = root / E["STATION_CONFIG"]
-src = cfg if cfg.exists() else cfg.with_name(cfg.name + ".example")
-if not src.exists():
-    sys.exit(f"  ✖ neither {cfg.name} nor {cfg.name}.example exists")
-lines = src.read_text().splitlines()
+# The three RSP1A launchers each have their own config; the station settings
+# go into all of them, so switching launcher keeps the port, name and host.
+cfgs = [root / E["STATION_CONFIG"]]
+if E["STATION_CONFIG"] == "config-rsp1a.toml":
+    cfgs += [root / n for n in ("config-rsp1a-soapymiri.toml", "config-rsp1a-mirisdr.toml")
+             if (root / n).exists()]
+for cfg in cfgs:
+    src = cfg if cfg.exists() else cfg.with_name(cfg.name + ".example")
+    if not src.exists():
+        sys.exit(f"  ✖ neither {cfg.name} nor {cfg.name}.example exists")
+    lines = src.read_text().splitlines()
 
-SEC = re.compile(r"^\s*\[([^\]]+)\]\s*(#.*)?$")
+    SEC = re.compile(r"^\s*\[([^\]]+)\]\s*(#.*)?$")
 
-def section_range(name):
-    start = None
-    for i, l in enumerate(lines):
-        m = SEC.match(l)
-        if m and start is None and m.group(1).strip() == name:
-            start = i
-        elif m and start is not None:
-            return start, i
-    return (start, len(lines)) if start is not None else (None, None)
+    def section_range(name):
+        start = None
+        for i, l in enumerate(lines):
+            m = SEC.match(l)
+            if m and start is None and m.group(1).strip() == name:
+                start = i
+            elif m and start is not None:
+                return start, i
+        return (start, len(lines)) if start is not None else (None, None)
 
-def set_key(section, key, value):
-    s, e = section_range(section)
-    if s is None:
-        lines.extend(["", f"[{section}]"])
-        s, e = len(lines) - 1, len(lines)
-    pat = re.compile(r"^(\s*)" + re.escape(key) + r"(\s*)=(\s*)(\"(?:[^\"\\]|\\.)*\"|[^#\s]*)(.*)$")
-    for i in range(s + 1, e):
-        m = pat.match(lines[i])
-        if m:
-            lines[i] = f"{m.group(1)}{key}{m.group(2)}={m.group(3)}{value}{m.group(5)}"
-            return
-    # Not there yet: after the section's last setting, ahead of any comment
-    # block that introduces the next section.
-    j = s + 1
-    for i in range(s + 1, e):
-        t = lines[i].strip()
-        if t and not t.startswith("#"):
-            j = i + 1
-    lines.insert(j, f"{key}={value}")
+    def set_key(section, key, value):
+        s, e = section_range(section)
+        if s is None:
+            lines.extend(["", f"[{section}]"])
+            s, e = len(lines) - 1, len(lines)
+        pat = re.compile(r"^(\s*)" + re.escape(key) + r"(\s*)=(\s*)(\"(?:[^\"\\]|\\.)*\"|[^#\s]*)(.*)$")
+        for i in range(s + 1, e):
+            m = pat.match(lines[i])
+            if m:
+                lines[i] = f"{m.group(1)}{key}{m.group(2)}={m.group(3)}{value}{m.group(5)}"
+                return
+        # Not there yet: after the section's last setting, ahead of any comment
+        # block that introduces the next section.
+        j = s + 1
+        for i in range(s + 1, e):
+            t = lines[i].strip()
+            if t and not t.startswith("#"):
+                j = i + 1
+        lines.insert(j, f"{key}={value}")
 
-set_key("server", "port", str(port_sdr))
-set_key("input", "sps", E["STATION_SPS"])
-set_key("input", "frequency", E["STATION_FREQ"])
-set_key("input", "signal", tq(E["STATION_SIGNAL"]))
-set_key("input.defaults", "frequency", E["STATION_DEFAULT_FREQ"])
-set_key("input.defaults", "modulation", tq(E["STATION_MODULATION"]))
+    set_key("server", "port", str(port_sdr))
+    set_key("input", "sps", E["STATION_SPS"])
+    set_key("input", "frequency", E["STATION_FREQ"])
+    set_key("input", "signal", tq(E["STATION_SIGNAL"]))
+    set_key("input.defaults", "frequency", E["STATION_DEFAULT_FREQ"])
+    set_key("input.defaults", "modulation", tq(E["STATION_MODULATION"]))
 
-set_key("websdr", "register_online", "true" if (yes("STATION_SDR_LIST") and host) else "false")
-set_key("websdr", "name", tq(" ".join(x for x in (call, E.get("STATION_CITY", "")) if x) or "PhantomSDR+"))
-set_key("websdr", "antenna", tq(E.get("STATION_ANTENNA", "") or "Antenna"))
-set_key("websdr", "grid_locator", tq(E.get("STATION_LOCATOR", "")))
-set_key("websdr", "hostname", tq(host))
-# The port the directories send visitors to: the proxy's, not spectrumserver's.
-set_key("websdr", "public_port", str(port_public))
-if E.get("STATION_ACCELERATOR") in ("opencl", "none"):
-    set_key("input", "accelerator", tq(E["STATION_ACCELERATOR"]))
+    set_key("websdr", "register_online", "true" if (yes("STATION_SDR_LIST") and host) else "false")
+    set_key("websdr", "name", tq(" ".join(x for x in (call, E.get("STATION_CITY", "")) if x) or "PhantomSDR+"))
+    set_key("websdr", "antenna", tq(E.get("STATION_ANTENNA", "") or "Antenna"))
+    set_key("websdr", "grid_locator", tq(E.get("STATION_LOCATOR", "")))
+    set_key("websdr", "hostname", tq(host))
+    # The port the directories send visitors to: the proxy's, not spectrumserver's.
+    set_key("websdr", "public_port", str(port_public))
+    if E.get("STATION_ACCELERATOR") in ("opencl", "none"):
+        set_key("input", "accelerator", tq(E["STATION_ACCELERATOR"]))
 
-# [websdr.org] ships commented out. Turning it on replaces that commented
-# block with a real section; turning it off sets enabled = false.
-org_on = yes("STATION_WEBSDR_ORG") and bool(host)
-s, _ = section_range("websdr.org")
-if s is None and org_on:
-    hdr = next((i for i, l in enumerate(lines) if re.match(r"^\s*#\s*\[websdr\.org\]", l)), None)
-    block = ["[websdr.org]",
-             "enabled     = true",
-             f"public_host = {tq(host)}",
-             f"public_port = {port_public}",
-             f"qth         = {tq(E.get('STATION_LOCATOR', ''))}",
-             f"description = {tq((call + ' PhantomSDR+').strip())}",
-             f"email       = {tq(E.get('STATION_EMAIL', ''))}",
-             'logo        = "logo.jpg" # in frontend/public; replace the file to use your own']
-    if hdr is not None:
-        j = hdr + 1
-        while j < len(lines) and re.match(r"^\s*#\s*[a-z_]+\s*=", lines[j]):
-            j += 1
-        lines[hdr:j] = block
-    else:
-        lines.extend([""] + block)
-elif s is not None:
-    set_key("websdr.org", "enabled", "true" if org_on else "false")
-    if org_on:
-        set_key("websdr.org", "public_host", tq(host))
-        set_key("websdr.org", "public_port", str(port_public))
-        set_key("websdr.org", "qth", tq(E.get("STATION_LOCATOR", "")))
-        set_key("websdr.org", "description", tq((call + " PhantomSDR+").strip()))
-        set_key("websdr.org", "email", tq(E.get("STATION_EMAIL", "")))
+    # [websdr.org] ships commented out. Turning it on replaces that commented
+    # block with a real section; turning it off sets enabled = false.
+    org_on = yes("STATION_WEBSDR_ORG") and bool(host)
+    s, _ = section_range("websdr.org")
+    if s is None and org_on:
+        hdr = next((i for i, l in enumerate(lines) if re.match(r"^\s*#\s*\[websdr\.org\]", l)), None)
+        block = ["[websdr.org]",
+                 "enabled     = true",
+                 f"public_host = {tq(host)}",
+                 f"public_port = {port_public}",
+                 f"qth         = {tq(E.get('STATION_LOCATOR', ''))}",
+                 f"description = {tq((call + ' PhantomSDR+').strip())}",
+                 f"email       = {tq(E.get('STATION_EMAIL', ''))}",
+                 'logo        = "logo.jpg" # in frontend/public; replace the file to use your own']
+        if hdr is not None:
+            j = hdr + 1
+            while j < len(lines) and re.match(r"^\s*#\s*[a-z_]+\s*=", lines[j]):
+                j += 1
+            lines[hdr:j] = block
+        else:
+            lines.extend([""] + block)
+    elif s is not None:
+        set_key("websdr.org", "enabled", "true" if org_on else "false")
+        if org_on:
+            set_key("websdr.org", "public_host", tq(host))
+            set_key("websdr.org", "public_port", str(port_public))
+            set_key("websdr.org", "qth", tq(E.get("STATION_LOCATOR", "")))
+            set_key("websdr.org", "description", tq((call + " PhantomSDR+").strip()))
+            set_key("websdr.org", "email", tq(E.get("STATION_EMAIL", "")))
 
-write(cfg, "\n".join(lines) + "\n")
+    write(cfg, "\n".join(lines) + "\n")
 
 # The page embeds {siteIP}/users.html; an http frame inside an https page is
 # blocked, so with https on (Caddy or the sysop's own proxy), siteIP is the

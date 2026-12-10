@@ -22,7 +22,7 @@ Obje usluge čitaju konfiguraciju iz `admin_config.json`, koju zapisuje `setup_a
 - **Nadzorna ploča** — stanje poslužitelja uživo, CPU/RAM, najzahtjevniji procesi, nedavni ispis zapisnika, terminal
 - **Uređivač konfiguracije** — pregled, uređivanje i spremanje bilo koje `.toml`, `.sh`, `.json`, `.h` ili `.cpp` datoteke u vašoj instalaciji
 - **Preglednik zapisnika** — praćenje bilo koje datoteke zapisnika u stvarnom vremenu (SDR poslužitelj, administratorska ploča, RADE, rušenja, autorun, proxy)
-- **Oznake** — pregled i uređivanje frekvencijskih oznaka
+- **Oznake** — vaše frekvencijske oznake, stanje HFCC-a i EiBi-ja, trenutno ažuriranje i crna lista
 - **Povijest razgovora** — pregled zapisnika WebSDR razgovora, potpuno brisanje ili uklanjanje pojedinačnih poruka bez ponovnog pokretanja poslužitelja
 - **Poruka na slapu** — emitiranje trajne poruke svim spojenim korisnicima, vidljive u stvarnom vremenu na prikazu slapa
 - **Korisnici** — živi popis spojenih slušatelja s imenom ili pozivnim znakom, lokacijom i IP adresom, frekvencijom, načinom i trajanjem, gumbom ⚡ Kick i izbornikom ⛔ Ban ▾ (8, 16 ili 24 sata), ⛔ zabranama cijelih mreža (AS broj ili ime pružatelja) te kartom njihovih položaja
@@ -357,6 +357,16 @@ Ploča **Waterfall Message** omogućuje slanje trajnog tekstualnog natpisa na pr
 Kliknite **Clear** da uklonite natpis sa svih slapova. Stanje poruke administratorska ploča drži u memoriji; briše se automatski ako se proces ploče ponovno pokrene.
 
 ---
+
+## Oznake (Markers)
+
+Stranica **Markers** brine o frekvencijskim oznakama vodopada: vašima, HFCC-ovom popisu radiodifuzije i EiBi rasporedu. Na glavnom prijemniku oznake vodopada (`markers.json`) gradi `frequencylist/update-markers.sh`, koji cron pokreće svakih 30 minuta, od vaših oznaka (`frequencylist/mymarkers.json`), oznaka dekodera i HFCC popisa, umanjeno za crnu listu. Zato stranica uređuje vaš popis i crnu listu, nikada sam `markers.json`, koji bi sljedeće pokretanje prebrisalo.
+
+- **STATUS** — HFCC izdanje (na primjer B26), datum kad ga je HFCC zadnji put ažurirao i kad je ovdje preuzeto; EiBi sezona, datum EiBi datoteke i kad je zadnji put provjereno; te koliko je oznaka na vodopadu: vaših, prikazanih HFCC oznaka (od svih HFCC unosa) i ukupno, s vremenom zadnje izgradnje.
+- **UPDATE NOW** — odmah provjerava HFCC i EiBi (EiBi i ako je danas već provjeren) i ponovno gradi oznake; sažetak skripte prikazuje se ispod gumba. Bez njega isto se događa samo svakih 30 minuta, EiBi jednom dnevno.
+- **YOUR MARKERS** — vaše oznake kao tablica: frekvencija u kHz, ime i način rada (popis nudi načine prijemnika i dekodera; način dekodera kao `FT8` pokreće taj dekoder kad se klikne oznaka). Pretraga po imenu, načinu ili kHz; **+ ADD MARKER** dodaje prazan redak na vrh; ✕ briše redak. **SAVE** najprije provjerava svaki redak (svaki treba frekvenciju, ime i način) i ne sprema ništa dok je neki pogrešan. Prethodnu datoteku čuva u `frequencylist/backups/` (zadnjih 20), sortira popis po frekvenciji i ponovno gradi oznake, koje prijemnik prikazuje unutar minute. Vaša oznaka ima prednost pred HFCC oznakom ili oznakom dekodera na istoj frekvenciji.
+- **Drugi prijemnici** — s dodatnim prijemnikom (na primjer 2 m) popis pokraj polja za pretragu prebacuje na njega. Njegove oznake su njegov vlastiti `instances/<id>/markers.json`, bez HFCC popisa i bez izgradnje, i spremaju se takve kakve jesu.
+- **BLACKLIST** — HFCC postaje koje ne želite na vodopadu, jedno ime ili dio imena po retku (velika i mala slova nisu bitna). **PREVIEW** prije spremanja pokazuje koje bi HFCC oznake uklonila (✕) ili skratila (✂, gdje više postaja dijeli frekvenciju); **SAVE BLACKLIST** je sprema i ponovno gradi oznake. Vaše oznake, oznake dekodera i DRM oznake nikad se ne uklanjaju.
 
 ## Grafikoni sustava
 

@@ -1665,7 +1665,7 @@ html[data-theme=light]{color-scheme:light;}
     <div class="sidebar-logo">
       <div class="icon">📡</div>
       <div class="title">PHANTOM<span style="color:var(--amber)">SDR</span></div>
-      <div class="sub">ADMIN v6.1.0</div>
+      <div class="sub">ADMIN v6.2.0</div>
     </div>
     <div class="nav-section">
       <div class="nav-label">MAIN</div>
@@ -2171,26 +2171,47 @@ html[data-theme=light]{color-scheme:light;}
 
       <!-- ══════ MARKERS PAGE ══════ -->
       <div class="page" id="page-markers">
-        <div class="section-head">FREQUENCY MARKERS EDITOR</div>
-        <div style="margin-bottom:.8rem;display:flex;gap:.5rem;flex-wrap:wrap;">
-          <button class="btn btn-green" onclick="addMarker()">+ ADD MARKER</button>
-          <button class="btn btn-amber" onclick="saveMarkers()">💾 SAVE MARKERS</button>
-          <button class="btn btn-blue" onclick="loadMarkers()">↻ RELOAD</button>
-          <span id="markers-save-msg" style="font-size:.65rem;color:var(--text3);margin:auto 0;"></span>
+        <div class="section-head">MARKERS · HFCC · EIBI</div>
+        <div class="card" style="margin-bottom:.8rem;">
+          <div class="card-header"><div class="dot"></div>STATUS</div>
+          <div id="mk-status" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.6rem;font-size:.75rem;"></div>
+          <div style="margin-top:.7rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-amber" id="mk-update-btn" onclick="mkUpdateNow()">⟳ UPDATE NOW</button>
+            <span style="font-size:.7rem;color:var(--text3);">Checks HFCC and EiBi for new lists and rebuilds the markers. It also runs by itself every 30 minutes (EiBi once a day).</span>
+          </div>
+          <pre id="mk-output" style="display:none;margin-top:.6rem;max-height:220px;overflow:auto;font-size:.68rem;white-space:pre-wrap;"></pre>
         </div>
-        <div class="card" style="overflow-x:auto;">
-          <table class="markers">
-            <thead>
-              <tr>
-                <th>FREQUENCY (Hz)</th><th>NAME</th><th>MODE</th><th>COLOR</th><th>ACTION</th>
-              </tr>
-            </thead>
-            <tbody id="markers-tbody"></tbody>
-          </table>
+
+        <div class="card" style="margin-bottom:.8rem;">
+          <div class="card-header"><div class="dot"></div>YOUR MARKERS</div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.6rem;">
+            <select id="mk-rx" onchange="document.getElementById('mk-search').value='';loadMarkers()" title="Receiver" style="min-width:110px;"></select>
+            <input id="mk-search" type="text" placeholder="Search name, mode or kHz" oninput="renderMarkersTable()" style="flex:1 1 180px;min-width:140px;">
+            <button class="btn btn-green" onclick="addMarker()">+ ADD MARKER</button>
+            <button class="btn btn-amber" id="mk-save-btn" onclick="saveMarkers()">💾 SAVE</button>
+            <button class="btn btn-blue" onclick="loadMarkers()">↻ RELOAD</button>
+          </div>
+          <div id="mk-note" style="font-size:.7rem;color:var(--text3);margin-bottom:.5rem;"></div>
+          <div id="markers-save-msg" style="font-size:.72rem;margin-bottom:.4rem;"></div>
+          <div style="overflow-x:auto;max-height:60vh;overflow-y:auto;">
+            <table class="markers">
+              <thead><tr><th style="width:130px;">FREQUENCY (kHz)</th><th>NAME</th><th style="width:130px;">MODE</th><th style="width:50px;"></th></tr></thead>
+              <tbody id="markers-tbody"></tbody>
+            </table>
+          </div>
+          <datalist id="mk-modes"></datalist>
         </div>
-        <div style="margin-top:.8rem;">
-          <div class="card-header"><div class="dot"></div>RAW JSON PREVIEW</div>
-          <textarea class="code" id="markers-raw" rows="10" readonly style="opacity:.7;"></textarea>
+
+        <div class="card" id="mk-bl-card">
+          <div class="card-header"><div class="dot"></div>BLACKLIST (HFCC STATIONS NOT SHOWN)</div>
+          <div style="font-size:.7rem;color:var(--text3);margin-bottom:.5rem;">One station name per line, or part of it (not case-sensitive). HFCC markers of those stations are taken off the waterfall; a marker shared with other stations keeps the others. Your own markers, the decoder markers and DRM are never removed.</div>
+          <textarea class="code" id="mk-bl" rows="6" oninput="mkBlDirty()"></textarea>
+          <div style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-blue" onclick="mkBlPreview()">👁 PREVIEW</button>
+            <button class="btn btn-amber" onclick="mkBlSave()">💾 SAVE BLACKLIST</button>
+            <span id="mk-bl-msg" style="font-size:.72rem;"></span>
+          </div>
+          <div id="mk-bl-effect" style="margin-top:.5rem;font-size:.72rem;max-height:220px;overflow:auto;"></div>
         </div>
       </div>
 
@@ -2889,7 +2910,7 @@ function showPage(name, el) {
   if (name === 'config') { loadConfigList(); }
   if (name === 'receivers') { loadReceiversPage(); }
   if (name === 'siteinfo') { loadJsonList(); }
-  if (name === 'markers') { loadMarkers(); }
+  if (name === 'markers') { loadMarkersPage(); }
   if (name === 'reporting') { autorunLoad(); }
   if (name === 'logs') { loadCurrentLogTab(); }
   if (name === 'chat') { loadChat(); }
@@ -3718,63 +3739,152 @@ async function saveJsonRaw() {
 }
 
 // ─── Markers Editor ──────────────────────────────────────────────────────────
+// The main receiver: your markers = frequencylist/mymarkers.json; the server's
+// markers.json is rebuilt from it (with the decoder and HFCC markers) on Save.
+// An extra receiver: its own markers.json, edited directly.
+const MK_MODES = ['USB','LSB','AM','SAM','FM','WBFM','CW','FT8','FT4','FT2','JS8','WSPR','FST4W','MSK144','SSTV','FAX','NAVTEX','RTTY','RTTY-WX','RTTY-NAV','SITOR','PSK31','PSK63','PSK125','QPSK31','OLIVIA','CONTESTIA','MFSK16','MFSK32','MFSK64','DOMINOEX','THOR','THROB','HELL','MT63','PACKET','APRS','ALE','DSC','SELCALL','TIME','DCF77','MSF','RWM','WWV','WWVH','HFDL','DRM','RADEU','RADEL','RADE2','MORSE'];
 let markersData = [];
-let markersPath = '';
+let markersDirty = false;
+let mkBuilt = true;
+
+function mkEsc(t) { const x = document.createElement('span'); x.textContent = t == null ? '' : String(t); return x.innerHTML; }
+function mkMsg(id, text, ok) { const e = document.getElementById(id); e.textContent = text; e.style.color = ok ? 'var(--green)' : (ok === false ? 'var(--red)' : 'var(--text3)'); }
+function mkShowOutput(t) { const o = document.getElementById('mk-output'); if (!t) { o.style.display = 'none'; return; } o.textContent = t; o.style.display = 'block'; }
+
+async function loadMarkersPage() {
+  const dl = document.getElementById('mk-modes');
+  if (!dl.children.length) dl.innerHTML = MK_MODES.map(m => '<option value="' + m + '">').join('');
+  mkStatus(); loadMarkers(); mkBlLoad();
+}
+
+async function mkStatus() {
+  let d;
+  try { d = await fetch('/admin/api/markers/status').then(r => r.json()); } catch (e) { return; }
+  const c = d.counts || {};
+  const box = (title, rows) => '<div style="border:1px solid var(--border);border-radius:6px;padding:.5rem .7rem;"><div style="color:var(--green);letter-spacing:.08em;margin-bottom:.3rem;">' + title + '</div>' + rows.map(r => '<div style="display:flex;justify-content:space-between;gap:.5rem;"><span style="color:var(--text3);">' + r[0] + '</span><span>' + mkEsc(r[1] == null ? '—' : r[1]) + '</span></div>').join('') + '</div>';
+  document.getElementById('mk-status').innerHTML =
+    box('HFCC (BROADCAST MARKERS)', [['Release', d.hfcc.release], ['Updated by HFCC', d.hfcc.updated], ['Downloaded here', d.hfcc.downloaded]]) +
+    box('EIBI (SW SCHEDULE)', [['Season', d.eibi.season], ['File from EiBi', d.eibi.file_date], ['Last checked', d.eibi.checked]]) +
+    box('MARKERS ON THE WATERFALL', [['Your markers', c.mine], ['HFCC shown', (c.hfcc == null ? '—' : c.hfcc) + (c.hfcc_source != null ? ' of ' + c.hfcc_source : '')], ['Total', c.total], ['Last rebuilt', d.built]]);
+  document.getElementById('mk-update-btn').disabled = !!d.running;
+}
+
+async function mkUpdateNow() {
+  const b = document.getElementById('mk-update-btn');
+  b.disabled = true; b.textContent = '⟳ UPDATING…';
+  mkShowOutput('Checking HFCC and EiBi and rebuilding the markers… (up to a minute)');
+  try {
+    const d = await fetch('/admin/api/markers/update', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({force_eibi: true})}).then(r => r.json());
+    toast(d.msg, d.ok ? 'ok' : 'err'); mkShowOutput(d.output || d.msg);
+  } catch (e) { toast('Update failed: ' + e, 'err'); }
+  b.disabled = false; b.textContent = '⟳ UPDATE NOW';
+  mkStatus(); mkBlLoad(true);
+}
 
 async function loadMarkers() {
-  const r = await fetch('/admin/api/markers');
-  const d = await r.json();
-  markersData = d.data || [];
-  markersPath = d.path || '';
+  if (markersDirty && !confirm('Discard the unsaved changes to the markers?')) return;
+  const sel = document.getElementById('mk-rx');
+  const rx = sel.value || 'main';
+  const d = await fetch('/admin/api/markers?rx=' + encodeURIComponent(rx)).then(r => r.json());
+  const rxs = d.receivers || ['main'];
+  if (sel.options.length !== rxs.length) sel.innerHTML = rxs.map(r => '<option value="' + mkEsc(r) + '">' + (r === 'main' ? 'Main receiver' : 'Receiver: ' + mkEsc(r)) + '</option>').join('');
+  sel.value = rx;
+  sel.style.display = rxs.length > 1 ? '' : 'none';
+  markersData = (d.data || []).map(m => ({...m}));
+  markersDirty = false; mkBuilt = d.built !== false;
+  document.getElementById('mk-note').textContent = d.ok === false ? d.msg :
+    (mkBuilt ? 'Your own markers (' + d.file + '). They come first on the waterfall: an HFCC or decoder marker on the same frequency is left out. Saving rebuilds the waterfall markers at once.'
+             : "This receiver's markers (" + d.file + "), shown on its waterfall within a minute of saving.");
+  document.getElementById('mk-bl-card').style.display = mkBuilt ? '' : 'none';
+  mkMsg('markers-save-msg', '', null);
   renderMarkersTable();
 }
+
+function mkKhz(f) { const n = Number(f); return isFinite(n) && n > 0 ? String(Math.round(n) / 1000) : ''; }
 
 function renderMarkersTable() {
   const tbody = document.getElementById('markers-tbody');
-  tbody.innerHTML = '';
+  const q = (document.getElementById('mk-search').value || '').trim().toLowerCase();
+  const rows = [];
   markersData.forEach((m, i) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td><input type="text" value="${m.frequency||m.freq||''}" data-i="${i}" data-f="frequency"></td>
-      <td><input type="text" value="${m.name||m.label||''}" data-i="${i}" data-f="name"></td>
-      <td><input type="text" value="${m.mode||m.modulation||''}" data-i="${i}" data-f="mode"></td>
-      <td><input type="text" value="${m.color||''}" data-i="${i}" data-f="color" style="width:80px"></td>
-      <td><button class="btn btn-red" style="padding:.2rem .5rem;font-size:.7rem;" onclick="deleteMarker(${i})">✕</button></td>
-    `;
-    tbody.appendChild(tr);
+    if (q && !(String(m.name || '').toLowerCase().includes(q) || String(m.mode || '').toLowerCase().includes(q) || mkKhz(m.frequency).includes(q))) return;
+    rows.push('<tr><td><input type="text" inputmode="decimal" value="' + mkEsc(mkKhz(m.frequency)) + '" data-i="' + i + '" data-f="khz"></td>' +
+      '<td><input type="text" value="' + mkEsc(m.name || '') + '" data-i="' + i + '" data-f="name"></td>' +
+      '<td><input type="text" list="mk-modes" placeholder="choose…" value="' + mkEsc(m.mode || '') + '" data-i="' + i + '" data-f="mode"></td>' +
+      '<td><button class="btn btn-red" style="padding:.2rem .5rem;font-size:.7rem;" title="Delete" onclick="deleteMarker(' + i + ')">✕</button></td></tr>');
   });
+  tbody.innerHTML = rows.join('') || '<tr><td colspan="4" style="color:var(--text3);">No markers' + (q ? ' match the search' : '') + '</td></tr>';
   tbody.querySelectorAll('input').forEach(inp => {
     inp.addEventListener('input', () => {
-      const i = parseInt(inp.dataset.i);
+      const m = markersData[parseInt(inp.dataset.i)];
+      if (!m) return;
       const f = inp.dataset.f;
-      if (!markersData[i]) return;
-      markersData[i][f] = f === 'frequency' ? (isNaN(Number(inp.value)) ? inp.value : Number(inp.value)) : inp.value;
-      document.getElementById('markers-raw').value = JSON.stringify(markersData, null, 2);
+      if (f === 'khz') { const v = parseFloat(inp.value.replace(',', '.')); m.frequency = isFinite(v) ? Math.round(v * 1000) : inp.value; }
+      else if (f === 'mode') m.mode = inp.value.toUpperCase();
+      else m.name = inp.value;
+      markersDirty = true; mkMsg('markers-save-msg', 'Unsaved changes', null);
     });
   });
-  document.getElementById('markers-raw').value = JSON.stringify(markersData, null, 2);
 }
 
 function addMarker() {
-  markersData.push({frequency: 0, name: "New Marker", mode: "AM", color: "#00ff41"});
+  document.getElementById('mk-search').value = '';
+  markersData.unshift({frequency: '', name: '', mode: ''});
+  markersDirty = true; mkMsg('markers-save-msg', 'Unsaved changes: fill in the new marker at the top', null);
   renderMarkersTable();
+  const first = document.querySelector('#markers-tbody input');
+  if (first) first.focus();
 }
 
 function deleteMarker(i) {
+  const m = markersData[i];
+  if (m && (m.name || m.frequency) && !confirm('Delete the marker "' + (m.name || '') + '" (' + mkKhz(m.frequency) + ' kHz)?')) return;
   markersData.splice(i, 1);
+  markersDirty = true; mkMsg('markers-save-msg', 'Unsaved changes', null);
   renderMarkersTable();
 }
 
 async function saveMarkers() {
-  const r = await fetch('/admin/api/markers', {
-    method: 'POST',
-    headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({data: markersData})
-  });
-  const d = await r.json();
-  const msg = document.getElementById('markers-save-msg');
-  if (d.ok) { toast('Markers saved'); msg.textContent = '✓ Saved'; msg.style.color = 'var(--green)'; }
-  else { toast(d.msg, 'err'); msg.textContent = '✗ ' + d.msg; msg.style.color = 'var(--red)'; }
+  const rx = document.getElementById('mk-rx').value || 'main';
+  const b = document.getElementById('mk-save-btn');
+  b.disabled = true; mkMsg('markers-save-msg', mkBuilt ? 'Saving and rebuilding the markers…' : 'Saving…', null);
+  try {
+    const d = await fetch('/admin/api/markers?rx=' + encodeURIComponent(rx), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({data: markersData})}).then(r => r.json());
+    mkMsg('markers-save-msg', (d.ok ? '✓ ' : '✗ ') + d.msg, !!d.ok);
+    toast(d.msg, d.ok ? 'ok' : 'err');
+    if (d.output) mkShowOutput(d.output);
+    if (d.count != null) { markersDirty = false; await loadMarkers(); mkMsg('markers-save-msg', (d.ok ? '✓ ' : '✗ ') + d.msg, !!d.ok); mkStatus(); }
+  } catch (e) { mkMsg('markers-save-msg', '✗ ' + e, false); }
+  b.disabled = false;
+}
+
+function mkBlRender(eff) {
+  const el = document.getElementById('mk-bl-effect');
+  if (!eff) { el.innerHTML = ''; return; }
+  const r = eff.removed || [], t = eff.trimmed || [];
+  let h = '<div style="color:var(--text2);margin-bottom:.3rem;">' + r.length + ' HFCC marker(s) removed, ' + t.length + ' shortened</div>';
+  h += r.map(x => '<div><span style="color:var(--red);">✕</span> ' + x.khz + ' kHz · ' + mkEsc(x.name) + '</div>').join('');
+  h += t.map(x => '<div><span style="color:var(--amber);">✂</span> ' + x.khz + ' kHz · ' + mkEsc(x.name) + ' → ' + mkEsc(x.left) + '</div>').join('');
+  el.innerHTML = h;
+}
+async function mkBlLoad(keepText) {
+  const d = await fetch('/admin/api/markers/blacklist').then(r => r.json());
+  if (!keepText || !document.getElementById('mk-bl').dataset.dirty) document.getElementById('mk-bl').value = d.text || '';
+  document.getElementById('mk-bl').dataset.dirty = '';
+  mkBlRender(d.effect); mkMsg('mk-bl-msg', 'Now in effect:', null);
+}
+function mkBlDirty() { document.getElementById('mk-bl').dataset.dirty = '1'; mkMsg('mk-bl-msg', 'Changed: PREVIEW shows the effect, SAVE applies it', null); }
+async function mkBlPreview() {
+  const d = await fetch('/admin/api/markers/blacklist', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: document.getElementById('mk-bl').value, preview: true})}).then(r => r.json());
+  mkBlRender(d.effect); mkMsg('mk-bl-msg', 'Preview (not saved yet):', null);
+}
+async function mkBlSave() {
+  mkMsg('mk-bl-msg', 'Saving and rebuilding the markers…', null);
+  const d = await fetch('/admin/api/markers/blacklist', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: document.getElementById('mk-bl').value})}).then(r => r.json());
+  mkMsg('mk-bl-msg', (d.ok ? '✓ ' : '✗ ') + d.msg, !!d.ok); toast(d.msg, d.ok ? 'ok' : 'err');
+  if (d.output) mkShowOutput(d.output);
+  document.getElementById('mk-bl').dataset.dirty = '';
+  mkBlRender(d.effect); mkStatus();
 }
 
 // ─── Spot Reporting (autorun) ─────────────────────────────────────────────────
@@ -6197,6 +6307,13 @@ _RX_HW = {
     "start-rsp1a.sh":   {"type": 3, "label": "SDRplay RSP1A",
                          "rates": [2000000, 4000000, 6000000, 8000000, 10000000],
                          "ranges": [(1000, 2000000000)], "note": ""},
+    # The same RSP1A on a fixed driver, each launcher with its own config.
+    "start-rsp1a-soapymiri.sh": {"type": 3, "label": "SDRplay RSP1A (SoapyMiri)",
+                         "rates": [2000000, 4000000, 6000000, 8000000, 10000000],
+                         "ranges": [(1000, 2000000000)], "note": ""},
+    "start-rsp1a-mirisdr.sh": {"type": 3, "label": "SDRplay RSP1A (miri_sdr)",
+                         "rates": [2000000, 4000000, 6000000, 8000000, 10000000],
+                         "ranges": [(1000, 2000000000)], "note": ""},
     "start-fobos.sh":   {"type": 4, "label": "Fobos SDR",
                          "rates": [8000000, 10000000, 12500000, 16000000, 20000000, 25000000],
                          "ranges": [(50000000, 6000000000)], "note": ""},
@@ -6209,7 +6326,7 @@ _RX_HW = {
 _RX_TEMPLATES = {1: "config-rx888mk2.toml", 2: "config-rtl.toml", 3: "config-rsp1a.toml",
                  4: "config-fobos.toml", 5: "config-fobos-hf.toml", 6: "config-airspyhf.toml",
                  7: "config-hackrf.toml"}
-_RX_ARGS_RE = re.compile(r'^(RX_ARGS|RX_ARGS_MIRI|RX_ARGS_SDRPLAY|RX888_ARGS)=')
+_RX_ARGS_RE = re.compile(r'^(RX_ARGS|RX_ARGS_MIRI|RX_ARGS_SDRPLAY|RX_ARGS_MIRISDR|RX888_ARGS)=')
 _RX_MODES = ["AM", "FM", "WBFM", "USB", "LSB", "CW"]
 
 
@@ -7274,31 +7391,261 @@ def api_write_file():
     return jsonify({"ok": ok, "msg": msg})
 
 # ── API: Markers ──────────────────────────────────────────────────────────────
+# The main receiver's waterfall markers (markers.json) are BUILT by
+# frequencylist/update-markers.sh (cron, every 30 min) from mymarkers.json (the
+# sysop's own), decodermarkers.json (the project's) and the HFCC broadcasters,
+# minus blacklist.txt. So the sysop edits mymarkers.json and blacklist.txt, and
+# the script rebuilds markers.json; editing markers.json itself would be lost
+# at the next run. An extra receiver (instances/<id>/markers.json) has no
+# build step: its file is edited directly.
+
+_MARKERS_LOCK = threading.Lock()
+
+def _fl_dir():
+    return get_sdr_dir() / "frequencylist"
+
+def _marker_instances():
+    base = get_sdr_dir()
+    out = []
+    for f in sorted(glob.glob(str(base / "instances" / "*" / "markers.json"))):
+        out.append(Path(f).parent.name)
+    return out
+
+def _markers_target(rx):
+    """(path, wrapped) of the file the sysop edits for this receiver."""
+    if not rx or rx == "main":
+        return _fl_dir() / "mymarkers.json", False
+    if rx not in _marker_instances():
+        return None, False
+    return get_sdr_dir() / "instances" / rx / "markers.json", True
+
+def _load_marker_list(path):
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(raw, dict) and isinstance(raw.get("markers"), list):
+        return raw["markers"]
+    if isinstance(raw, list):
+        return raw
+    raise ValueError("not a marker list")
+
+def _clean_markers(data):
+    """Check every marker; return (clean list, errors)."""
+    out, errs = [], []
+    if not isinstance(data, list):
+        return [], ["the list is missing"]
+    for i, m in enumerate(data, 1):
+        if not isinstance(m, dict):
+            errs.append(f"row {i}: not a marker"); continue
+        try:
+            f = float(m.get("frequency"))
+        except (TypeError, ValueError):
+            f = -1
+        name = str(m.get("name", "")).strip()
+        mode = str(m.get("mode", "")).strip().upper()
+        if not (f > 0) or f > 6e9:
+            errs.append(f"row {i}: frequency is not a valid number of Hz")
+        if not name:
+            errs.append(f"row {i}: the name is empty")
+        if not mode:
+            errs.append(f"row {i}: the mode is empty")
+        if f > 0 and name and mode:
+            c = dict(m)          # keep any other fields the sysop has
+            c["frequency"] = int(round(f))
+            c["name"] = name
+            c["mode"] = mode
+            out.append(c)
+    return out, errs
+
+def _backup(path, keep=20):
+    path = Path(path)
+    if not path.exists():
+        return
+    bdir = path.parent / "backups"
+    bdir.mkdir(exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    shutil.copy2(path, bdir / f"{path.stem}-{stamp}{path.suffix}")
+    olds = sorted(bdir.glob(f"{path.stem}-*{path.suffix}"))
+    for o in olds[:-keep]:
+        try: o.unlink()
+        except OSError: pass
+
+def _atomic_write(path, text):
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+def _run_marker_update(force_eibi=False):
+    """Run update-markers.sh now (as cron does). Returns (ok, output tail)."""
+    fl = _fl_dir()
+    script = fl / "update-markers.sh"
+    if not script.exists():
+        return False, "update-markers.sh not found"
+    if not _MARKERS_LOCK.acquire(blocking=False):
+        return False, "An update is already running"
+    try:
+        if force_eibi:
+            try: (fl / ".eibi-checked").unlink()
+            except OSError: pass
+        try:
+            r = subprocess.run(["bash", str(script)], cwd=str(fl), capture_output=True,
+                               text=True, timeout=300)
+            out = (r.stdout or "") + (r.stderr or "")
+            ok = r.returncode == 0
+        except subprocess.TimeoutExpired:
+            out, ok = "The update took more than 5 minutes and was stopped.", False
+        stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        try:
+            (fl / ".admin-update.log").write_text(f"{stamp} exit {'ok' if ok else 'FAILED'}\n" + out, encoding="utf-8")
+        except OSError:
+            pass
+        # The per-station blacklist lines are long and many, and curl's
+        # progress meter says nothing: keep the summary.
+        prog = re.compile(r"^\s*(% Total|Dload|\d+\s+\d+\s+\d+\s)")
+        lines = [l for l in out.splitlines() if l.strip() and not l.startswith("\t") and not prog.match(l)]
+        return ok, "\n".join(lines[-40:])
+    finally:
+        _MARKERS_LOCK.release()
+
+def _mtime(path):
+    try:
+        return datetime.fromtimestamp(Path(path).stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+    except OSError:
+        return None
+
 @app.route("/admin/api/markers", methods=["GET", "POST"])
 @login_required
 def api_markers():
-    base = get_sdr_dir()
-    markers_file = base / "markers.json"
+    rx = request.args.get("rx", "main")
+    path, wrapped = _markers_target(rx)
+    if path is None:
+        return jsonify({"ok": False, "msg": "unknown receiver"}), 400
     if request.method == "GET":
         try:
-            raw = json.loads(read_file_safe(markers_file))
-            # Support both {"markers": [...]} and plain [...] formats
-            if isinstance(raw, dict) and "markers" in raw:
-                data = raw["markers"]
-            elif isinstance(raw, list):
-                data = raw
-            else:
-                data = []
-        except Exception:
-            data = []
-        return jsonify({"data": data, "path": str(markers_file)})
-    else:
-        req = request.get_json(silent=True) or {}
-        data = req.get("data", [])
-        # Preserve the {"markers": [...]} wrapper format
-        output = json.dumps({"markers": data}, indent=2)
-        ok, msg = write_file_safe(markers_file, output)
-        return jsonify({"ok": ok, "msg": msg})
+            data = _load_marker_list(path)
+        except Exception as e:
+            return jsonify({"ok": False, "data": [], "msg": f"{path.name} cannot be read: {e}",
+                            "receivers": ["main"] + _marker_instances()})
+        return jsonify({"ok": True, "data": data, "file": str(path.relative_to(get_sdr_dir())),
+                        "built": not wrapped, "receivers": ["main"] + _marker_instances()})
+    req = request.get_json(silent=True) or {}
+    clean, errs = _clean_markers(req.get("data"))
+    if errs:
+        return jsonify({"ok": False, "msg": "Not saved: " + "; ".join(errs[:8]) + (" …" if len(errs) > 8 else "")})
+    clean.sort(key=lambda m: m["frequency"])
+    text = json.dumps({"markers": clean} if wrapped else clean, indent=2, ensure_ascii=False) + "\n"
+    try:
+        _backup(path)
+        _atomic_write(path, text)
+    except OSError as e:
+        return jsonify({"ok": False, "msg": f"Not saved: {e}"})
+    if wrapped:   # an extra receiver: its server reads the file within a minute
+        return jsonify({"ok": True, "count": len(clean), "msg": f"Saved {len(clean)} markers"})
+    ok, out = _run_marker_update()
+    return jsonify({"ok": ok, "count": len(clean), "output": out,
+                    "msg": f"Saved {len(clean)} markers" + ("; the waterfall shows them within a minute" if ok else ", but the rebuild failed (see the output)")})
+
+@app.route("/admin/api/markers/status")
+@login_required
+def api_markers_status():
+    base = get_sdr_dir(); fl = _fl_dir()
+    st = {}
+    # HFCC: the release line update-markers.sh stored
+    hf = {"release": None, "updated": None, "downloaded": _mtime(fl / "0.TXT")}
+    try:
+        line = (fl / "currentUpdateFile.txt").read_text(errors="replace")
+        m = re.search(r"([AB]\d\d)allx2\.zip", line, re.I)
+        if m: hf["release"] = m.group(1).upper()
+        m = re.search(r"(\d{1,2}-[A-Za-z]{3}-\d{4})", line)
+        if m: hf["updated"] = m.group(1)
+    except OSError:
+        pass
+    st["hfcc"] = hf
+    # EiBi: the season's CSV (its time is the server's), the daily check stamp
+    csvs = sorted(fl.glob("sked-[ab][0-9][0-9].csv"))
+    csv = csvs[-1] if csvs else None
+    st["eibi"] = {"season": csv.stem.split("-")[1].upper() if csv else None,
+                  "file_date": _mtime(csv) if csv else None,
+                  "checked": _mtime(fl / ".eibi-checked"),
+                  "built": _mtime(base / "frontend" / "public" / "eibi.json")}
+    # The built markers.json
+    counts = {"mine": None, "hfcc": None, "total": None, "hfcc_source": None}
+    try: counts["mine"] = len(_load_marker_list(fl / "mymarkers.json"))
+    except Exception: pass
+    try: counts["hfcc_source"] = len(_load_marker_list(fl / "shortwavestations.json"))
+    except Exception: pass
+    try:
+        allm = _load_marker_list(base / "markers.json")
+        counts["total"] = len(allm)
+        counts["hfcc"] = sum(1 for m in allm if m.get("source") == "hfcc")
+    except Exception:
+        pass
+    st["counts"] = counts
+    st["built"] = _mtime(base / "markers.json")
+    last = None
+    try:
+        first = (fl / ".admin-update.log").read_text(errors="replace").splitlines()[0]
+        last = first
+    except (OSError, IndexError):
+        pass
+    st["last_admin_run"] = last
+    st["running"] = _MARKERS_LOCK.locked()
+    return jsonify(st)
+
+@app.route("/admin/api/markers/update", methods=["POST"])
+@login_required
+def api_markers_update():
+    req = request.get_json(silent=True) or {}
+    ok, out = _run_marker_update(force_eibi=bool(req.get("force_eibi", True)))
+    return jsonify({"ok": ok, "output": out, "msg": "Markers rebuilt" if ok else "The update failed (see the output)"})
+
+def _blacklist_effect(names):
+    """Which HFCC markers a blacklist removes or shortens (as update-markers.sh)."""
+    fl = _fl_dir()
+    bl = [n.strip().lower() for n in names if n.strip()]
+    try:
+        sw = _load_marker_list(fl / "shortwavestations.json")
+    except Exception:
+        return {"removed": [], "trimmed": []}
+    taken = set()
+    for f in ("mymarkers.json", "decodermarkers.json"):
+        try: taken |= {m.get("frequency") for m in _load_marker_list(fl / f)}
+        except Exception: pass
+    removed, trimmed = [], []
+    for m in sw:
+        if m.get("frequency") in taken or str(m.get("mode", "")).upper() == "DRM" or not bl:
+            continue
+        sts = str(m.get("name", "")).split(chr(10))
+        left = [x for x in sts if not any(b in x.lower() for b in bl)]
+        if len(left) == len(sts):
+            continue
+        item = {"khz": round(m.get("frequency", 0) / 1000, 1), "name": " / ".join(sts)}
+        if left:
+            item["left"] = " / ".join(left); trimmed.append(item)
+        else:
+            removed.append(item)
+    return {"removed": removed, "trimmed": trimmed}
+
+@app.route("/admin/api/markers/blacklist", methods=["GET", "POST"])
+@login_required
+def api_markers_blacklist():
+    path = _fl_dir() / "blacklist.txt"
+    if request.method == "GET":
+        try: text = path.read_text(encoding="utf-8")
+        except OSError: text = ""
+        return jsonify({"text": text, "effect": _blacklist_effect(text.splitlines())})
+    req = request.get_json(silent=True) or {}
+    lines = [l.strip() for l in str(req.get("text", "")).splitlines() if l.strip()]
+    effect = _blacklist_effect(lines)
+    if req.get("preview"):
+        return jsonify({"ok": True, "effect": effect})
+    try:
+        _backup(path)
+        _atomic_write(path, "".join(l + chr(10) for l in lines))
+    except OSError as e:
+        return jsonify({"ok": False, "msg": f"Not saved: {e}"})
+    ok, out = _run_marker_update(force_eibi=False)
+    return jsonify({"ok": ok, "effect": effect, "output": out,
+                    "msg": "Blacklist saved" + ("; markers rebuilt" if ok else ", but the rebuild failed (see the output)")})
 
 # ── API: Autorun spot reporting ───────────────────────────────────────────────
 # Band/mode matrix mirrors autorun/bandplan.js (kept here so the UI can render
