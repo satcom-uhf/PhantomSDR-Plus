@@ -41,6 +41,9 @@ function makeStation(o) {
     status: o.rx_only ? "Receive Only" : "Receiving",
     message: "",
     freq: null, // Hz
+    // "USB" or "LSB" when the station's FreeDV knows it (rig control, since
+    // FreeDV's sideband reporting of 2026-11); "" means no opinion.
+    sideband: "",
     txMode: o.rx_only ? "N/A" : "--",
     lastTx: 0,
     rxCallsign: "",
@@ -102,6 +105,8 @@ export const reporter = readable({ connected: false, stations: [] }, (set) => {
     freq_change(o) {
       const st = ensure(o.sid);
       st.freq = typeof o.freq === "number" ? o.freq : parseFloat(o.freq) || null;
+      const sb = String(o.sideband || "").toUpperCase();
+      st.sideband = sb === "USB" || sb === "LSB" ? sb : "";
       st.lastUpdate = ms(o.last_update);
     },
     message_update(o) {

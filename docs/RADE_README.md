@@ -210,6 +210,12 @@ Pressing one selects the decoder, switches the decoder ON, closes the popup you 
 
 A **RADE-v2U** button sits before RADE-v1L and RADE-v1U in the same three places (and a RADE2 button on `/mobile`); it starts RADE V2 (beta) on USB — see [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
 
+### FreeDV Reporter
+
+**📡 FreeDV Reporter** in the RADE panel opens a live list of the FreeDV stations on the band you are tuned to (from qso.freedv.org): callsign, locator, frequency, whether they are transmitting, their mode — **RADEV1** or **RADEV2** — and whom they last heard. A small **USB** or **LSB** after the frequency is the sideband the station's own FreeDV reports; only newer FreeDV versions with rig control send it.
+
+Click a station's frequency to tune to it. With RADE on, the decoder follows the station: a **RADEV2** station starts **RADE-v2U**; a **RADEV1** station starts **RADE-v1L** or **RADE-v1U** on the sideband it reports or, when it reports none, on the usual one for the band (LSB below 10 MHz, USB above and on 60 m). A station that has not transmitted yet leaves RADE-v2U on if it is on.
+
 ### Panel indicator states
 
 | Indicator | Meaning |

@@ -1,12 +1,17 @@
 #!/bin/bash
 # ─────────────────────────────────────────────────────────────────────────────
 #  PhantomSDR-Plus  –  setup-rsp1a.sh
-#  Install the open-source driver chain for the SDRplay RSP1A, so that
-#  start-rsp1a.sh can run:
+#  Install every driver the SDRplay RSP1A (and its clones) can run on, so that
+#  all three RSP1A launchers work — start-rsp1a.sh, start-rsp1a-soapymiri.sh
+#  and start-rsp1a-mirisdr.sh:
 #
 #    1. build dependencies and SoapySDR, from the distribution's packages
-#    2. libmirisdr-5 and SoapyMiri, built from source (no distribution has them)
+#    2. libmirisdr-5 (with its miri_sdr tool) and SoapyMiri, built from source
+#       (no distribution has them)
 #    3. rx_tools (rx_sdr), built from source unless rx_sdr is already on PATH
+#    3b. SoapySDRPlay, built from source when SDRplay's own API is installed
+#       (it cannot be built without it, and the API itself is SDRplay's
+#       closed download from sdrplay.com, which we may not install for you)
 #    4. the msi2500 / msi001 kernel drivers blacklisted — they claim the RSP1A
 #       as a V4L2 radio before libusb can open it
 #    5. a udev rule, so the receiver runs without sudo
@@ -40,11 +45,41 @@ sdr_blacklist_modules /etc/modprobe.d/blacklist-msi2500.conf msi2500 msi001
 
 # The Mirics IDs libmirisdr-5 knows: RSP1, RSP1A, RSP2.
 sdr_udev_rule /etc/udev/rules.d/70-rsp1a.rules \
-    "SDRplay RSP1 / RSP1A / RSP2 (libmirisdr-5) — allow rx_sdr to open it without sudo." \
+    "SDRplay RSP1 / RSP1A / RSP2 (libmirisdr-5) — allow rx_sdr and miri_sdr to open it without sudo." \
     1df7:2500 1df7:3000 1df7:3010
 
 sdr_require_driver soapyMiri
+command -v miri_sdr >/dev/null 2>&1 || die "miri_sdr is not on PATH after building libmirisdr-5."
+
+# SoapySDRPlay (driver=sdrplay) needs SDRplay's closed API, which comes only
+# from sdrplay.com with a licence to accept. Built when the API is there;
+# otherwise say where to get it — the open drivers above run the RSP1A anyway.
+sdrplay_api_present() {
+    ls /usr/local/lib/libsdrplay_api.so* /usr/lib/libsdrplay_api.so* \
+       /usr/lib64/libsdrplay_api.so* /opt/sdrplay_api/lib/libsdrplay_api.so* >/dev/null 2>&1
+}
+SDRPLAY_DONE=0
+if sdrplay_api_present; then
+    # Last on purpose: if this build fails, the open drivers, the blacklist
+    # and the udev rule above are already in place.
+    sdr_build SoapySDRPlay https://github.com/pothosware/SoapySDRPlay3
+    sdr_require_driver sdrplay
+    SDRPLAY_DONE=1
+else
+    echo ""
+    yellow "── SoapySDRPlay: skipped — SDRplay's API is not installed ──"
+    echo "   start-rsp1a.sh then runs on the open driver (SoapyMiri), and"
+    echo "   start-rsp1a-soapymiri.sh / start-rsp1a-mirisdr.sh need nothing more."
+    echo "   For SDRplay's own driver as well: download the API for Linux from"
+    echo "   https://www.sdrplay.com/downloads/ , run its installer (accept the"
+    echo "   licence), then run ./setup-rsp1a.sh again."
+fi
 echo ""
-green "SDRplay RSP1A ready (libmirisdr-5). Plug it in, then:"
-echo "    SoapySDRUtil --find=\"driver=soapyMiri\""
-echo "    ./start-rsp1a.sh"
+green "SDRplay RSP1A ready. Plug it in, then start it with one of:"
+if [ "$SDRPLAY_DONE" = 1 ]; then
+    echo "    ./start-rsp1a.sh             SDRplay API (default)"
+else
+    echo "    ./start-rsp1a.sh             SoapyMiri until SDRplay's API is installed (default)"
+fi
+echo "    ./start-rsp1a-soapymiri.sh   always rx_sdr + SoapyMiri"
+echo "    ./start-rsp1a-mirisdr.sh     always miri_sdr, 8-bit"

@@ -880,7 +880,7 @@ unit_label() {
 # restart at the end runs the right file.
 running_receiver_script() {
     local pid argv0 path cwd
-    local re='^start-(rx888mk2|airspyhf|rtl|rsp1a|fobos|fobos-hf|hackrf)\.sh$'
+    local re='^start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh$'
     while read -r pid; do
         [ -n "$pid" ] || continue
         { IFS= read -r -d '' argv0 && IFS= read -r -d '' path; } \
@@ -895,7 +895,7 @@ running_receiver_script() {
         esac
         printf '%s\n' "$path"
         return 0
-    done < <(pgrep -f 'start-(rx888mk2|airspyhf|rtl|rsp1a|fobos|fobos-hf|hackrf)\.sh' 2>/dev/null)
+    done < <(pgrep -f 'start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh' 2>/dev/null)
     return 1
 }
 
@@ -3328,6 +3328,7 @@ case $option in
     *) TOML="<your_sdr>.toml" ;;
 esac
 echo "      nano $PHANTOM_DIR/$TOML"
+[ "$option" = 3 ] && echo "      (start-rsp1a-soapymiri.sh / start-rsp1a-mirisdr.sh: config-rsp1a-soapymiri.toml / config-rsp1a-mirisdr.toml)"
 
 echo ""
 echo "🚀 2. Start the receiver — the launcher for your SDR handles the driver,"
@@ -3336,7 +3337,9 @@ echo "      cd $PHANTOM_DIR"
 case $option in
     1) echo "      ./start-rx888mk2.sh" ;;
     2) echo "      ./start-rtl.sh"      ;;
-    3) echo "      ./start-rsp1a.sh"    ;;
+    3) echo "      ./start-rsp1a.sh             (SDRplay API when installed, else SoapyMiri)"
+       echo "      ./start-rsp1a-soapymiri.sh   (always rx_sdr + SoapyMiri, own config)"
+       echo "      ./start-rsp1a-mirisdr.sh     (always miri_sdr, 8-bit, own config)" ;;
     5) echo "      ./start-fobos-hf.sh   (HF1/HF2, 0-25 MHz)  or  ./start-fobos.sh   (RF)" ;;
     6) echo "      ./start-airspyhf.sh" ;;
     7) echo "      ./start-hackrf.sh" ;;

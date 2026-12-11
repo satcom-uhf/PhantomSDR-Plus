@@ -3971,14 +3971,25 @@
     return isLsb ? "radel" : "radeu";
   }
 
-  // QSY from the FreeDV Reporter list. RADE stays on, switched to the band
-  // plan's sideband for where we landed (RADEL on 40 m, RADEU on 20 m), and
-  // the band is framed as "To Band" frames it: its edges, its brightness and
-  // contrast, its tuning step.
-  function radeReporterTune(hz) {
+  // QSY from the FreeDV Reporter list, and the band framed as "To Band"
+  // frames it (edges, brightness and contrast, tuning step). RADE stays on,
+  // on the decoder that matches the station: RADEV2 → RADE2; RADEV1 → RADEL
+  // or RADEU from the sideband its FreeDV reports, else the band plan's for
+  // where we landed (RADEL on 40 m, RADEU on 20 m). A station whose mode is
+  // not known (no transmission yet, or another FreeDV mode) leaves RADE2 on
+  // if it is on.
+  function _radeKeyForStation(hz, st) {
+    const v1 = st && st.sideband === "LSB" ? "radel"
+      : st && st.sideband === "USB" ? "radeu" : _radeBandPlanKey(hz);
+    const mode = st && st.txMode;
+    if (mode === "RADEV2") return "rade2";
+    if (mode === "RADEV1") return v1;
+    return selectedDecoder === "rade2" ? "rade2" : v1;
+  }
+  function radeReporterTune(hz, st) {
     tuneToUserFrequency(hz);
-    const key = _radeBandPlanKey(hz);
-    if (radeEnabled && selectedDecoder !== "rade2" && selectedDecoder !== key) {
+    const key = _radeKeyForStation(hz, st);
+    if (radeEnabled && selectedDecoder !== key) {
       selectedDecoder = key;
       activateSelectedDecoder();
     }
@@ -11932,7 +11943,7 @@
                     <ul style="font-size: 0.91rem; text-align: left;">
                     <b>Setup &amp; Configuration:</b>
                       <img
-                        src="https://img.shields.io/badge/version-6.1.0-cyan?logo=github"
+                        src="https://img.shields.io/badge/version-6.2.0-cyan?logo=github"
                         alt="Version"
                         class="inline-block align-middle ml-2"
                       />
