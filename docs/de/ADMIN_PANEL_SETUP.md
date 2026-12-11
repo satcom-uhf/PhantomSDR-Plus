@@ -22,7 +22,7 @@ Beide Dienste lesen ihre Konfiguration aus `admin_config.json`, das von `setup_a
 - **Dashboard** — Serverstatus in Echtzeit, CPU/RAM, Top-Prozesse, aktuelle Protokollausgabe, Terminal
 - **Konfigurationseditor** — beliebige `.toml`-, `.sh`-, `.json`-, `.h`- und `.cpp`-Dateien Ihrer Installation ansehen, bearbeiten und speichern
 - **Protokollanzeige** — jede Protokolldatei in Echtzeit verfolgen (SDR-Server, Admin-Panel, RADE, Absturz, Autorun, Proxy)
-- **Marker** — Frequenzmarker ansehen und bearbeiten
+- **Marker** — Ihre Frequenzmarker, der Stand von HFCC und EiBi, sofortiges Aktualisieren und die Blacklist
 - **Chatverlauf** — das WebSDR-Chatprotokoll ansehen, vollständig leeren oder einzelne Nachrichten löschen, ohne den Server neu zu starten
 - **Wasserfallnachricht** — ein dauerhaftes Banner an alle verbundenen Nutzer senden, in Echtzeit auf der Wasserfallanzeige sichtbar
 - **Nutzer** — Live-Liste der verbundenen Hörer mit Name oder Rufzeichen, Standort und IP-Adresse, Frequenz, Betriebsart und Dauer, einer ⚡-Kick-Schaltfläche und einem ⛔-Ban-▾-Menü (8, 16 oder 24 Stunden) sowie ⛔-Sperren ganzer Netze (AS-Nummer oder Providername) und einer Karte, wo sie sind
@@ -357,6 +357,16 @@ Das Panel **Waterfall Message** erlaubt es, ein dauerhaftes Textbanner in die Wa
 Klicken Sie auf **Clear**, um das Banner aus allen Wasserfällen zu entfernen. Der Nachrichtenzustand wird vom Admin-Panel im Speicher gehalten; er wird automatisch gelöscht, wenn der Panel-Prozess neu startet.
 
 ---
+
+## Marker
+
+Die Seite **Marker** kümmert sich um die Frequenzmarker des Wasserfalls: Ihre eigenen, die HFCC-Rundfunkliste und den EiBi-Sendeplan. Auf dem Hauptempfänger werden die Marker des Wasserfalls (`markers.json`) von `frequencylist/update-markers.sh` erzeugt, das cron alle 30 Minuten ausführt: aus Ihren eigenen Markern (`frequencylist/mymarkers.json`), den Decoder-Markern und der HFCC-Liste, abzüglich der Blacklist. Die Seite bearbeitet deshalb Ihre eigene Liste und die Blacklist, nie `markers.json` selbst, das der nächste Lauf überschreiben würde.
+
+- **STATUS** — die HFCC-Ausgabe (zum Beispiel B26), das Datum, an dem HFCC sie zuletzt aktualisiert hat, und wann sie hier heruntergeladen wurde; die EiBi-Saison, das Datum der EiBi-Datei und wann zuletzt geprüft wurde; und wie viele Marker auf dem Wasserfall sind: Ihre, die gezeigten HFCC-Marker (von allen HFCC-Einträgen) und die Summe, mit der Zeit der letzten Erzeugung.
+- **UPDATE NOW** — prüft HFCC und EiBi sofort (EiBi auch dann, wenn heute schon geprüft wurde) und erzeugt die Marker neu; die Zusammenfassung des Skripts erscheint unter dem Knopf. Ohne ihn geschieht dasselbe von selbst alle 30 Minuten, EiBi einmal am Tag.
+- **YOUR MARKERS** — Ihre Marker als Tabelle: Frequenz in kHz, Name und Modus (eine Liste bietet die Empfangs- und Decoder-Modi an; ein Decoder-Modus wie `FT8` startet beim Klick auf den Marker diesen Decoder). Suche nach Name, Modus oder kHz; **+ ADD MARKER** setzt oben eine leere Zeile ein; ✕ löscht eine Zeile. **SAVE** prüft zuerst jede Zeile (jede braucht eine Frequenz, einen Namen und einen Modus) und speichert nichts, solange eine falsch ist. Die vorige Datei bleibt in `frequencylist/backups/` (die letzten 20), die Liste wird nach Frequenz sortiert und die Marker werden neu erzeugt; der Empfänger zeigt sie innerhalb einer Minute. Ihr Marker hat Vorrang vor einem HFCC- oder Decoder-Marker auf derselben Frequenz.
+- **Weitere Empfänger** — mit einem zusätzlichen Empfänger (zum Beispiel 2 m) wechselt eine Liste neben dem Suchfeld zu ihm. Seine Marker sind seine eigene `instances/<id>/markers.json`, ohne HFCC-Liste und ohne Erzeugungsschritt, und werden so gespeichert, wie sie sind.
+- **BLACKLIST** — HFCC-Sender, die Sie nicht auf dem Wasserfall wollen, ein Name oder Namensteil pro Zeile (Groß- und Kleinschreibung egal). **PREVIEW** zeigt vor dem Speichern, welche HFCC-Marker entfernt (✕) oder gekürzt (✂, wo sich mehrere Sender eine Frequenz teilen) würden; **SAVE BLACKLIST** speichert und erzeugt die Marker neu. Ihre Marker, die Decoder-Marker und DRM-Marker werden nie entfernt.
 
 ## Systemgraphen
 

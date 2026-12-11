@@ -210,6 +210,12 @@ Al pulsar uno de ellos se selecciona el decodificador, se pone el decodificador 
 
 Un botón **RADE-v2U** está antes de RADE-v1L y RADE-v1U en los mismos tres lugares (y un botón RADE2 en `/mobile`); inicia RADE V2 (beta) en USB — consulte [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
 
+### FreeDV Reporter
+
+**📡 FreeDV Reporter** en el panel RADE abre una lista en directo de las estaciones FreeDV de la banda en la que está sintonizado (desde qso.freedv.org): indicativo, locator, frecuencia, si transmiten, su modo — **RADEV1** o **RADEV2** — y a quién escucharon por última vez. Un pequeño **USB** o **LSB** tras la frecuencia es la banda lateral que informa el propio FreeDV de la estación; solo lo envían las versiones recientes de FreeDV con control del equipo.
+
+Haga clic en la frecuencia de una estación para sintonizarla. Con RADE activo, el decodificador sigue a la estación: una estación **RADEV2** inicia **RADE-v2U**; una estación **RADEV1** inicia **RADE-v1L** o **RADE-v1U** en la banda lateral que informa o, si no informa ninguna, en la habitual de la banda (LSB por debajo de 10 MHz, USB por encima y en 60 m). Una estación que aún no ha transmitido deja RADE-v2U activo si lo está.
+
 ### Estados del indicador del panel
 
 | Indicador | Significado |

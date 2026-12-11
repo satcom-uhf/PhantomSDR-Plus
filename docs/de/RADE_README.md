@@ -210,6 +210,12 @@ Ein Druck wählt den Decoder aus, schaltet den Decoder ON, schließt das Popup, 
 
 Eine Taste **RADE-v2U** steht an denselben drei Stellen vor RADE-v1L und RADE-v1U (und eine RADE2-Taste auf `/mobile`); sie startet RADE V2 (beta) in USB — siehe [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
 
+### FreeDV Reporter
+
+**📡 FreeDV Reporter** im RADE-Panel öffnet eine Live-Liste der FreeDV-Stationen auf dem eingestellten Band (von qso.freedv.org): Rufzeichen, Locator, Frequenz, ob sie senden, ihre Betriebsart — **RADEV1** oder **RADEV2** — und wen sie zuletzt gehört haben. Ein kleines **USB** oder **LSB** hinter der Frequenz ist das Seitenband, das das FreeDV der Station selbst meldet; nur neuere FreeDV-Versionen mit Rig-Steuerung senden es.
+
+Ein Klick auf die Frequenz einer Station stimmt auf sie ab. Bei eingeschaltetem RADE folgt der Decoder der Station: eine **RADEV2**-Station startet **RADE-v2U**; eine **RADEV1**-Station startet **RADE-v1L** oder **RADE-v1U** auf dem gemeldeten Seitenband oder, wenn sie keines meldet, auf dem üblichen des Bandes (LSB unter 10 MHz, USB darüber und auf 60 m). Eine Station, die noch nicht gesendet hat, lässt RADE-v2U an, wenn es an ist.
+
 ### Zustände der Anzeige im Bedienfeld
 
 | Anzeige | Bedeutung |

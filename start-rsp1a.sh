@@ -23,8 +23,18 @@
 #    RX_DRIVER=miri|sdrplay       force a driver instead of detecting it
 #
 #  Drivers: ./setup-rsp1a.sh (or install.sh option 3) installs the open one,
-#  libmirisdr-5 + SoapyMiri. SDRplay's own API (instructions-for-rsp1a) works
-#  too — see RX_DRIVER in the configuration block.
+#  libmirisdr-5 + SoapyMiri, and SoapySDRPlay too when SDRplay's own API
+#  (instructions-for-rsp1a) is installed — see RX_DRIVER in the configuration
+#  block.
+#
+#  Three launchers drive the RSP1A (and its clones), each with its own config,
+#  so the brightness and other settings of each can be tuned on their own.
+#  They are the same receiver: running one stops whichever of them is running.
+#    start-rsp1a.sh            config-rsp1a.toml            SDRplay API when
+#                              installed, otherwise rx_sdr + SoapyMiri (default)
+#    start-rsp1a-soapymiri.sh  config-rsp1a-soapymiri.toml  always rx_sdr + SoapyMiri
+#    start-rsp1a-mirisdr.sh    config-rsp1a-mirisdr.toml    always miri_sdr (8-bit)
+#  Every start logs the exact receiver command line in logwebsdr.txt.
 #
 #  NOTE: not tested on RSP1A hardware — it reuses the exact control/watchdog
 #  logic validated on RX-888; only the receiver command/config differ. On the
@@ -61,6 +71,12 @@ fi
 if [ -f "$PHANTOMDIR/station.conf" ] && { [ -z "${INSTANCE:-}" ] || [ "${INSTANCE:-}" = "main" ]; }; then
     # shellcheck disable=SC1091
     . "$PHANTOMDIR/station.conf"
+    # The three RSP1A launchers are one receiver: the wizard's tuning for
+    # start-rsp1a.sh holds for its two siblings as well.
+    case "${STATION_LAUNCHER:-}" in
+        start-rsp1a.sh|start-rsp1a-soapymiri.sh|start-rsp1a-mirisdr.sh)
+            case "$(basename "$SELF")" in start-rsp1a*.sh) STATION_LAUNCHER="$(basename "$SELF")" ;; esac ;;
+    esac
     if [ "${STATION_LAUNCHER:-}" != "$(basename "$SELF")" ]; then
         unset STATION_FREQ STATION_SPS             # chosen for another receiver
     fi
@@ -346,7 +362,9 @@ kill_own() {
 # Writer first, then reader (spectrumserver): killing the reader first would
 # hand the writer a Broken-Pipe panic on the FIFO.
 kill_receivers() {
-    kill_own "$RX_COMM"
+    # Both programs that can hold the RSP1A, whichever launcher started it.
+    kill_own rx_sdr
+    kill_own miri_sdr
     sleep 1
     kill_own spectrumserver
     sleep 2
@@ -402,7 +420,9 @@ start_receiver() {
         # taskset execs into the target, so $! stays the real receiver PID — the
         # kill -0 check below and kill_own are unaffected.
         # shellcheck disable=SC2086
-        "${SS_TASKSET[@]}" "${RX_CMD[@]}" $RX_ARGS > "$FIFO" &
+        # The exact command line, so the log shows which driver and settings ran.
+        log "Receiver command: ${SS_TASKSET[*]:+${SS_TASKSET[*]} }${RX_CMD[*]} $RX_ARGS"
+        "${SS_TASKSET[@]}" "${RX_CMD[@]}" $RX_ARGS > "$FIFO" 9>&- &
         RX_PID=$!
         sleep 5
         if kill -0 "$RX_PID" 2>/dev/null; then
@@ -436,8 +456,8 @@ start_spectrumserver() {
     # send/receive failures, drops and connect errors don't match and pass
     # through. Process substitution (not a pipe) is used on purpose: with a
     # pipe, $! would be grep's PID and SS_PID would be wrong.
-    "${SS_TASKSET[@]}" "$SPECTRUM" --config "$CONFIG" < "$FIFO" \
-        > >(tee -a "$SRV_LOG" \
+    "${SS_TASKSET[@]}" "$SPECTRUM" --config "$CONFIG" < "$FIFO" 9>&- \
+        > >(exec 9>&-; tee -a "$SRV_LOG" \
             | grep --line-buffered -E '^\[WebSDROrg\]' \
             | grep --line-buffered -v -E '^\[WebSDROrg\] /~~orgstatus' \
             | { after_connect=0
@@ -493,14 +513,27 @@ rade_reason() {
 }
 
 rade_wanted() { [ "$(rade_state)" = "ok" ]; }
-rade_running() { pgrep -f "rade_helper\.py" >/dev/null 2>&1; }
+# PIDs matching a pgrep pattern that belong to this installation (or carry no
+# tag, started before the tag existed). A second copy of PhantomSDR-Plus on
+# this computer has its own RADE and DRM, which are none of our business.
+tree_pgrep() {
+    local pid tree
+    for pid in $(pgrep "$@" 2>/dev/null); do
+        tree="$(tree_of "$pid")"
+        [ -z "$tree" ] || [ "$tree" = "$PHANTOMDIR" ] || continue
+        echo "$pid"
+    done
+}
+rade_running() { [ -n "$(tree_pgrep -f "rade_helper\.py")" ]; }
 
 # The sidecar is a singleton on a fixed port that belongs to the main receiver,
 # so another instance's restart must not take it down.
 stop_rade() {
     [ -n "$INSTANCE" ] && return 0
-    pkill -9 -f "rade_helper\.py" 2>/dev/null
-    killall -KILL lpcnet_demo 2>/dev/null
+    local pids
+    pids="$(tree_pgrep -f "rade_helper\.py") $(tree_pgrep -x lpcnet_demo)"
+    # shellcheck disable=SC2086
+    [ -n "${pids// /}" ] && kill -KILL $pids 2>/dev/null
     sleep 1
 }
 
@@ -508,7 +541,7 @@ start_rade() {
     rade_wanted || return 0
     rade_running && return 0
     log "[RADE] sidecar starting at $(date --rfc-email)"
-    python3 "$RADE" >> "$RADE_LOG" 2>&1 &
+    python3 "$RADE" >> "$RADE_LOG" 2>&1 9>&- &
     disown 2>/dev/null
 }
 
@@ -534,21 +567,27 @@ drm_reason() {
 }
 
 drm_wanted() { [ "$(drm_state)" = "ok" ]; }
-drm_running() { pgrep -f "autorun/drm-helper\.js" >/dev/null 2>&1; }
+drm_running() { [ -n "$(tree_pgrep -f "autorun/drm-helper\.js")" ]; }
 
 # A singleton on a fixed port that belongs to the main receiver; its decoders
 # (one ubersdr-drm per listener) go with it.
 stop_drm() {
     [ -n "$INSTANCE" ] && return 0
-    pkill -f "autorun/drm-helper\.js" 2>/dev/null
-    pkill -9 -f "drm/bin/ubersdr-drm" 2>/dev/null
+    local pids
+    pids="$(tree_pgrep -f "autorun/drm-helper\.js")"
+    # shellcheck disable=SC2086
+    [ -n "$pids" ] && kill $pids 2>/dev/null
+    pids="$(tree_pgrep -f "drm/bin/ubersdr-drm")"
+    # shellcheck disable=SC2086
+    [ -n "$pids" ] && kill -KILL $pids 2>/dev/null
+    return 0
 }
 
 start_drm() {
     drm_wanted || return 0
     drm_running && return 0
     log "[DRM] helper starting at $(date --rfc-email)"
-    node "$DRM_HELPER" >> "$DRM_LOG" 2>&1 &
+    node "$DRM_HELPER" >> "$DRM_LOG" 2>&1 9>&- &
     disown 2>/dev/null
 }
 
@@ -614,6 +653,8 @@ watchdog_loop() {
 
 # ── watchdog entry point (the detached process) ──────────────────────────────
 watchdog_main() {
+    # Every child is started with 9>&- so none of them inherits this lock: a
+    # receiver that outlived a stop must not block the next watchdog.
     exec 9>"$LOCK"
     if command -v flock >/dev/null 2>&1 && ! flock -n 9; then
         echo "$(basename "$SELF"): another watchdog is already running — exiting" >&2
@@ -666,6 +707,24 @@ launch() {
     [ -f "$STOP" ] && bash "$STOP" "$PHANTOMSDR_INSTANCE" >/dev/null 2>&1
     sleep 5                        # let the device fully release after a kill
 
+    # A process that survived the stop (a receiver stuck in the USB driver,
+    # most often) would keep the old watchdog lock, and the new watchdog would
+    # quietly exit as "already running". Try the stop once more, then refuse
+    # to start and name what is left instead of starting nothing.
+    if command -v flock >/dev/null 2>&1 && [ -e "$LOCK" ] && ! flock -n "$LOCK" true 2>/dev/null; then
+        [ -f "$STOP" ] && bash "$STOP" "$PHANTOMSDR_INSTANCE" >/dev/null 2>&1
+        sleep 3
+        if ! flock -n "$LOCK" true 2>/dev/null; then
+            echo "  ✖ cannot start: these processes of the old run are still alive:"
+            for i in $(fuser "$LOCK" 2>/dev/null); do
+                echo "      $(ps -o pid=,stat=,args= -p "$i" 2>/dev/null | cut -c1-100)"
+            done
+            echo "    A process in state D is stuck in the USB driver: unplug the receiver"
+            echo "    and plug it back in (or reboot), then start again."
+            exit 1
+        fi
+    fi
+
     # Mirror only what this run appends (-n 0), started before the watchdog so
     # no line is missed. -F survives the log being rotated out from under us.
     if [ "$quiet" != "quiet" ] && command -v tail >/dev/null 2>&1; then
@@ -673,6 +732,10 @@ launch() {
         echo "  ────────────────────────────────────────────────────────────"
         tail -n 0 -F "$LOG" 2>/dev/null &
         tail_pid=$!
+        # Take the mirror down with the launcher whichever way it ends (Ctrl-C,
+        # closed terminal, kill), so no orphaned tail is left following the log.
+        trap 'kill "$tail_pid" 2>/dev/null' EXIT
+        trap 'exit 130' INT; trap 'exit 129' HUP; trap 'exit 143' TERM
     else
         echo "PhantomSDR-Plus ($RX_LABEL${INSTANCE:+, instance $INSTANCE}) starting in the background."
         echo "Progress is logged to: $LOG"
@@ -706,6 +769,16 @@ launch() {
             if tail -n 60 "$LOG" 2>/dev/null | grep -qE '^\[WebSDROrg\] (ping )?#[0-9]+ OK'; then
                 org_state="ok"; break
             fi
+        done
+    fi
+
+    # RADE and DRM start a moment after the server, so give them 2 s (and up
+    # to 10 s while either is still coming up) before the status report.
+    if [ "$up" = 1 ]; then
+        for i in $(seq 1 10); do
+            sleep 1
+            [ "$i" -lt 2 ] && continue
+            { ! rade_wanted || rade_running; } && { ! drm_wanted || drm_running; } && break
         done
     fi
 

@@ -128,6 +128,7 @@ fi
 # ---------------------------------------------------------------------------
 KIWI_TOML_FILES=(config.toml config-rx888mk2.toml config-airspyhf.toml \
                  config-rtl.toml config-rsp1a.toml \
+                 config-rsp1a-soapymiri.toml config-rsp1a-mirisdr.toml \
                  config-fobos.toml config-fobos-hf.toml config-hackrf.toml)
 
 for toml in "${KIWI_TOML_FILES[@]}"; do

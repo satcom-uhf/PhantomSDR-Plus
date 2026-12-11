@@ -16,7 +16,7 @@
 #    ./update.sh --check           report only, never ask (for cron)
 #    ./update.sh --apply           actually update, asking about your own edits
 #    ./update.sh --apply --yes     unattended; anything you edited is KEPT
-#    ./update.sh --ref v6.1.0      a tag, branch or commit instead of main
+#    ./update.sh --ref v6.2.0      a tag, branch or commit instead of main
 #    ./update.sh --from FILE|DIR   the new version from a .tar.gz / .zip or a
 #                                  folder (a USB stick, a download) — no network
 #    ./update.sh --apply --prune   also offer to delete files GitHub removed
@@ -1006,7 +1006,7 @@ owns_path() {
 # names a launcher — "nano start-rtl.sh" in this very tree — is not one.
 running_receiver_script() {
     local pid argv0 path cwd
-    local re='^start-(rx888mk2|airspyhf|rtl|rsp1a|fobos|fobos-hf|hackrf)\.sh$'
+    local re='^start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh$'
     while read -r pid; do
         [ -n "$pid" ] || continue
         { IFS= read -r -d '' argv0 && IFS= read -r -d '' path; } \
@@ -1022,7 +1022,7 @@ running_receiver_script() {
         owns_path "$path" || continue
         printf '%s\n' "$path"
         return 0
-    done < <(pgrep -f 'start-(rx888mk2|airspyhf|rtl|rsp1a|fobos|fobos-hf|hackrf)\.sh' 2>/dev/null)
+    done < <(pgrep -f 'start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh' 2>/dev/null)
     return 1
 }
 
