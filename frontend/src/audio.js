@@ -1,4 +1,5 @@
 import { createDecoder, firdes_kaiser_lowpass } from './lib/wrappers'
+import { countBytes } from './lib/netStats.js'
 import { DiversityCombiner } from './diversity'
 import { RemoteSource } from './remoteSource'
 import { KiwiSource } from './kiwiSource'
@@ -141,6 +142,24 @@ const _decoderWorker = new Worker(
 
 let _workerReqId = 0;
 const _workerPending = new Map();
+
+// ── AudioContext kept across a receiver switch (lib/rxSwitch.js, main.js) ──
+// When the page is taken down to open another receiver of this station in
+// place, stop() parks its running context here instead of closing it, and the
+// next page's init() takes it back when the rate fits. A context the browser
+// let run stays running, so the new page needs no "Tap to enable audio" click,
+// also in Chrome. The worklet module is registered once per context, so the
+// contexts that already have it are remembered.
+let _handoffCtx = null;
+const _workletCtxs = new WeakSet();
+function _takeHandoffCtx(sampleRate, nativeRate) {
+  const ctx = _handoffCtx;
+  _handoffCtx = null;
+  if (!ctx) return null;
+  if (ctx.state !== 'closed' && (nativeRate || ctx.sampleRate === sampleRate)) return ctx;
+  try { if (ctx.state !== 'closed') ctx.close(); } catch (_) {}
+  return null;
+}
 
 _decoderWorker.onmessage = ({ data }) => {
   const p = _workerPending.get(data.id);
@@ -1579,8 +1598,15 @@ async init() {
         if (this.convolverNode) this.convolverNode.disconnect();
         if (this.humNotch50) this.humNotch50.disconnect();
         if (this.humNotch60) this.humNotch60.disconnect();
-        
-        this.audioCtx.close();
+
+        // A receiver switch in place (main.js): the next page takes this
+        // running context over instead of asking for a click again.
+        if (typeof window !== 'undefined' && window.__phantomRxSwitching && this.audioCtx.state === 'running') {
+          try { if (_handoffCtx && _handoffCtx !== this.audioCtx && _handoffCtx.state !== 'closed') _handoffCtx.close(); } catch (_) {}
+          _handoffCtx = this.audioCtx;
+        } else {
+          this.audioCtx.close();
+        }
       } catch (e) {
         console.warn('Error closing audio context:', e);
       }
@@ -3357,9 +3383,9 @@ setAGC(newAGCSpeed) {
     // below then forces the fallback path automatically, because the worklet
     // cannot resample. Opt-in: this is a comparison, not a default.
     try {
-      this.audioCtx = nativeRate
+      this.audioCtx = _takeHandoffCtx(sampleRate, nativeRate) || (nativeRate
         ? new AudioContext()
-        : new AudioContext({ sampleRate: sampleRate })
+        : new AudioContext({ sampleRate: sampleRate }))
     } catch {
       this._clearInitTimeout()
       if (this.resolvePromise) this.resolvePromise()
@@ -4098,6 +4124,7 @@ setAGC(newAGCSpeed) {
   }
 
   socketMessage(event) {
+    countBytes('audio', event.data)
     // Arrival time before any work, so decode cost does not count as jitter.
     this._arrivalAt = performance.now() / 1000;
     if (event.data instanceof ArrayBuffer) {
@@ -6722,6 +6749,11 @@ js8Pending() {
         if (!this.audioCtx.audioWorklet || !WorkletCtor) {
           throw new Error('AudioWorklet not available');
         }
+        if (!this._streamWorkletModuleLoaded && _workletCtxs.has(this.audioCtx)) {
+          // A context handed over from the previous page (receiver switch)
+          // already has the processor registered; adding it again would fail.
+          this._streamWorkletModuleLoaded = true;
+        }
         if (!this._streamWorkletModuleLoaded) {
           stage = 'addModule(URL)';
           try {
@@ -6739,6 +6771,7 @@ js8Pending() {
             await this.audioCtx.audioWorklet.addModule('./audio-stream-worklet.js');
           }
           this._streamWorkletModuleLoaded = true;
+          _workletCtxs.add(this.audioCtx);
         }
         stage = 'construct-node';
         const node = new WorkletCtor(this.audioCtx, 'phantomsdr-audio-stream', {

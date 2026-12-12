@@ -13,6 +13,7 @@
   //                                          [] when the toggle is off / closed
   //   close
   import { createEventDispatcher, onDestroy, onMount, tick } from "svelte";
+  import { srDialog } from "./a11y.js";
 
   export let dataUrl = "/eibi.json";
   export let lowHz = 0;        // this receiver's range
@@ -431,6 +432,7 @@
   style={pos ? `left:${pos.x}px; top:${pos.y}px;` : "left:0; top:0; visibility:hidden;"}
   role="dialog"
   aria-label="EiBi Schedule"
+  use:srDialog
 >
   <!-- Title bar: drag handle -->
   <div class="sws-title flex items-center justify-between gap-2 px-4 pt-3 pb-2 cursor-move select-none" on:pointerdown={dragStart}>

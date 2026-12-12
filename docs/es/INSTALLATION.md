@@ -834,11 +834,11 @@ bash update.sh
 
 Descarga el árbol publicado, lo compara con el suyo e imprime un informe. Después pregunta **Update these files now?** — ENTER significa *no*, y entonces no se ha escrito absolutamente nada. Responda `y` y:
 
-1. detiene el receptor, el panel de administración, el proxy y el relay **de esta instalación** (otra instalación en el mismo ordenador sigue funcionando),
+1. detiene cada receptor, el panel de administración, el proxy y el relay **de esta instalación** (otra instalación en el mismo ordenador sigue funcionando),
 2. guarda cada archivo que va a sustituir en un archivo fechado en `update-backups/`,
 3. escribe los archivos nuevos,
 4. recompila solo lo que cambió — el servidor, la página o ambos — sin preguntar nada,
-5. vuelve a arrancar exactamente lo que detuvo.
+5. vuelve a arrancar exactamente lo que detuvo: cada receptor, cada uno como sí mismo (primero el principal), como hace `start-all.sh`; un receptor que usted había detenido sigue detenido.
 
 Hay tres tipos de archivo que se tratan de forma distinta:
 

@@ -835,11 +835,11 @@ bash update.sh
 
 Es lädt den veröffentlichten Stand herunter, vergleicht ihn mit Ihrem und gibt einen Bericht aus. Dann fragt es **Update these files now?** — ENTER bedeutet *nein*, und dann ist überhaupt nichts geschrieben worden. Antworten Sie `y`, dann:
 
-1. hält es Empfänger, Admin-Panel, Proxy und Relay **dieser Installation** an (eine andere Installation auf demselben Rechner läuft weiter),
+1. hält es jeden Empfänger, Admin-Panel, Proxy und Relay **dieser Installation** an (eine andere Installation auf demselben Rechner läuft weiter),
 2. sichert es jede Datei, die es ersetzen wird, in einem datierten Archiv in `update-backups/`,
 3. schreibt es die neuen Dateien,
 4. baut es nur neu, was sich geändert hat — Server, Webseite oder beides —, ohne etwas zu fragen,
-5. startet es genau das wieder, was es angehalten hat.
+5. startet es genau das wieder, was es angehalten hat: jeden Empfänger, jeden als sich selbst (den Hauptempfänger zuerst), wie `start-all.sh`; ein Empfänger, den Sie selbst angehalten hatten, bleibt angehalten.
 
 Drei Arten von Dateien werden unterschiedlich behandelt:
 

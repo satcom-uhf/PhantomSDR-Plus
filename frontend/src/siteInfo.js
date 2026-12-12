@@ -7,27 +7,37 @@
 // the users list address, the region filter) already sees the right receiver.
 import buildTime from '../site_information.json'
 
-let runtime = {}
-try {
-  runtime = window.__PHANTOM_SITE_INFO__ || {}
-} catch (e) {}
+function readRuntime () {
+  try {
+    return window.__PHANTOM_SITE_INFO__ || {}
+  } catch (e) {
+    return {}
+  }
+}
 
-export const siteInfo = { ...buildTime, ...runtime }
+// One object for the whole session: a receiver switch without a page reload
+// (reloadSiteInfo) refills it in place, so a module that kept a reference to
+// it reads the new receiver's values.
+export const siteInfo = {}
 
 // A typed "http://" in front of an address the file then prefixes again — an
 // older add-receiver.sh wrote exactly that — leaves "http://http://host:port/…",
 // and every fetch or link built from it fails (the receiver picker then shows
 // no buttons at all). Collapse a repeated scheme to its last one, for every
 // address in the file, before anything reads it.
-for (const [key, value] of Object.entries(siteInfo)) {
-  if (typeof value === 'string') {
-    siteInfo[key] = value.replace(/^\s*(?:https?:\/\/\s*)+(https?:\/\/)/i, '$1')
+function fill () {
+  for (const k of Object.keys(siteInfo)) delete siteInfo[k]
+  Object.assign(siteInfo, buildTime, readRuntime())
+  for (const [key, value] of Object.entries(siteInfo)) {
+    if (typeof value === 'string') {
+      siteInfo[key] = value.replace(/^\s*(?:https?:\/\/\s*)+(https?:\/\/)/i, '$1')
+    }
   }
 }
 export default siteInfo
 
-export const {
-  siteSysop,
+// Live bindings: reloadSiteInfo() assigns them again for another receiver.
+export let siteSysop,
   siteSysopEmailAddress,
   siteInformation,
   siteGridSquare,
@@ -47,8 +57,32 @@ export const {
   siteChatEnabled,
   siteRade,
   siteDrm,
-  siteRelay,
-} = siteInfo
+  siteRelay, siteCallsign
+
+function derive () {
+  siteSysop = siteInfo.siteSysop
+  siteSysopEmailAddress = siteInfo.siteSysopEmailAddress
+  siteInformation = siteInfo.siteInformation
+  siteGridSquare = siteInfo.siteGridSquare
+  siteCity = siteInfo.siteCity
+  siteHardware = siteInfo.siteHardware
+  siteSoftware = siteInfo.siteSoftware
+  siteReceiver = siteInfo.siteReceiver
+  siteReceiverURL = siteInfo.siteReceiverURL
+  siteAntenna = siteInfo.siteAntenna
+  siteAntennaURL = siteInfo.siteAntennaURL
+  siteNote = siteInfo.siteNote
+  siteIP = siteInfo.siteIP
+  siteStats = siteInfo.siteStats
+  siteSDRBaseFrequency = siteInfo.siteSDRBaseFrequency
+  siteSDRBandwidth = siteInfo.siteSDRBandwidth
+  siteRegion = siteInfo.siteRegion
+  siteChatEnabled = siteInfo.siteChatEnabled
+  siteRade = siteInfo.siteRade
+  siteDrm = siteInfo.siteDrm
+  siteRelay = siteInfo.siteRelay
+  siteCallsign = String(siteInfo.siteCallsign || '').trim().toUpperCase() || callsignOf(siteSysop)
+}
 
 // The callsign alone, for links that search by callsign (PSK Reporter's FT8 /
 // FT4 / JS8 maps, the WSPRnet log). siteSysop is free text: the station wizard
@@ -65,4 +99,14 @@ export function callsignOf (text) {
   const parts = t.split(',')
   return parts[parts.length - 1].trim()
 }
-export const siteCallsign = String(siteInfo.siteCallsign || '').trim().toUpperCase() || callsignOf(siteSysop)
+
+/**
+ * Re-read the site information after window.__PHANTOM_SITE_INFO__ changed (a
+ * switch to another receiver of this station without a page reload, main.js).
+ */
+export function reloadSiteInfo () {
+  fill()
+  derive()
+}
+
+reloadSiteInfo()

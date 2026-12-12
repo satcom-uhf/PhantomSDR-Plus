@@ -297,6 +297,8 @@ Sous **Recording Options**, le bouton **Plotter** à côté d'Audio, Video et Ar
 
 Certaines stations ont plus d'un récepteur — par exemple un pour les ondes courtes et un pour la bande des 2 m. Elles affichent dans l'en-tête de la page une ligne *Receivers:* avec un bouton par récepteur ; celui sur lequel vous êtes apparaît en jaune. Appuyer sur un autre bouton ouvre la page de ce récepteur, avec sa propre cascade, ses bandes, son chat et sa liste d'auditeurs. Sur la page /mobile, les mêmes boutons se trouvent dans la barre supérieure. Une station à un seul récepteur n'affiche pas cette ligne.
 
+**Sans recharger la page.** Le passage à un autre récepteur — par son bouton, par un clic sur sa bande Show All ou par une fréquence que lui seul couvre — se fait dans la même page, en une fraction de seconde : la page reste là où elle était à l'écran, le son continue sans demander de clic, et l'adresse change, de sorte que les boutons Précédent et Suivant du navigateur changent aussi de récepteur. La page /mobile et l'application Desktop rechargent toujours la page. Pour avoir ce comportement partout, ouvrez la page avec `?rxswitch=reload` à la fin de l'adresse ; `?rxswitch=inplace` rétablit le changement rapide.
+
 **Show All.** Après les boutons de récepteur se trouve une case **Show All**. Cochée, elle fait apparaître chaque autre récepteur de la station sous votre cascade — son spectre et sa cascade, avec ses propres marqueurs et sa propre échelle de fréquences, la ligne la plus récente en haut. Survolez-la pour lire la fréquence et le marqueur le plus proche ; un clic ouvre ce récepteur à cet endroit, dans le même onglet : sur un marqueur dans le mode du marqueur, ailleurs dans le mode donné par le plan de bande. Votre navigateur retient la case, décochée tant que vous ne la cochez pas, car chaque bande est un flux de cascade de plus (environ 10 Ko/s).
 
 **La vue que vous avez quittée est conservée.** Quand vous quittez la page d'un récepteur, son zoom, sa luminosité, son contraste, son mode et sa fréquence sont mémorisés. Sa bande sur l'autre page montre alors cette même partie de la bande, avec un petit ▼ vert là où vous étiez accordé ; le bouton dans l'en-tête de la bande affiche cette plage et **Full span** — appuyez dessus pour toute la plage du récepteur, et sur **Last view** pour revenir. Un clic sur une fréquence de cette vue rouvre le récepteur tel quel, avec le même zoom, les mêmes niveaux et le même mode, au lieu de toute sa plage.
@@ -557,6 +559,8 @@ Le manuel complet — chaque réglage, les postes pris en charge, comment on emp
 - la radio professionnelle bidirectionnelle
 - certaines communications par satellite
 
+**Largeur du filtre.** En dessous de 30 MHz, la FM s'ouvre sur 10 kHz. Au-dessus de 30 MHz (6 m, 4 m, 2 m, 70 cm et plus), elle s'ouvre sur le canal de 12,5 kHz, affiché **12.50 kHz** sous la fréquence. Un récepteur qui envoie son audio à 12 kHz démodule 11,96 kHz de ce canal, le maximum qu'il accepte, ce qui contient un signal FM complet au pas de 12,5 kHz. Une largeur que vous réglez en faisant glisser les bords du filtre est conservée et affichée telle quelle.
+
 ### USB (bande latérale supérieure)
 
 **Utilisé pour :**
@@ -666,6 +670,8 @@ Dans la zone de chat, et chaque fois qu'un curseur de réglage, une liste ou un 
 ### Lecteurs d'écran
 
 Les auditeurs aveugles ou malvoyants peuvent utiliser PhantomSDR-Plus avec un lecteur d'écran : NVDA, JAWS ou le Narrateur sous Windows, VoiceOver sur Mac et sur iPhone/iPad, TalkBack sous Android, Orca sous Linux, ChromeVox sous ChromeOS. Chaque bouton, curseur de réglage et liste a un nom parlé, et les fenêtres surgissantes ouvertes au clavier prennent le focus et le rendent à leur fermeture. Pour les auditeurs voyants, rien ne change à l'écran.
+
+Chaque fenêtre surgissante — Keyboard Shortcuts, Connected Users, User Statistics, System Resources, le choix de tonalité CTCSS, EiBi, la carte HFDL, le choix d'emoji et le pavé numérique de fréquence — est lue comme une fenêtre avec son nom. Ouverte au clavier, elle prend le focus ; **Échap** la ferme et le focus revient au bouton qui l'a ouverte. Les boutons qui ouvrent un panneau (l'analyseur audio, QRSS, FreeDV Reporter, le choix d'emoji, Open Additional Info) disent s'il est ouvert.
 
 Ces raccourcis fonctionnent partout dans la page, même pendant la saisie dans un champ :
 

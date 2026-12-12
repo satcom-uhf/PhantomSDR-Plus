@@ -833,11 +833,11 @@ bash update.sh
 
 It downloads the published tree, compares it with yours and prints a report. Then it asks **Update these files now?** — ENTER means *no*, and then nothing at all has been written. Answer `y` and it:
 
-1. stops the receiver, the admin panel, the proxy and the relay **of this installation** (another installation on the same computer keeps running),
+1. stops every receiver, the admin panel, the proxy and the relay **of this installation** (another installation on the same computer keeps running),
 2. saves every file it is about to replace in a dated archive in `update-backups/`,
 3. writes the new files,
 4. rebuilds only what changed — the server, the web page, or both — without asking anything,
-5. starts again exactly what it stopped.
+5. starts again exactly what it stopped: every receiver, each as itself (the main receiver first), as `start-all.sh` does; a receiver you had stopped yourself stays stopped.
 
 Three kinds of file are treated differently:
 

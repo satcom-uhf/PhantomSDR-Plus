@@ -61,7 +61,17 @@ export function coverage (settings) {
  * sends; audio.js _cwWindow() moves the whole window by it for CW / CW-L.
  */
 export function tune (audio, frequency, mode, settings) {
-  const def = DEMOD_DEFAULTS[mode] || DEMOD_DEFAULTS.USB
+  let def = DEMOD_DEFAULTS[mode] || DEMOD_DEFAULTS.USB
+  // FM above 30 MHz (VHF/UHF): the 12.5 kHz channel (±6.25 kHz), or the
+  // widest window the server takes at this audio rate, as App.svelte
+  // (_fmVhfHalf): a wider one is ignored and the audio stays where it was.
+  if (mode === 'FM' && Number(frequency) >= 30e6) {
+    const max = Number(audio && audio.trueAudioSps) || 0
+    const bin = settings && settings.fft_result_size ? settings.total_bandwidth / settings.fft_result_size : 0
+    const room = max > 0 && bin > 0 ? (max - 2 * bin) / 2 : 5950
+    const h = room >= 6250 ? 6250 : Math.floor(room / 10) * 10
+    def = { type: 'FM', offsets: [h, h] }
+  }
 
   const m = frequency
   const l = m - def.offsets[0]

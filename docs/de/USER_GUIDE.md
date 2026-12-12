@@ -298,6 +298,8 @@ Unter **Recording Options** zeichnet die Schaltfläche **Plotter** neben Audio, 
 
 Manche Stationen betreiben mehr als einen Empfänger — zum Beispiel einen für Kurzwelle und einen für das 2-m-Band. Sie zeigen im Seitenkopf eine Zeile *Receivers:* mit einer Schaltfläche pro Empfänger; der, auf dem Sie gerade sind, erscheint gelb. Ein Druck auf eine andere Schaltfläche öffnet die Seite dieses Empfängers, mit eigenem Wasserfall, eigenen Bändern, Chat und eigener Hörerliste. Auf der Seite /mobile sitzen dieselben Schaltflächen in der oberen Leiste. Eine Station mit nur einem Empfänger zeigt keine solche Zeile.
 
+**Ohne Neuladen der Seite.** Der Wechsel zu einem anderen Empfänger — über seine Taste, einen Klick auf seinen Show-All-Streifen oder eine Frequenz, die nur er abdeckt — geschieht in derselben Seite, in Sekundenbruchteilen: Die Seite bleibt, wo sie auf dem Bildschirm war, der Ton läuft weiter, ohne einen Klick zu verlangen, und die Adresse ändert sich, sodass auch die Zurück- und Vorwärts-Tasten des Browsers den Empfänger wechseln. Die Seite /mobile und die Desktop-App laden die Seite weiterhin neu. Wer das überall möchte, öffnet die Seite mit `?rxswitch=reload` am Ende der Adresse; `?rxswitch=inplace` bringt den schnellen Wechsel zurück.
+
 **Show All.** Hinter den Empfänger-Tasten steht ein Kästchen **Show All**. Ist es angehakt, erscheint jeder andere Empfänger der Station unter Ihrem Wasserfall — sein Spektrum und sein Wasserfall, mit eigenen Markern und eigener Frequenzskala, die neueste Zeile oben. Mit der Maus darüber lesen Sie Frequenz und nächsten Marker ab; ein Klick öffnet diesen Empfänger dort, im selben Tab: auf einem Marker in dessen Betriebsart, anderswo in der Betriebsart des Bandplans. Das Kästchen merkt sich Ihr Browser; es ist aus, bis Sie es anhaken, denn jeder Streifen ist ein weiterer Wasserfall-Datenstrom (etwa 10 KB/s).
 
 **Die verlassene Ansicht bleibt erhalten.** Wenn Sie die Seite eines Empfängers verlassen, werden Zoom, Helligkeit, Kontrast, Betriebsart und Frequenz gespeichert. Sein Streifen auf der anderen Seite zeigt dann genau diesen Teil des Bandes, mit einem kleinen grünen ▼ an der zuletzt eingestellten Frequenz; die Taste im Kopf des Streifens zeigt diesen Bereich und **Full span** — drücken Sie sie für den ganzen Bereich des Empfängers und **Last view**, um zurückzukehren. Ein Klick auf eine Frequenz in dieser Ansicht öffnet den Empfänger wieder genau so, mit demselben Zoom, denselben Pegeln und derselben Betriebsart, statt mit seinem ganzen Bereich.
@@ -557,6 +559,8 @@ Das vollständige Handbuch — jede Einstellung, die unterstützten Geräte, wie
 - kommerziellen Betriebsfunk
 - einige Satellitenverbindungen
 
+**Filterbreite.** Unter 30 MHz öffnet FM 10 kHz breit. Über 30 MHz (6 m, 4 m, 2 m, 70 cm und höher) öffnet es auf dem 12,5-kHz-Kanal, unter der Frequenz als **12.50 kHz** angezeigt. Ein Empfänger, der seinen Ton mit 12 kHz sendet, demoduliert davon 11,96 kHz, die größte Breite, die er annimmt; das fasst ein ganzes FM-Signal im 12,5-kHz-Raster. Eine Breite, die Sie durch Ziehen der Filterkanten einstellen, bleibt erhalten und wird so angezeigt, wie sie ist.
+
 ### USB (oberes Seitenband)
 
 **Verwendet für:**
@@ -666,6 +670,8 @@ Im Chatfeld, und immer wenn ein Regler, eine Liste oder ein Textfeld den Tastatu
 ### Screenreader
 
 Blinde und sehbehinderte Hörer können PhantomSDR-Plus mit einem Screenreader bedienen: NVDA, JAWS oder Sprachausgabe (Narrator) unter Windows, VoiceOver auf dem Mac und auf iPhone/iPad, TalkBack unter Android, Orca unter Linux, ChromeVox unter ChromeOS. Jede Schaltfläche, jeder Regler und jede Liste hat einen gesprochenen Namen, und Pop-up-Fenster, die über die Tastatur geöffnet werden, übernehmen den Fokus und geben ihn beim Schließen zurück. Für sehende Hörer ändert sich am Bildschirm nichts.
+
+Jedes Pop-up-Fenster — Keyboard Shortcuts, Connected Users, User Statistics, System Resources, die CTCSS-Tonauswahl, EiBi, die HFDL-Karte, die Emoji-Auswahl und der Ziffernblock für die Frequenz — wird als Fenster mit seinem Namen vorgelesen. Über die Tastatur geöffnet, erhält es den Fokus; **Escape** schließt es, und der Fokus kehrt zu der Taste zurück, die es geöffnet hat. Tasten, die ein Feld öffnen (der Audio-Analysator, QRSS, FreeDV Reporter, die Emoji-Auswahl, Open Additional Info), sagen, ob es offen ist.
 
 Diese Kürzel funktionieren überall auf der Seite, auch beim Tippen in einem Feld:
 

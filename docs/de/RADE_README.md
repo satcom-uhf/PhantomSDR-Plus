@@ -210,6 +210,8 @@ Ein Druck wählt den Decoder aus, schaltet den Decoder ON, schließt das Popup, 
 
 Eine Taste **RADE-v2U** steht an denselben drei Stellen vor RADE-v1L und RADE-v1U (und eine RADE2-Taste auf `/mobile`); sie startet RADE V2 (beta) in USB — siehe [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
 
+Wird während RADE läuft eine andere Betriebsart gewählt — eine Betriebsart-Taste (LSB, USB, AM, FM, CW …), das Modes-Pop-up oder die Tasten **l**, **u**, **a**, **q** und **f** —, schaltet sich RADE aus, als würde seine Taste erneut gedrückt, und der Empfänger geht in die gewählte Betriebsart. Eine andere RADE-Taste wechselt weiterhin zwischen den RADE-Decodern, und Betriebsartwechsel, die die Seite selbst vornimmt (der Bandplan beim Abstimmen, ein Link), lassen RADE laufen.
+
 ### FreeDV Reporter
 
 **📡 FreeDV Reporter** im RADE-Panel öffnet eine Live-Liste der FreeDV-Stationen auf dem eingestellten Band (von qso.freedv.org): Rufzeichen, Locator, Frequenz, ob sie senden, ihre Betriebsart — **RADEV1** oder **RADEV2** — und wen sie zuletzt gehört haben. Ein kleines **USB** oder **LSB** hinter der Frequenz ist das Seitenband, das das FreeDV der Station selbst meldet; nur neuere FreeDV-Versionen mit Rig-Steuerung senden es.

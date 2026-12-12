@@ -832,11 +832,11 @@ bash update.sh
 
 Preuzima objavljeno stablo, uspoređuje ga s vašim i ispisuje izvješće. Zatim pita **Update these files now?** — ENTER znači *ne*, i tada ništa nije zapisano. Odgovorite `y` i alat:
 
-1. zaustavlja prijemnik, administratorsku ploču, proxy i relay **ove instalacije** (druga instalacija na istom računalu nastavlja raditi),
+1. zaustavlja svaki prijemnik, administratorsku ploču, proxy i relay **ove instalacije** (druga instalacija na istom računalu nastavlja raditi),
 2. sprema svaku datoteku koju će zamijeniti u datiranu arhivu u `update-backups/`,
 3. zapisuje nove datoteke,
 4. ponovno gradi samo ono što se promijenilo — poslužitelj, stranicu ili oboje — bez ikakvih pitanja,
-5. ponovno pokreće točno ono što je zaustavio.
+5. ponovno pokreće točno ono što je zaustavio: svaki prijemnik, svaki kao sebe (najprije glavni), kao što to radi `start-all.sh`; prijemnik koji ste sami zaustavili ostaje zaustavljen.
 
 Tri vrste datoteka obrađuju se različito:
 

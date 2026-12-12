@@ -1,4 +1,5 @@
 import getColormap, { computeColormapArray } from './lib/colormaps.js'
+import { countBytes } from './lib/netStats.js'
 import { JitterBuffer, createWaterfallDecoder } from './lib/wrappers.js'
 import Denque from 'denque'
 import 'core-js/actual/set-immediate'
@@ -186,13 +187,16 @@ export default class SpectrumWaterfall {
       //this.redrawWaterfall()
       resizeTimeout = undefined
     }
-    window.addEventListener('resize', () => {
+    // Kept so stop() can remove it: a receiver switch without a page reload
+    // builds a new waterfall object (lib/backend.js), and each left one behind.
+    this._onWindowResize = () => {
       if (resizeTimeout) {
         clearTimeout(resizeTimeout)
       }
       //this.resizeCallback()
       //resizeTimeout = setTimeout(this.resizeCallback, 250)
-    })
+    }
+    window.addEventListener('resize', this._onWindowResize)
   }
 
   async init() {
@@ -305,6 +309,10 @@ export default class SpectrumWaterfall {
   }
 
   stop() {
+    if (this._onWindowResize) {
+      window.removeEventListener('resize', this._onWindowResize)
+      this._onWindowResize = null
+    }
     this.detailStop()
     // BUG FIX (RESOURCE LEAK): set flag so the rAF draw loop exits on its next
     // tick instead of running forever after the socket has been closed.
@@ -436,6 +444,7 @@ export default class SpectrumWaterfall {
   }
 
   socketMessage(event) {
+    countBytes('waterfall', event.data)
     if (event.data instanceof ArrayBuffer) {
       this.enqueueSpectrogram(event.data)
     }

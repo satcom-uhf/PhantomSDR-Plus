@@ -297,6 +297,8 @@ Under **Recording Options**, the **Plotter** button next to Audio, Video and Are
 
 Some stations run more than one receiver — for example one for HF and one for the 2 m band. They show a line *Receivers:* in the page header with one button per receiver; the one you are on is shown in yellow. Pressing another button opens that receiver's page, with its own waterfall, bands, chat and listener list. On the /mobile page the same buttons sit in the top bar. A station with a single receiver shows no such line.
 
+**No page reload.** Switching to another receiver — its button, a click on its Show All strip, or a frequency only it covers — happens in the same page, in a fraction of a second: the page stays where it was on the screen, the audio carries on without asking for a click, and the address changes, so the browser's Back and Forward buttons switch receivers too. The /mobile page and the Desktop app still load the page again. If you prefer that everywhere, open the page with `?rxswitch=reload` added to the address; `?rxswitch=inplace` brings the quick switch back.
+
 **Show All.** A **Show All** checkbox follows the receiver buttons. Tick it and every other receiver of the station appears under your waterfall — its spectrum and waterfall, with its own markers and frequency scale and the newest line at the top. Hover over it to read a frequency and the nearest marker; click to open that receiver there, in the same tab: on a marker in the marker's mode, elsewhere in the mode the band plan gives. The checkbox is remembered in your browser and is off until you tick it, because each strip is one more waterfall stream (about 10 KB/s).
 
 **The view you left is kept.** When you leave a receiver's page, its zoom, brightness, contrast, mode and frequency are remembered. Its strip on the other page then shows that same part of the band, with a small green ▼ where you were tuned; the button in the strip's header shows that range and **Full span** — press it for the receiver's whole range, and **Last view** to come back. Click a frequency inside that view and the receiver reopens on it, with the same zoom, levels and mode, instead of its whole range.
@@ -556,6 +558,8 @@ The full manual — every setting, the supported rigs, how the two sides are kep
 - Commercial two-way radio
 - Some satellite communications
 
+**Filter width.** FM opens 10 kHz wide below 30 MHz. Above 30 MHz (6 m, 4 m, 2 m, 70 cm and up) it opens on the 12.5 kHz channel, shown as **12.50 kHz** under the frequency. A receiver that sends its audio at 12 kHz demodulates 11.96 kHz of that channel, the widest it can take, which holds a whole 12.5 kHz FM signal. A width you set by dragging the filter edges is kept and shown as it is.
+
 ### USB (Upper Sideband)
 
 **Used for:**
@@ -665,6 +669,8 @@ In the chat box, and whenever a slider, a list or a text field has the keyboard 
 ### Screen Readers
 
 PhantomSDR-Plus can be used by blind and low-vision listeners with a screen reader: NVDA, JAWS or Narrator on Windows, VoiceOver on the Mac and on iPhone/iPad, TalkBack on Android, Orca on Linux, ChromeVox on ChromeOS. Every button, slider and list has a spoken name, and pop-up windows opened from the keyboard take the focus and give it back when they close. Nothing changes on the screen for sighted listeners.
+
+Every pop-up window — Keyboard Shortcuts, Connected Users, User Statistics, System Resources, the CTCSS tone picker, EiBi, the HFDL map, the emoji picker and the frequency number pad — is read as a window with its name. Opened from the keyboard, it takes the focus; **Escape** closes it and the focus goes back to the button that opened it. Buttons that open a panel (the audio analyser, QRSS, FreeDV Reporter, the emoji picker, Open Additional Info) say whether it is open.
 
 These shortcuts work anywhere on the page, also while typing in a field:
 

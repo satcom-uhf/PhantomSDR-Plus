@@ -210,6 +210,8 @@ Al pulsar uno de ellos se selecciona el decodificador, se pone el decodificador 
 
 Un botón **RADE-v2U** está antes de RADE-v1L y RADE-v1U en los mismos tres lugares (y un botón RADE2 en `/mobile`); inicia RADE V2 (beta) en USB — consulte [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
 
+Si elige otro modo mientras RADE funciona — un botón de modo (LSB, USB, AM, FM, CW …), la ventana Modes o las teclas **l**, **u**, **a**, **q** y **f** — RADE se apaga, como si volviera a pulsar su botón, y el receptor pasa al modo elegido. Otro botón RADE sigue cambiando entre los decodificadores RADE, y los cambios de modo que la página hace por sí sola (el plan de banda al sintonizar, un enlace) dejan RADE funcionando.
+
 ### FreeDV Reporter
 
 **📡 FreeDV Reporter** en el panel RADE abre una lista en directo de las estaciones FreeDV de la banda en la que está sintonizado (desde qso.freedv.org): indicativo, locator, frecuencia, si transmiten, su modo — **RADEV1** o **RADEV2** — y a quién escucharon por última vez. Un pequeño **USB** o **LSB** tras la frecuencia es la banda lateral que informa el propio FreeDV de la estación; solo lo envían las versiones recientes de FreeDV con control del equipo.
