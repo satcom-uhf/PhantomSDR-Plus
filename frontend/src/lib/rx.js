@@ -7,13 +7,22 @@
 // pull this tab's next request over to itself.
 //
 // On a single-receiver station there is no ?rx= and withRx() changes nothing.
-export const rx = (() => {
+export let rx = (() => {
   try {
     return new URLSearchParams(window.location.search).get('rx') || ''
   } catch (e) {
     return ''
   }
 })()
+
+/**
+ * Another receiver of this station, opened in place (lib/rxSwitch.js, main.js):
+ * every later withRx() and every module importing `rx` sees the new id (ES
+ * modules export a live binding).
+ */
+export function setRx (id) {
+  rx = String(id || '')
+}
 
 /** Append rx=<id> to a URL that may or may not already have a query. */
 export function withRx (url) {
@@ -27,10 +36,24 @@ export function withRx (url) {
  * Only a page tied to a receiver by ?rx= or the rx cookie asks: the default
  * receiver's info is already built in, so a plain visit costs no request.
  */
-export async function preloadSiteInfo () {
+/**
+ * Another receiver's site_information.json, fetched while this page still
+ * shows the current one (a switch in place, main.js), so the page can be
+ * replaced in one step without an empty moment. null when it cannot be read.
+ */
+export async function fetchSiteInfoFor (id) {
+  try {
+    const r = await fetch('/site_information.json?rx=' + encodeURIComponent(id), { cache: 'no-cache' })
+    return r.ok ? await r.json() : null
+  } catch (e) {
+    return null
+  }
+}
+
+export async function preloadSiteInfo (force = false) {
   let cookie = ''
   try { cookie = document.cookie } catch (e) {}
-  if (!rx && !/(^|;\s*)rx=/.test(cookie)) return
+  if (!force && !rx && !/(^|;\s*)rx=/.test(cookie)) return
   try {
     const r = await fetch(withRx('/site_information.json'), { cache: 'no-cache' })
     if (r.ok) window.__PHANTOM_SITE_INFO__ = await r.json()

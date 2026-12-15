@@ -343,7 +343,7 @@ Uredite sljedeća polja:
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.2.0",
+  "siteSoftware": "PhantomSDR-Plus v6.3.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -832,11 +832,11 @@ bash update.sh
 
 Preuzima objavljeno stablo, uspoređuje ga s vašim i ispisuje izvješće. Zatim pita **Update these files now?** — ENTER znači *ne*, i tada ništa nije zapisano. Odgovorite `y` i alat:
 
-1. zaustavlja prijemnik, administratorsku ploču, proxy i relay **ove instalacije** (druga instalacija na istom računalu nastavlja raditi),
+1. zaustavlja svaki prijemnik, administratorsku ploču, proxy i relay **ove instalacije** (druga instalacija na istom računalu nastavlja raditi),
 2. sprema svaku datoteku koju će zamijeniti u datiranu arhivu u `update-backups/`,
 3. zapisuje nove datoteke,
 4. ponovno gradi samo ono što se promijenilo — poslužitelj, stranicu ili oboje — bez ikakvih pitanja,
-5. ponovno pokreće točno ono što je zaustavio.
+5. ponovno pokreće točno ono što je zaustavio: svaki prijemnik, svaki kao sebe (najprije glavni), kao što to radi `start-all.sh`; prijemnik koji ste sami zaustavili ostaje zaustavljen.
 
 Tri vrste datoteka obrađuju se različito:
 
@@ -887,7 +887,7 @@ Svaka arhiva nosi i vlastiti `restore.sh`, za slučaj da je problem sam `update.
 ./update.sh --apply --yes     # nikada ne pita; svaka vaša izmijenjena datoteka OSTAJE
 ./update.sh --check           # samo izvješće, nikad pitanje — za cron (10 = čeka ažuriranje)
 ./update.sh --from FILE|DIR   # nova verzija iz .zip/.tar.gz ili mape — bez mreže
-./update.sh --ref v6.2.0      # oznaka, grana ili commit umjesto trenutnog stabla
+./update.sh --ref v6.3.0      # oznaka, grana ili commit umjesto trenutnog stabla
 ./update.sh --list-excludes   # ispisuje pravila "ne diraj" kako vrijede ovdje
 ./update.sh --verbose         # nabraja sve datoteke, ne samo prvih 40
 ```

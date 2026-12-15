@@ -24,7 +24,7 @@ Obje usluge čitaju konfiguraciju iz `admin_config.json`, koju zapisuje `setup_a
 - **Preglednik zapisnika** — praćenje bilo koje datoteke zapisnika u stvarnom vremenu (SDR poslužitelj, administratorska ploča, RADE, rušenja, autorun, proxy)
 - **Oznake** — vaše frekvencijske oznake, stanje HFCC-a i EiBi-ja, trenutno ažuriranje i crna lista
 - **Povijest razgovora** — pregled zapisnika WebSDR razgovora, potpuno brisanje ili uklanjanje pojedinačnih poruka bez ponovnog pokretanja poslužitelja
-- **Poruka na slapu** — emitiranje trajne poruke svim spojenim korisnicima, vidljive u stvarnom vremenu na prikazu slapa
+- **Poruka na slapu** — trajna poruka na slapu, za jedan prijemnik ili za sve, svaki prijemnik s vlastitim tekstom i bojom
 - **Korisnici** — živi popis spojenih slušatelja s imenom ili pozivnim znakom, lokacijom i IP adresom, frekvencijom, načinom i trajanjem, gumbom ⚡ Kick i izbornikom ⛔ Ban ▾ (8, 16 ili 24 sata), ⛔ zabranama cijelih mreža (AS broj ili ime pružatelja) te kartom njihovih položaja
 - **Brisanje poruka razgovora** — gumb 🗑 Delete koji odmah uklanja tu jednu poruku iz zapisnika
 - **Emitirane poruke na slapu** — omogućuje slanje trajnog tekstualnog natpisa na slap svakog spojenog korisnika
@@ -344,17 +344,17 @@ Kako to radi:
 
 ## Emitirane poruke na slapu
 
-Ploča **Waterfall Message** omogućuje slanje trajnog tekstualnog natpisa na prikaz slapa svakog spojenog korisnika bez diranja procesa poslužitelja.
+Stranica **Waterfall Message** postavlja trajni tekstualni natpis na slap svih slušatelja bez diranja procesa poslužitelja. Svaki prijemnik ima vlastitu poruku, pa HF i 2 m prijemnik mogu prikazivati različite.
 
 ### Slanje poruke
 
-1. Otvorite administratorsku ploču i idite na **Waterfall Message**.
-2. Upišite tekst poruke i odaberite boju (heksadecimalno, npr. `#ffdd00`).
-3. Kliknite **Send** — poruka se odmah pojavljuje u svim aktivnim prikazima slapa.
+1. Otvorite administratorsku ploču, idite na **Waterfall Message** i odaberite prijemnik pod **RECEIVER**: jedan prijemnik ili **All receivers** za istu poruku na svima. Kad odaberete jedan prijemnik, njegova trenutna poruka pojavi se u poljima.
+2. Upišite poruku (do 200 znakova) i odaberite boju teksta.
+3. Kliknite **BROADCAST** — poruka se pojavljuje na slapu tog prijemnika unutar 5 sekundi, bez ponovnog učitavanja stranice.
 
 ### Uklanjanje poruke
 
-Kliknite **Clear** da uklonite natpis sa svih slapova. Stanje poruke administratorska ploča drži u memoriji; briše se automatski ako se proces ploče ponovno pokrene.
+Odaberite prijemnik (ili **All receivers**) i kliknite **CLEAR**; natpis nestaje unutar 5 sekundi. Svaka poruka čuva se u vlastitom `wf-message.json` prijemnika (glavnog prijemnika u `frontend/dist/`, dodatnog prijemnika u `instances/<id>/www/`), pa ostaje i nakon ponovnog pokretanja dok je ne obrišete. Okvir desno prikazuje trenutnu poruku svakog prijemnika.
 
 ---
 
@@ -364,7 +364,7 @@ Stranica **Markers** brine o frekvencijskim oznakama vodopada: vašima, HFCC-ovo
 
 - **STATUS** — HFCC izdanje (na primjer B26), datum kad ga je HFCC zadnji put ažurirao i kad je ovdje preuzeto; EiBi sezona, datum EiBi datoteke i kad je zadnji put provjereno; te koliko je oznaka na vodopadu: vaših, prikazanih HFCC oznaka (od svih HFCC unosa) i ukupno, s vremenom zadnje izgradnje.
 - **UPDATE NOW** — odmah provjerava HFCC i EiBi (EiBi i ako je danas već provjeren) i ponovno gradi oznake; sažetak skripte prikazuje se ispod gumba. Bez njega isto se događa samo svakih 30 minuta, EiBi jednom dnevno.
-- **YOUR MARKERS** — vaše oznake kao tablica: frekvencija u kHz, ime i način rada (popis nudi načine prijemnika i dekodera; način dekodera kao `FT8` pokreće taj dekoder kad se klikne oznaka). Pretraga po imenu, načinu ili kHz; **+ ADD MARKER** dodaje prazan redak na vrh; ✕ briše redak. **SAVE** najprije provjerava svaki redak (svaki treba frekvenciju, ime i način) i ne sprema ništa dok je neki pogrešan. Prethodnu datoteku čuva u `frequencylist/backups/` (zadnjih 20), sortira popis po frekvenciji i ponovno gradi oznake, koje prijemnik prikazuje unutar minute. Vaša oznaka ima prednost pred HFCC oznakom ili oznakom dekodera na istoj frekvenciji.
+- **YOUR MARKERS** — vaše oznake kao tablica: frekvencija u kHz, ime i način rada (popis nudi načine prijemnika i dekodera; način dekodera kao `FT8` pokreće taj dekoder kad se klikne oznaka). Pretraga po imenu, načinu ili kHz; **+ ADD MARKER** dodaje prazan redak na vrh; ✕ briše redak. **SAVE** najprije provjerava svaki redak (svaki treba frekvenciju, ime i način) i ne sprema ništa dok je neki pogrešan. Prethodnu datoteku čuva u `frequencylist/backups/` (zadnjih 20), sortira popis po frekvenciji i ponovno gradi oznake, koje prijemnik prikazuje unutar minute. Vaša oznaka ima prednost pred HFCC oznakom ili oznakom dekodera na istoj frekvenciji. **COLOUR** daje oznaci vlastitu boju na slapu: jednu s popisa ili bilo koju boju biračem pokraj njega; **Default (yellow)** zadržava uobičajenu žutu. Natpis oznake poprima tu boju, s crnim ili bijelim slovima da ostane čitljiv; HFCC oznake i oznake dekodera ostaju žute. Tablica ostaje poredana po frekvenciji: nova oznaka prelazi na svoje mjesto čim se upiše njezina frekvencija, a **SORT BY FREQUENCY** odmah poreda popis i spremi ga (korisno nakon ručnog uređivanja `mymarkers.json`).
 - **Drugi prijemnici** — s dodatnim prijemnikom (na primjer 2 m) popis pokraj polja za pretragu prebacuje na njega. Njegove oznake su njegov vlastiti `instances/<id>/markers.json`, bez HFCC popisa i bez izgradnje, i spremaju se takve kakve jesu.
 - **BLACKLIST** — HFCC postaje koje ne želite na vodopadu, jedno ime ili dio imena po retku (velika i mala slova nisu bitna). **PREVIEW** prije spremanja pokazuje koje bi HFCC oznake uklonila (✕) ili skratila (✂, gdje više postaja dijeli frekvenciju); **SAVE BLACKLIST** je sprema i ponovno gradi oznake. Vaše oznake, oznake dekodera i DRM oznake nikad se ne uklanjaju.
 
@@ -505,7 +505,7 @@ Daemon je namjerno lagan i radi na hardveru skromnih resursa (četverojezgreni i
 Kartica na **Dashboardu**, osvježava se svakih 30 sekundi (ili s **↻ refresh**):
 
 - **Prijamnici** — svaki prijamnik stanice (onaj na `public_port` i svaki iz `receivers.toml`): zelena točka i *on air, up 15h 5m* kad odgovara, crveni **OFF THE AIR** kad ne odgovara.
-- **RADE** — RADE V1 i RADE V2 (beta): *ready to decode* kad RADE sidecar (`rade_helper.py`) radi i ta je verzija instalirana, **NOT RUNNING** kad sidecar ne radi. Ako je RADE V2 dekoder postaje stariji od FreeDV-ova ispravka za postaje oko 62 Hz pored frekvencije, redak V2 dodaje *decoder outdated — run ./install_rade.sh*: pokrenite ga, a zatim ponovno pokrenite prijamnik.
+- **RADE** — RADE V1 i RADE V2: *ready to decode* kad RADE sidecar (`rade_helper.py`) radi i ta je verzija instalirana, **NOT RUNNING** kad sidecar ne radi. Ako je RADE V2 dekoder postaje stariji od FreeDV-ova ispravka za postaje oko 62 Hz pored frekvencije, redak V2 dodaje *decoder outdated — run ./install_rade.sh*: pokrenite ga, a zatim ponovno pokrenite prijamnik.
 - **Updates** — jednom dnevno ploča pita GitHub ima li PhantomSDR-Plus ili FreeDV-ov RADE V2 dekoder nešto novije od ove postaje, i prikazuje *update on GitHub (5 changes, latest 16 Nov) — run ./update.sh*, *newer version from FreeDV — run ./install_rade.sh, then restart the receiver* ili *up to date*. **↻ check now** pita odmah. Verziju postaje ploča zna iz `update.sh`, koji je zabilježi nakon svakog ažuriranja; postaja klonirana gitom i nikad ažurirana uspoređuje se preko gita, a svaka druga dobiva poruku da jednom pokrene `./update.sh`.
 - **Disk i mape zapisa** — slobodan prostor na disku instalacije (narančasto od 80 % zauzeća, crveno od 90 %), i veličina `logs/`, `logproxy/` i svake `instances/<id>/logs/`.
 - **Nedavna upozorenja** — ono što je nadzor upozorenja vidio od pokretanja ploče (vidi [Upozorenja](#upozorenja-e-pošta--telegram)), bez obzira je li poruka poslana.
@@ -673,7 +673,7 @@ Sve teme koriste iste fontove i iste veličine; mijenjaju se samo boje i završn
 | Proxy se pokvario nakon promjene mreže | Odnosi se samo na slučaj kad `sdr_host` još sadrži LAN IP — postavite ga na `127.0.0.1` i [Ponovno pokretanje ploče](#ponovno-pokretanje-ploče) |
 | Gumb za brisanje razgovora nema učinka | Provjerite pravo pisanja u datoteku zapisnika razgovora: `ls -l ~/PhantomSDR-Plus/chat.jsonl` |
 | Poruka na slapu se ne pojavljuje | Potvrdite da proxy radi (`./manage_admin.sh status`) i da je sučelje iz novije verzije koja uključuje iscrtavanje preklopa |
-| Poruka na slapu izgubljena nakon ponovnog pokretanja | Očekivano — stanje poruke je samo u memoriji; pošaljite je ponovno nakon ponovnog pokretanja ploče |
+| Poruka na slapu pojavljuje se samo na jednom prijemniku | Svaki prijemnik ima vlastitu poruku: odaberite **All receivers** pod RECEIVER ili je pošaljite svakom prijemniku zasebno |
 | „Start" u Spot Reportingu ne uspijeva / daemon se odmah gasi | Provjerite `autorun.log`. Obično nedostaje simbolička poveznica `autorun/node_modules` (`ln -sfn ../frontend/node_modules autorun/node_modules`) ili nije instaliran `taskset` (`sudo apt install -y util-linux`). |
 | Spot Reporting: daemon radi, ali `decodes` ostaje 0, a `autorun.log` pokazuje `504` / `tap closed 1006` | Audio odvod ne može doseći spectrumserver. Daemon automatski otkriva port iz konfiguracije **pokrenutog** poslužitelja; redak zapisnika `[autorun] tap backend: HOST:PORT` mora odgovarati vašem `[server] port`. Ako nije točan (ili poslužitelj nije radio pri pokretanju), zadajte ga u `autorun.json`: `"server": { "host": "127.0.0.1", "port": 9001 }`, zatim Stop→Start. |
 | **SAVE CONFIG** odbijen: „N slots at once exceeds cap of M (UTC hour …)" | MAX SLOTS ograničava slotove koji rade istodobno. Povećajte ga ili u SCHEDULE uklonite sate gdje je redak AT ONCE crven. |

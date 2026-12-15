@@ -66,7 +66,7 @@ Un marcador de frecuencia (las etiquetas amarillas sobre la cascada, de `markers
 | `PSK63`, `PSK125`, `BPSK31`/`63`/`125`, `QPSK31`/`63`/`125`, `CONTESTIA` | FLDIGI en esa variante y ese submodo | como arriba |
 | `PACKET`, `APRS` | FLDIGI en esa variante | el canal; 300 Bd (USB) por debajo de 30 MHz, 1200 Bd (FM) por encima |
 | `RADEU`, `RADE`, `FREEDV` / `RADEL` | FreeDV RADE V1 en banda lateral superior / inferior (`RADE` y `FREEDV` significan superior) | la frecuencia del dial |
-| `RADE2` | FreeDV RADE V2 (beta), siempre banda lateral superior | la frecuencia del dial |
+| `RADE2` | FreeDV RADE V2, siempre banda lateral superior | la frecuencia del dial |
 | `HFDL` | SERVICES · HFDL | la frecuencia del dial (USB; la señal HFDL está 1440 Hz por encima) |
 | `DSC`, `SELCALL` | SERVICES en DSC o HF Selcall | la frecuencia DSC o el canal Selcall (el dial va 1,7 kHz por debajo) |
 | `TIME`, `DCF77`, `MSF`, `RWM`, `WWV`, `WWVH` | SERVICES en Time Signals, con esa estación | la portadora (el dial va 1 kHz por debajo) |

@@ -49,7 +49,15 @@
     e.stopPropagation();
   }
 
-  onMount(() => panel && panel.focus());
+  // Focus into the keypad, and back where it was when the keypad closes
+  // (a screen reader stays inside it while it is open: aria-modal).
+  onMount(() => {
+    const back = document.activeElement;
+    if (panel) panel.focus();
+    return () => {
+      if (back && back.isConnected && typeof back.focus === "function") back.focus({ preventScroll: true });
+    };
+  });
 </script>
 
 <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
@@ -61,6 +69,7 @@
     bind:this={panel}
     class="w-64 rounded-lg border border-gray-600 bg-gray-800 p-3 shadow-2xl focus:outline-none"
     role="dialog"
+    aria-modal="true"
     aria-label="Enter frequency"
     tabindex="-1"
     on:keydown={onKey}

@@ -81,7 +81,7 @@ Sve naredbe koje sysop koristi za rad PhantomSDR-Plus stanice, grupirane po zada
 | `./update.sh --apply --yes` | Ažurira bez pitanja; svaka datoteka koju ste uredili ostaje sačuvana. | [Vodič za instalaciju](INSTALLATION.md#ostale-mogućnosti) |
 | `./update.sh --apply --prune` | Nudi i brisanje datoteka uklonjenih u izvornom repozitoriju. | [Vodič za instalaciju](INSTALLATION.md#pokretanje) |
 | `./update.sh --from FILE` | Uzima novu verziju iz `.zip`/`.tar.gz` ili mape — bez mreže. | [Vodič za instalaciju](INSTALLATION.md#ostale-mogućnosti) |
-| `./update.sh --ref v6.2.0` | Ažurira na oznaku, granu ili commit umjesto trenutnog stabla. | [Vodič za instalaciju](INSTALLATION.md#ostale-mogućnosti) |
+| `./update.sh --ref v6.3.0` | Ažurira na oznaku, granu ili commit umjesto trenutnog stabla. | [Vodič za instalaciju](INSTALLATION.md#ostale-mogućnosti) |
 | `./update.sh --list-excludes` | Prikazuje datoteke koje alat za ažuriranje nikad ne dira. | [Vodič za instalaciju](INSTALLATION.md#ostale-mogućnosti) |
 | `./update.sh --verbose` | Prikazuje sve datoteke, ne samo prvih 40. | [Vodič za instalaciju](INSTALLATION.md#ostale-mogućnosti) |
 | `./update.sh --restore LAST` | Vraća datoteke koje je zadnje ažuriranje prepisalo. | [Vodič za instalaciju](INSTALLATION.md#poništavanje-ažuriranja) |
@@ -155,7 +155,7 @@ Sve naredbe koje sysop koristi za rad PhantomSDR-Plus stanice, grupirane po zada
 | `sudo journalctl -u sdr-stats.service -f` | Prati njegov log. | [Poslužitelj statistike](../sdr-stats/readme_hr.md#upravljanje-uslugom) |
 | `curl http://localhost:9011/api/system-stats` | Provjerava odgovara li. | [Poslužitelj statistike](../sdr-stats/readme_hr.md#test-1-provjerite-api-krajnju-točku) |
 | `./install_rade.sh` | Instalira RADE / FreeDV sidecar (`install_rade_ubuntu22.sh` na Ubuntu 22.04). | [RADE README](RADE_README.md#instalacija--kraći-put) |
-| `cd ~/rade_c && git pull && cmake --build build` | Ažurira rade_c, dekoder za RADE V2 (beta); nove RADE2 veze koriste novu verziju. | [RADE README](RADE_README.md#rade-v2-beta--rade2) |
+| `cd ~/rade_c && git pull && cmake --build build` | Ažurira rade_c, dekoder za RADE V2; nove RADE2 veze koriste novu verziju. | [RADE README](RADE_README.md#rade-v2--rade2) |
 | `./rade.sh start` | Pokreće RADE sidecar s nadzornikom. | [RADE README](RADE_README.md#upravljanje-sidecarom) |
 | `./rade.sh stop` | Zaustavlja ga, zajedno s nadzornikom i procesima dekodiranja. | [RADE README](RADE_README.md#upravljanje-sidecarom) |
 | `./rade.sh restart` | Čisto ga zaustavlja i pokreće. | [RADE README](RADE_README.md#upravljanje-sidecarom) |

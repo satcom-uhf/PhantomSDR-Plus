@@ -28,8 +28,12 @@ export function sUnitLiftDb (frequencyHz) {
 import { siteInfo } from '../siteInfo.js'
 
 export const METER_GATE_ABOVE_HZ = 60e6
-const gateSetting = Number(siteInfo.siteSMeterGateDb)
-export const METER_GATE_DB = Number.isFinite(gateSetting) ? gateSetting : 0
+// Read at each call: the receiver (and its site information) can change
+// without a page reload.
+function gateDb () {
+  const g = Number(siteInfo.siteSMeterGateDb)
+  return Number.isFinite(g) ? g : 0
+}
 
 /**
  * Should the meters show 0? `wasGated` is the previous answer: the gate opens
@@ -37,10 +41,11 @@ export const METER_GATE_DB = Number.isFinite(gateSetting) ? gateSetting : 0
  * does not make the needle flicker.
  */
 export function meterGated (wasGated, frequencyHz, snrDb) {
-  if (!(METER_GATE_DB > 0)) return false
+  const gate = gateDb()
+  if (!(gate > 0)) return false
   if (!(Number(frequencyHz) > METER_GATE_ABOVE_HZ)) return false
   if (!Number.isFinite(snrDb)) return false
-  return wasGated ? snrDb < METER_GATE_DB : snrDb < METER_GATE_DB - 2
+  return wasGated ? snrDb < gate : snrDb < gate - 2
 }
 
 // The printed S-meter scales. Every face (round needle, digital bar, phone

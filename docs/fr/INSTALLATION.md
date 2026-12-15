@@ -343,7 +343,7 @@ Modifiez les champs suivants :
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.2.0",
+  "siteSoftware": "PhantomSDR-Plus v6.3.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -835,11 +835,11 @@ bash update.sh
 
 Il télécharge l'arborescence publiée, la compare à la vôtre et affiche un rapport. Il demande ensuite **Update these files now?** — ENTRÉE signifie *non*, et alors absolument rien n'a été écrit. Répondez `y` et il :
 
-1. arrête le récepteur, le panneau d'administration, le proxy et le relais **de cette installation** (une autre installation sur le même ordinateur continue de tourner),
+1. arrête chaque récepteur, le panneau d'administration, le proxy et le relais **de cette installation** (une autre installation sur le même ordinateur continue de tourner),
 2. enregistre chaque fichier qu'il va remplacer dans une archive datée dans `update-backups/`,
 3. écrit les nouveaux fichiers,
 4. recompile seulement ce qui a changé — le serveur, la page ou les deux — sans rien demander,
-5. redémarre exactement ce qu'il a arrêté.
+5. redémarre exactement ce qu'il a arrêté : chaque récepteur, chacun en tant que lui-même (le récepteur principal d'abord), comme le fait `start-all.sh` ; un récepteur que vous aviez arrêté vous-même reste arrêté.
 
 Trois sortes de fichiers sont traitées différemment :
 
@@ -890,7 +890,7 @@ Chaque archive contient aussi son propre `restore.sh`, pour le cas où `update.s
 ./update.sh --apply --yes     # ne demande jamais rien ; tout fichier modifié est CONSERVÉ
 ./update.sh --check           # rapport seul, jamais de question — pour cron (10 = mise à jour en attente)
 ./update.sh --from FILE|DIR   # la nouvelle version depuis un .zip/.tar.gz ou un dossier — sans réseau
-./update.sh --ref v6.2.0      # une étiquette, une branche ou un commit précis
+./update.sh --ref v6.3.0      # une étiquette, une branche ou un commit précis
 ./update.sh --list-excludes   # affiche les règles « ne pas toucher » telles qu'appliquées ici
 ./update.sh --verbose         # liste tous les fichiers, pas seulement les 40 premiers
 ```

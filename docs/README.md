@@ -26,7 +26,7 @@ PhantomSDR-Plus is a fork of PhantomSDR that provides a high-performance Softwar
 - **Several receivers, one page**: one computer can run two or more receivers at once — for example an RX-888 for HF and an RTL-SDR for 2 m — and listeners switch between them with buttons in the page header. Each receiver keeps its own waterfall, chat, markers, listener list and station details, and the S-meter reads VHF S-units (S9 = −93 dBm) above 30 MHz; with **Show All** the other receivers run live under the waterfall, a click opens one tuned there, and a frequency only another receiver covers opens that receiver by itself (see [Several Receivers](MULTI_RECEIVER.md))
 
 ### Signal Processing
-- **Multiple demodulation modes**: AM, FM, USB, LSB, CW, and more. A version 1 RADE decoder has also been implemented. RADE V2 (beta), the new waveform of FreeDV 3.0, is decoded too, with the RADE-v2U button.
+- **Multiple demodulation modes**: AM, FM, USB, LSB, CW, and more. A version 1 RADE decoder has also been implemented. RADE V2, the new waveform of FreeDV 3.0, is decoded too, with the RADE-v2U button.
 - **Synchronous AM detection**: Improved AM reception quality
 - **Noise reduction**: Advanced NR, NC (Noise Cancel), and NB (Noise Blanker)
 - **AGC options**: Multiple Automatic Gain Control modes

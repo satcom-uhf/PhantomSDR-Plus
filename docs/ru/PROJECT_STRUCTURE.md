@@ -36,7 +36,7 @@ PhantomSDR-Plus
 ├── instances                  # дополнительные приёмники, по папке на каждый (не в git) — см. docs/MULTI_RECEIVER.md
 ├── jsdsp
 ├── proxy.py                   # единственный публичный порт: страница, /admin, /rade, /stats, /relay и приёмники ?rx=
-├── rade_helper.py             # сайдкар RADE: V1 через ~/radae, V2 (beta) через ~/rade_c
+├── rade_helper.py             # сайдкар RADE: V1 через ~/radae, V2 через ~/rade_c
 ├── recompile.sh               # пересборка; --backend / --frontend / --both ничего не спрашивают
 ├── receivers.toml.example     # список приёмников для proxy.py — скопировать в receivers.toml
 ├── setup-https.sh             # https:// спереди: Caddy на 443 с сертификатом Let's Encrypt — см. docs/HTTPS.md
@@ -196,7 +196,7 @@ PhantomSDR-Plus
 - Структура компоновки
 - Оркестрация компонентов
 - **Ряд кнопок декодеров** — по одной кнопке на декодер на главной панели, сразу под селектором режимов; одно нажатие запускает декодер и открывает его окно, второе — останавливает. Он заменил прежний ряд полосы пропускания. RADE-v2U/RADE-v1L/RADE-v1U находятся в `lib/ModesSelector.svelte` — рядом с селектором режимов и во всплывающих окнах **Modes** и **Bands**.
-- **Строка версии** — «PhantomSDR+ | v6.2.0 original from github.com/sv1btl/PhantomSDR-Plus», адрес — ссылка; та же строка есть на странице /mobile. Номер версии и адрес находятся в `lib/version.js`; строка — указание авторства, на которое распространяется `ADDITIONAL_TERMS.md`.
+- **Строка версии** — «PhantomSDR+ | v6.3.0 original from github.com/sv1btl/PhantomSDR-Plus», адрес — ссылка; та же строка есть на странице /mobile. Номер версии и адрес находятся в `lib/version.js`; строка — указание авторства, на которое распространяется `ADDITIONAL_TERMS.md`.
 - **Масштабированная настольная страница** — в окнах шириной 640–1379 px `lib/uiZoom.js` уменьшает всю настольную раскладку по размеру окна вместо перехода на узкую; `frontend/postcss-desk-scaled.cjs` сохраняет там в силе правила Tailwind `md:`/`lg:` широкой раскладки, а координаты указателя делятся на коэффициент масштаба
 
 #### 2. Отображение водопада (`waterfall.js` + `lib/`)

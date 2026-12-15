@@ -10,22 +10,44 @@ let settings
 
 const location = window.location
 const baseUri = `${location.protocol.replace('http', 'ws')}//${location.host}`
-export const waterfall = new SpectrumWaterfall(baseUri + withRx('/waterfall'))
-export const audio = new SpectrumAudio(baseUri + withRx('/audio?v=' + CLIENT_VERSION))
-export const events = new SpectrumEvents(baseUri + withRx('/events'))
+// One set per receiver: built at load for this page's receiver, and again by
+// rebuildForReceiver() when the page switches to another receiver of the
+// station in place (main.js, lib/rxSwitch.js). Importers get live bindings,
+// so the new page uses the new set.
+export let waterfall, audio, events
 
-// This bundle is also what /mobile's "Mobile extended view" loads, so it runs
-// on handsets as well as desktops. Phones get the device's own sample rate,
-// with audio.js resampling the stream to match — see _wantsNativeContextRate()
-// for why that is worth doing there and not here. ?ctxrate= overrides either.
-try { audio.preferNativeContextRate = !!Device.isMobile } catch (e) {}
+function build () {
+  waterfall = new SpectrumWaterfall(baseUri + withRx('/waterfall'))
+  audio = new SpectrumAudio(baseUri + withRx('/audio?v=' + CLIENT_VERSION))
+  events = new SpectrumEvents(baseUri + withRx('/events'))
 
-// Expose live instances for browser-console debugging
-try {
-  window.audio = audio
-  window.waterfall = waterfall
-  window.events = events
-} catch (e) {}
+  // This bundle is also what /mobile's "Mobile extended view" loads, so it runs
+  // on handsets as well as desktops. Phones get the device's own sample rate,
+  // with audio.js resampling the stream to match — see _wantsNativeContextRate()
+  // for why that is worth doing there and not here. ?ctxrate= overrides either.
+  try { audio.preferNativeContextRate = !!Device.isMobile } catch (e) {}
+
+  // Expose live instances for browser-console debugging
+  try {
+    window.audio = audio
+    window.waterfall = waterfall
+    window.events = events
+  } catch (e) {}
+}
+build()
+
+/**
+ * Another receiver of this station, opened in place: the page (App.svelte) has
+ * already stopped the audio and the waterfall when it was taken down; the
+ * events socket is closed here, and a new set is built for the receiver that
+ * lib/rx.js now names.
+ */
+export function rebuildForReceiver () {
+  try { events.stop() } catch (e) {}
+  settings = undefined
+  _initDone = false
+  build()
+}
 
 let _initDone = false
 export function markInitDone () { _initDone = true }

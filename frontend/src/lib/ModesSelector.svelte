@@ -29,7 +29,7 @@
   };
   /** Called with the chosen mode string. */
   export let onSelect = () => {};
-  /** Called with "RADE2"/"RADEL"/"RADEU" — one-touch RADE decoder launch (RADE2 = V2 beta, USB). */
+  /** Called with "RADE2"/"RADEL"/"RADEU" — one-touch RADE decoder launch (RADE2 = V2, USB). */
   export let onRade = () => {};
   /** The decoder currently running: "rade2", "radel", "radeu", "ft8" … or "none". */
   export let activeDecoder = "none";
@@ -42,7 +42,7 @@
                     <h3 class="text-white text-base font-semibold">
                       Modes
                     </h3>
-                    <!-- RADE one-touch decoder launch: RADE2 (V2 beta, USB), then v1 -->
+                    <!-- RADE one-touch decoder launch: RADE2 (V2, USB), then v1 -->
                     <div class="flex items-center gap-1">
                       {#each [["RADE-v2U", "rade2", "RADE2"], ["RADE-v1L", "radel", "RADEL"], ["RADE-v1U", "radeu", "RADEU"]] as [label, key, mode]}
                         <button

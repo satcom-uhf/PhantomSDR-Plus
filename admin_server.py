@@ -1665,7 +1665,7 @@ html[data-theme=light]{color-scheme:light;}
     <div class="sidebar-logo">
       <div class="icon">📡</div>
       <div class="title">PHANTOM<span style="color:var(--amber)">SDR</span></div>
-      <div class="sub">ADMIN v6.2.0</div>
+      <div class="sub">ADMIN v6.3.0</div>
     </div>
     <div class="nav-section">
       <div class="nav-label">MAIN</div>
@@ -2189,13 +2189,14 @@ html[data-theme=light]{color-scheme:light;}
             <input id="mk-search" type="text" placeholder="Search name, mode or kHz" oninput="renderMarkersTable()" style="flex:1 1 180px;min-width:140px;">
             <button class="btn btn-green" onclick="addMarker()">+ ADD MARKER</button>
             <button class="btn btn-amber" id="mk-save-btn" onclick="saveMarkers()">💾 SAVE</button>
+            <button class="btn btn-blue" onclick="mkSortSave()" title="Put every marker in frequency order and save the file that way">⇅ SORT BY FREQUENCY</button>
             <button class="btn btn-blue" onclick="loadMarkers()">↻ RELOAD</button>
           </div>
           <div id="mk-note" style="font-size:.7rem;color:var(--text3);margin-bottom:.5rem;"></div>
           <div id="markers-save-msg" style="font-size:.72rem;margin-bottom:.4rem;"></div>
           <div style="overflow-x:auto;max-height:60vh;overflow-y:auto;">
             <table class="markers">
-              <thead><tr><th style="width:130px;">FREQUENCY (kHz)</th><th>NAME</th><th style="width:130px;">MODE</th><th style="width:50px;"></th></tr></thead>
+              <thead><tr><th style="width:130px;">FREQUENCY (kHz)</th><th>NAME</th><th style="width:130px;">MODE</th><th style="width:190px;">COLOUR</th><th style="width:50px;"></th></tr></thead>
               <tbody id="markers-tbody"></tbody>
             </table>
           </div>
@@ -2724,6 +2725,17 @@ html[data-theme=light]{color-scheme:light;}
             </div>
 
             <div style="margin-bottom:.6rem;">
+              <label style="font-size:.65rem;color:var(--text3);display:block;margin-bottom:.3rem;">RECEIVER</label>
+              <select id="wfmsg-rx" onchange="wfMsgPickRx()"
+                style="width:100%;background:var(--field);border:1px solid var(--border);
+                       color:var(--text);font-family:'Share Tech Mono',monospace;
+                       font-size:.8rem;padding:.4rem .6rem;border-radius:2px;outline:none;">
+                <option value="all">📡 All receivers</option>
+              </select>
+              <div style="font-size:.6rem;color:var(--text3);margin-top:.2rem;">Pick one receiver to give it its own message; "All receivers" writes the same message to every one.</div>
+            </div>
+
+            <div style="margin-bottom:.6rem;">
               <label style="font-size:.65rem;color:var(--text3);display:block;margin-bottom:.3rem;">MESSAGE (max 200 chars)</label>
               <textarea id="wfmsg-text"
                 style="width:100%;background:var(--deep);border:1px solid var(--border);
@@ -2760,18 +2772,19 @@ html[data-theme=light]{color-scheme:light;}
           <div class="card">
             <div class="card-header"><div class="dot"></div>STATUS &amp; NOTES</div>
             <div style="font-size:.75rem;color:var(--text2);line-height:2;">
-              <p>The message appears as a <span style="color:var(--green)">fixed dark banner at the top of the waterfall</span> for all connected users.</p>
+              <p>The message appears as a <span style="color:var(--green)">fixed dark banner at the top of the waterfall</span> for everyone listening on that receiver.</p>
               <br>
-              <p>&#9679; Stays visible until you click <strong style="color:var(--red)">CLEAR</strong>.</p>
-              <p>&#9679; Browsers poll every 10 s — message appears within 10 s of BROADCAST.</p>
-              <p>&#9679; Disappears within 10 s of CLEAR.</p>
+              <p>&#9679; Every receiver has its own message: pick it above, then BROADCAST or CLEAR.</p>
+              <p>&#9679; Stays visible until you click <strong style="color:var(--red)">CLEAR</strong>, also after a restart.</p>
+              <p>&#9679; Browsers poll every 5 s — message appears within 5 s of BROADCAST.</p>
+              <p>&#9679; Disappears within 5 s of CLEAR.</p>
               <p>&#9679; Users who connect after CLEAR never see it.</p>
               <p>&#9679; No page refresh required on either side.</p>
             </div>
 
             <div style="margin-top:1rem;padding:.6rem .8rem;border-radius:3px;border:1px solid var(--border);background:var(--deep);">
-              <div style="font-size:.6rem;color:var(--text3);letter-spacing:.15em;margin-bottom:.4rem;">CURRENT ACTIVE MESSAGE</div>
-              <div id="wfmsg-active" style="font-size:.85rem;color:var(--text3);word-break:break-word;min-height:1.4em;">—</div>
+              <div style="font-size:.6rem;color:var(--text3);letter-spacing:.15em;margin-bottom:.4rem;">CURRENT MESSAGE PER RECEIVER</div>
+              <div id="wfmsg-active" style="font-size:.8rem;color:var(--text3);word-break:break-word;min-height:1.4em;">—</div>
             </div>
 
             <div style="margin-top:.8rem;display:flex;gap:.5rem;">
@@ -3743,6 +3756,16 @@ async function saveJsonRaw() {
 // markers.json is rebuilt from it (with the decoder and HFCC markers) on Save.
 // An extra receiver: its own markers.json, edited directly.
 const MK_MODES = ['USB','LSB','AM','SAM','FM','WBFM','CW','FT8','FT4','FT2','JS8','WSPR','FST4W','MSK144','SSTV','FAX','NAVTEX','RTTY','RTTY-WX','RTTY-NAV','SITOR','PSK31','PSK63','PSK125','QPSK31','OLIVIA','CONTESTIA','MFSK16','MFSK32','MFSK64','DOMINOEX','THOR','THROB','HELL','MT63','PACKET','APRS','ALE','DSC','SELCALL','TIME','DCF77','MSF','RWM','WWV','WWVH','HFDL','DRM','RADEU','RADEL','RADE2','MORSE'];
+// A marker's colour on the waterfall; '' = the default yellow (no "color" key).
+const MK_COLORS = [['', 'Default (yellow)'], ['#ff4d4d', 'Red'], ['#ff9f1a', 'Orange'], ['#4ade80', 'Green'], ['#22d3ee', 'Cyan'], ['#60a5fa', 'Blue'], ['#c084fc', 'Purple'], ['#f472b6', 'Pink'], ['#ffffff', 'White']];
+function mkColorOk(c) { return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c); }
+function mkColorCell(m, i) {
+  const c = mkColorOk(m.color) ? m.color.toLowerCase() : '';
+  let opts = MK_COLORS.map(x => '<option value="' + x[0] + '"' + (x[0] === c ? ' selected' : '') + '>' + x[1] + '</option>').join('');
+  if (c && !MK_COLORS.some(x => x[0] === c)) opts += '<option value="' + c + '" selected>Custom ' + c + '</option>';
+  return '<td style="white-space:nowrap;"><select data-i="' + i + '" data-f="color" style="width:130px;border-left:12px solid ' + (c || '#facc15') + ';">' + opts + '</select>' +
+    ' <input type="color" title="Any colour" data-i="' + i + '" data-f="colorpick" value="' + (c || '#facc15') + '" style="width:34px;height:26px;padding:0;vertical-align:middle;cursor:pointer;"></td>';
+}
 let markersData = [];
 let markersDirty = false;
 let mkBuilt = true;
@@ -3791,6 +3814,7 @@ async function loadMarkers() {
   sel.value = rx;
   sel.style.display = rxs.length > 1 ? '' : 'none';
   markersData = (d.data || []).map(m => ({...m}));
+  markersData.sort(mkByFreq);
   markersDirty = false; mkBuilt = d.built !== false;
   document.getElementById('mk-note').textContent = d.ok === false ? d.msg :
     (mkBuilt ? 'Your own markers (' + d.file + '). They come first on the waterfall: an HFCC or decoder marker on the same frequency is left out. Saving rebuilds the waterfall markers at once.'
@@ -3798,6 +3822,42 @@ async function loadMarkers() {
   document.getElementById('mk-bl-card').style.display = mkBuilt ? '' : 'none';
   mkMsg('markers-save-msg', '', null);
   renderMarkersTable();
+}
+
+// The table is kept in frequency order (as SAVE writes the file); a new marker
+// without a valid frequency yet stays at the top until it gets one.
+function mkByFreq(a, b) {
+  const fa = Number(a.frequency), fb = Number(b.frequency);
+  const ka = isFinite(fa) && fa > 0, kb = isFinite(fb) && fb > 0;
+  if (ka !== kb) return ka ? 1 : -1;
+  return ka ? fa - fb : 0;
+}
+
+// The button: frequency order in the table, then saved, so the file on disk is
+// in that order too (a hand-edited file may not be). A marker still without a
+// frequency stops the save with the usual message.
+async function mkSortSave() {
+  document.getElementById('mk-search').value = '';
+  markersData.sort(mkByFreq);
+  renderMarkersTable();
+  const box = document.querySelector('#markers-tbody');
+  if (box && box.parentElement && box.parentElement.parentElement) box.parentElement.parentElement.scrollTop = 0;
+  await saveMarkers();
+}
+
+// After a frequency is typed (the field left): the marker moves to its place,
+// scrolled into view and lit for a moment.
+function mkPlace(m) {
+  markersData.sort(mkByFreq);
+  renderMarkersTable();
+  const i = markersData.indexOf(m);
+  const inp = document.querySelector('#markers-tbody input[data-f="khz"][data-i="' + i + '"]');
+  if (!inp) return;
+  const tr = inp.closest('tr');
+  tr.scrollIntoView({block: 'center', behavior: 'smooth'});
+  tr.style.transition = 'background-color 1.5s';
+  tr.style.backgroundColor = 'rgba(0, 255, 65, .18)';
+  setTimeout(() => { tr.style.backgroundColor = ''; }, 1500);
 }
 
 function mkKhz(f) { const n = Number(f); return isFinite(n) && n > 0 ? String(Math.round(n) / 1000) : ''; }
@@ -3811,10 +3871,20 @@ function renderMarkersTable() {
     rows.push('<tr><td><input type="text" inputmode="decimal" value="' + mkEsc(mkKhz(m.frequency)) + '" data-i="' + i + '" data-f="khz"></td>' +
       '<td><input type="text" value="' + mkEsc(m.name || '') + '" data-i="' + i + '" data-f="name"></td>' +
       '<td><input type="text" list="mk-modes" placeholder="choose…" value="' + mkEsc(m.mode || '') + '" data-i="' + i + '" data-f="mode"></td>' +
+      mkColorCell(m, i) +
       '<td><button class="btn btn-red" style="padding:.2rem .5rem;font-size:.7rem;" title="Delete" onclick="deleteMarker(' + i + ')">✕</button></td></tr>');
   });
-  tbody.innerHTML = rows.join('') || '<tr><td colspan="4" style="color:var(--text3);">No markers' + (q ? ' match the search' : '') + '</td></tr>';
-  tbody.querySelectorAll('input').forEach(inp => {
+  tbody.innerHTML = rows.join('') || '<tr><td colspan="5" style="color:var(--text3);">No markers' + (q ? ' match the search' : '') + '</td></tr>';
+  tbody.querySelectorAll('[data-f="color"], [data-f="colorpick"]').forEach(el => {
+    el.addEventListener('change', () => {
+      const i = parseInt(el.dataset.i), m = markersData[i];
+      if (!m) return;
+      if (el.value && mkColorOk(el.value)) m.color = el.value.toLowerCase(); else delete m.color;
+      markersDirty = true; mkMsg('markers-save-msg', 'Unsaved changes', null);
+      renderMarkersTable();
+    });
+  });
+  tbody.querySelectorAll('input[type="text"]').forEach(inp => {
     inp.addEventListener('input', () => {
       const m = markersData[parseInt(inp.dataset.i)];
       if (!m) return;
@@ -3823,6 +3893,10 @@ function renderMarkersTable() {
       else if (f === 'mode') m.mode = inp.value.toUpperCase();
       else m.name = inp.value;
       markersDirty = true; mkMsg('markers-save-msg', 'Unsaved changes', null);
+    });
+    if (inp.dataset.f === 'khz') inp.addEventListener('change', () => {
+      const m = markersData[parseInt(inp.dataset.i)];
+      if (m) mkPlace(m);
     });
   });
 }
@@ -6026,9 +6100,33 @@ document.getElementById('wfmsg-text')?.addEventListener('input', function() {
   if (el) { el.textContent = n + ' / 200'; el.style.color = n > 180 ? 'var(--amber)' : 'var(--text3)'; }
 });
 
+var _wfMsgList = [];
+
+function _wfRxName(id) {
+  if (id === 'all') return 'all receivers';
+  for (var i = 0; i < _wfMsgList.length; i++) if (_wfMsgList[i].id === id) return _wfMsgList[i].name;
+  return id;
+}
+
+// A receiver picked: its current message goes into the fields, ready to change.
+function wfMsgPickRx() {
+  var rx = document.getElementById('wfmsg-rx').value;
+  if (rx === 'all') return;
+  for (var i = 0; i < _wfMsgList.length; i++) {
+    var r = _wfMsgList[i];
+    if (r.id !== rx) continue;
+    var t = document.getElementById('wfmsg-text');
+    t.value = r.text || '';
+    t.dispatchEvent(new Event('input'));
+    var c = document.getElementById('wfmsg-color');
+    if (r.text && Array.prototype.some.call(c.options, function(o) { return o.value === r.color; })) c.value = r.color;
+  }
+}
+
 async function sendWfMsg() {
   var text  = (document.getElementById('wfmsg-text')?.value || '').trim();
   var color = document.getElementById('wfmsg-color')?.value || '#ffffff';
+  var rx    = document.getElementById('wfmsg-rx')?.value || 'all';
   var el    = document.getElementById('wfmsg-status');
   if (!text) { el.textContent = '⚠ Message cannot be empty.'; el.style.color = 'var(--red)'; return; }
   el.textContent = 'Broadcasting…'; el.style.color = 'var(--text3)';
@@ -6036,15 +6134,14 @@ async function sendWfMsg() {
     var r = await fetch('/admin/api/wf-message', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({text: text, color: color})
+      body: JSON.stringify({text: text, color: color, rx: rx})
     });
     var d = await r.json();
     if (d.ok) {
-      el.textContent = '✓ Live! All users will see it within 10 s.';
+      el.textContent = '✓ Live on ' + _wfRxName(rx) + ' within 5 s.';
       el.style.color = 'var(--green)';
-      var a = document.getElementById('wfmsg-active');
-      if (a) { a.textContent = text; a.style.color = 'var(--green)'; }
       toast('WF message broadcast');
+      loadWfMsgStatus();
     } else {
       el.textContent = '✗ ' + (d.msg || 'Error'); el.style.color = 'var(--red)';
     }
@@ -6052,26 +6149,48 @@ async function sendWfMsg() {
 }
 
 async function clearWfMsg() {
+  var rx = document.getElementById('wfmsg-rx')?.value || 'all';
   var el = document.getElementById('wfmsg-status');
   el.textContent = 'Clearing…'; el.style.color = 'var(--text3)';
   try {
-    await fetch('/admin/api/wf-message', {method: 'DELETE'});
-    el.textContent = '✓ Cleared. Banner disappears within 10 s.';
+    await fetch('/admin/api/wf-message?rx=' + encodeURIComponent(rx), {method: 'DELETE'});
+    el.textContent = '✓ Cleared on ' + _wfRxName(rx) + '. Banner disappears within 5 s.';
     el.style.color = 'var(--text3)';
-    var a = document.getElementById('wfmsg-active');
-    if (a) { a.textContent = '—'; a.style.color = 'var(--text3)'; }
+    var t = document.getElementById('wfmsg-text');
+    if (t) { t.value = ''; t.dispatchEvent(new Event('input')); }
     toast('WF message cleared');
+    loadWfMsgStatus();
   } catch(e) { el.textContent = '✗ Network error'; el.style.color = 'var(--red)'; }
 }
 
 async function loadWfMsgStatus() {
   try {
-    var r = await fetch('/admin/api/wf-message');
+    var r = await fetch('/admin/api/wf-messages');
     var d = await r.json();
+    _wfMsgList = d.receivers || [];
+    var sel = document.getElementById('wfmsg-rx');
+    if (sel) {
+      var keep = sel.value || 'all';
+      while (sel.options.length > 1) sel.remove(1);
+      _wfMsgList.forEach(function(x) { sel.add(new Option('📻 ' + x.name, x.id)); });
+      sel.value = Array.prototype.some.call(sel.options, function(o) { return o.value === keep; }) ? keep : 'all';
+    }
     var a = document.getElementById('wfmsg-active');
     if (!a) return;
-    a.textContent = d.text || '—';
-    a.style.color  = d.text ? 'var(--green)' : 'var(--text3)';
+    a.textContent = '';
+    if (!_wfMsgList.length) { a.textContent = '—'; return; }
+    _wfMsgList.forEach(function(x) {
+      var row = document.createElement('div');
+      row.style.marginBottom = '.35rem';
+      var n = document.createElement('div');
+      n.style.cssText = 'font-size:.6rem;color:var(--text3);letter-spacing:.08em;';
+      n.textContent = x.name;
+      var m = document.createElement('div');
+      m.textContent = x.text || '— none —';
+      m.style.color = x.text ? (x.color || 'var(--green)') : 'var(--text3)';
+      row.appendChild(n); row.appendChild(m);
+      a.appendChild(row);
+    });
   } catch(_) {}
 }
 
@@ -7452,6 +7571,13 @@ def _clean_markers(data):
             c["frequency"] = int(round(f))
             c["name"] = name
             c["mode"] = mode
+            # The marker's own colour on the waterfall: "#rrggbb", or none
+            # (the default yellow) — anything else is dropped, never stored.
+            col = str(m.get("color") or "").strip()
+            if re.fullmatch(r"#[0-9a-fA-F]{6}", col):
+                c["color"] = col.lower()
+            else:
+                c.pop("color", None)
             out.append(c)
     return out, errs
 
@@ -8297,44 +8423,129 @@ def _wf_write_file(text: str, color: str) -> str:
     return ", ".join(written) if written else "nowhere (no candidate dir found)"
 
 
+# ── Waterfall message per receiver ─────────────────────────────────────────────
+# Every receiver serves its own wf-message.json. The main receiver (no instance)
+# reads it from frontend/dist (written by _wf_write_file above, which is also the
+# fallback for an extra receiver without its own file); an extra receiver reads
+# it from its html_root, instances/<id>/www/ by default. So each receiver can
+# carry a different message, or "all" writes the same one everywhere.
+
+def _wf_receivers():
+    """[{id, name, instance}] — receivers.toml order, or the main receiver alone."""
+    out = []
+    for r in _receivers_toml().get("receiver", []):
+        rid = str(r.get("id") or "").strip()
+        if not rid:
+            continue
+        out.append({"id": rid, "name": str(r.get("name") or rid),
+                    "instance": str(r.get("instance") or "").strip()})
+    if not any(not r["instance"] for r in out):
+        out.insert(0, {"id": "main", "name": "Main receiver", "instance": ""})
+    return out
+
+
+def _wf_instance_file(inst):
+    """instances/<inst>/<html_root>/wf-message.json (html_root from its config)."""
+    idir = get_sdr_dir() / "instances" / inst
+    root = _toml_values(idir / "config.toml").get(("server", "html_root"), "") or "www/"
+    root = Path(root)
+    if not root.is_absolute():
+        root = idir / root
+    return root / "wf-message.json"
+
+
+def _wf_main_file():
+    for d in (get_sdr_dir() / "frontend" / "dist", BASE_DIR / "frontend" / "dist"):
+        if d.is_dir():
+            return d / "wf-message.json"
+    return get_sdr_dir() / "frontend" / "dist" / "wf-message.json"
+
+
+def _wf_read(path):
+    import json as _json
+    try:
+        d = _json.loads(path.read_text(encoding="utf-8"))
+        return {"text": str(d.get("text") or ""), "color": str(d.get("color") or "#ffffff")}
+    except Exception:
+        return {"text": "", "color": "#ffffff"}
+
+
+def _wf_set(rx, text, color):
+    """Write the message for one receiver id or "all"; returns [ids written]."""
+    import json as _json
+    done = []
+    for r in _wf_receivers():
+        if rx != "all" and r["id"] != rx:
+            continue
+        if r["instance"]:
+            f = _wf_instance_file(r["instance"])
+            try:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(_json.dumps({"text": text, "color": color}), encoding="utf-8")
+            except Exception as e:
+                print(f"[wf-msg] Could not write {f}: {e}")
+                continue
+        else:
+            _wf_write_file(text, color)
+            with _wf_message_lock:
+                _wf_message.update({"text": text, "color": color})
+        done.append(r["id"])
+    return done
+
+
+def _wf_list():
+    out = []
+    for r in _wf_receivers():
+        f = _wf_instance_file(r["instance"]) if r["instance"] else _wf_main_file()
+        out.append(dict(r, **_wf_read(f)))
+    return out
+
+
 # ── API: Waterfall Message ─────────────────────────────────────────────────────
 @app.route("/admin/api/wf-message", methods=["GET"])
 def api_wf_message_get():
     """Public fallback — no @login_required.  The frontend normally reads the
-    static /wf-message.json; this endpoint is kept for diagnostics.
+    static /wf-message.json; this endpoint is kept for diagnostics (main receiver).
     """
-    with _wf_message_lock:
-        m = dict(_wf_message)
-    return jsonify({"text": m.get("text", ""), "color": m.get("color", "#ffffff")})
+    return jsonify(_wf_read(_wf_main_file()))
+
+
+@app.route("/admin/api/wf-messages", methods=["GET"])
+@login_required
+def api_wf_messages_get():
+    """Every receiver with its current message (admin only)."""
+    return jsonify({"receivers": _wf_list()})
 
 
 @app.route("/admin/api/wf-message", methods=["POST"])
 @login_required
 def api_wf_message_post():
     """Set the waterfall message (admin only).
-    Body JSON: {"text": "...", "color": "#ffffff"}
+    Body JSON: {"text": "...", "color": "#ffffff", "rx": "all" | "<receiver id>"}
     """
     data  = request.get_json(silent=True) or {}
     text  = (data.get("text") or "").strip()[:200]
-    color = data.get("color", "#ffffff")
+    color = str(data.get("color") or "#ffffff")
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        color = "#ffffff"
+    rx    = str(data.get("rx") or "all")
     if not text:
         return jsonify({"ok": False, "msg": "Empty message"})
-    with _wf_message_lock:
-        _wf_message.update({"text": text, "color": color})
-    written = _wf_write_file(text, color)
-    print(f"[wf-msg] SET '{text}' → {written}")
-    return jsonify({"ok": True, "written": written})
+    done = _wf_set(rx, text, color)
+    if not done:
+        return jsonify({"ok": False, "msg": "Unknown receiver: " + rx})
+    print(f"[wf-msg] SET '{text}' → {', '.join(done)}")
+    return jsonify({"ok": True, "receivers": done})
 
 
 @app.route("/admin/api/wf-message", methods=["DELETE"])
 @login_required
 def api_wf_message_delete():
-    """Clear the waterfall message (admin only)."""
-    with _wf_message_lock:
-        _wf_message.update({"text": "", "color": "#ffffff"})
-    written = _wf_write_file("", "#ffffff")
-    print(f"[wf-msg] CLEARED → {written}")
-    return jsonify({"ok": True})
+    """Clear the waterfall message (admin only); ?rx=all or a receiver id."""
+    rx = str(request.args.get("rx") or "all")
+    done = _wf_set(rx, "", "#ffffff")
+    print(f"[wf-msg] CLEARED → {', '.join(done) or 'nothing'}")
+    return jsonify({"ok": bool(done), "receivers": done})
 
 
 # ── API: Settings ─────────────────────────────────────────────────────────────
@@ -9606,7 +9817,7 @@ def _rade_c_outdated(rx):
 
 
 def _rade_status():
-    """[{key, label, state, detail, uptime_s}] for RADE V1 and V2 (beta).
+    """[{key, label, state, detail, uptime_s}] for RADE V1 and V2.
     A V2 entry whose rade_c predates the wrong-carrier fix also carries
     outdated: True (see _rade_c_outdated); its state stays as it is.
 
@@ -9652,7 +9863,7 @@ def _rade_status():
             pass
     up = int(time.time() - proc.info["create_time"]) if proc else None
     out = []
-    for key, label in (("v1", "RADE V1"), ("v2", "RADE V2 (beta)")):
+    for key, label in (("v1", "RADE V1"), ("v2", "RADE V2")):
         missing = [str(f) for f in need[key] if not f.exists()]
         if not proc:
             state, detail = "off", "helper not running"

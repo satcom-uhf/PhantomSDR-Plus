@@ -16,7 +16,7 @@
 #    ./update.sh --check           report only, never ask (for cron)
 #    ./update.sh --apply           actually update, asking about your own edits
 #    ./update.sh --apply --yes     unattended; anything you edited is KEPT
-#    ./update.sh --ref v6.2.0      a tag, branch or commit instead of main
+#    ./update.sh --ref v6.3.0      a tag, branch or commit instead of main
 #    ./update.sh --from FILE|DIR   the new version from a .tar.gz / .zip or a
 #                                  folder (a USB stick, a download) — no network
 #    ./update.sh --apply --prune   also offer to delete files GitHub removed
@@ -981,7 +981,11 @@ fi
 PHANTOM_UNITS=(phantomsdr-admin.service phantomsdr-proxy.service sdr-stats.service
                 phantomsdr-websdr-relay.service)
 STOPPED_UNITS=()
-STOPPED_RECEIVER=""
+# Every receiver of this instance that was running, one "path<TAB>instance"
+# per entry ("" = the main receiver). stop-websdr.sh stops them all, so all
+# of them must be started again - each with its own INSTANCE, or a second
+# receiver (INSTANCE=vhf ...) would come back as the main one, on its config.
+STOPPED_RECEIVERS=()
 
 # Is this path a file of the instance we are updating? More than one
 # PhantomSDR-Plus can run on one machine — a second clone, or a copy someone is
@@ -1004,8 +1008,8 @@ owns_path() {
 # Only a shell running a launcher counts ("bash <path>/start-X.sh …", the
 # watchdog or a launcher still in the foreground). An argument that merely
 # names a launcher — "nano start-rtl.sh" in this very tree — is not one.
-running_receiver_script() {
-    local pid argv0 path cwd
+running_receiver_scripts() {
+    local pid argv0 path cwd inst seen=" "
     local re='^start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh$'
     while read -r pid; do
         [ -n "$pid" ] || continue
@@ -1020,10 +1024,19 @@ running_receiver_script() {
                 path="$cwd/${path#./}" ;;
         esac
         owns_path "$path" || continue
-        printf '%s\n' "$path"
-        return 0
+        # Which receiver: the tag every launcher exports to what it starts
+        # (PHANTOMSDR_INSTANCE, "main" for the one without INSTANCE), else the
+        # INSTANCE it was itself started with.
+        inst="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null \
+                | sed -n 's/^PHANTOMSDR_INSTANCE=//p' | head -1)"
+        [ -z "$inst" ] && inst="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null \
+                | sed -n 's/^INSTANCE=//p' | head -1)"
+        [ "$inst" = "main" ] && inst=""
+        # A launcher and its watchdog are several processes: one entry each.
+        case "$seen" in *" $path|$inst "*) continue ;; esac
+        seen="$seen$path|$inst "
+        printf '%s\t%s\n' "$path" "$inst"
     done < <(pgrep -f 'start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh' 2>/dev/null)
-    return 1
 }
 
 # Same question for a systemd unit, answered from its WorkingDirectory and, if
@@ -1043,19 +1056,24 @@ unit_belongs_here() {
 }
 
 stop_running_phantom() {
-    local u script; local -a live=()
+    local u line; local -a live=() receivers=()
     for u in "${PHANTOM_UNITS[@]}"; do
         systemctl is-active --quiet "$u" 2>/dev/null || continue
         unit_belongs_here "$u" || { grey "  $u serves another directory — left alone."; continue; }
         live+=("$u")
     done
-    script="$(running_receiver_script || true)"
-    if [ ${#live[@]} -eq 0 ] && [ -z "$script" ]; then
+    # The main receiver first, then the others (as start-all.sh does).
+    while IFS= read -r line; do
+        [ -n "$line" ] && receivers+=("$line")
+    done < <(running_receiver_scripts | sort -t $'\t' -k2,2)
+    if [ ${#live[@]} -eq 0 ] && [ ${#receivers[@]} -eq 0 ]; then
         grey "  Nothing of PhantomSDR-Plus is running — writing straight away."
         return 0
     fi
     banner "Stopping the running receiver first"
-    [ -n "$script" ] && echo "     receiver: $script"
+    for line in ${receivers[@]+"${receivers[@]}"}; do
+        echo "     receiver: $(receiver_label "$line")"
+    done
     [ ${#live[@]} -gt 0 ] && echo "     services: ${live[*]}"
     if ! confirm PHANTOM_STOP_SERVICES y y \
          "Stop them now, and start them again when the update finishes?"; then
@@ -1068,22 +1086,34 @@ stop_running_phantom() {
         if $SUDO systemctl stop "$u" >/dev/null 2>&1; then green "stopped"; STOPPED_UNITS+=("$u")
         else red "failed"; warn "Could not stop ${u} — stop it by hand."; fi
     done
-    if [ -n "$script" ]; then
-        printf '     %-40s' "stopping the receiver ..."
-        if [ -x "$(dirname "$script")/stop-websdr.sh" ] \
-           && "$(dirname "$script")/stop-websdr.sh" >/dev/null 2>&1; then
-            green "stopped"; STOPPED_RECEIVER="$script"
+    if [ ${#receivers[@]} -gt 0 ]; then
+        # stop-websdr.sh with no argument stops every receiver of this tree.
+        local stopper="$PHANTOM_DIR_REAL/stop-websdr.sh"
+        if [ ${#receivers[@]} -gt 1 ]; then
+            printf '     %-40s' "stopping the ${#receivers[@]} receivers ..."
         else
-            red "failed"; warn "Could not stop ${script} — stop it by hand."
+            printf '     %-40s' "stopping the receiver ..."
+        fi
+        if [ -f "$stopper" ] && bash "$stopper" >/dev/null 2>&1; then
+            green "stopped"; STOPPED_RECEIVERS=("${receivers[@]}")
+        else
+            red "failed"; warn "Could not stop the receiver(s) — stop them by hand: ./stop-websdr.sh"
         fi
     fi
+}
+
+# "start-rtl.sh (instance vhf)" for a "path<TAB>instance" entry.
+receiver_label() {
+    local path="${1%%$'\t'*}" inst="${1#*$'\t'}"
+    printf '%s%s' "$path" "${inst:+ (instance $inst)}"
 }
 
 # Only ever restarts what THIS run stopped: something the sysop stopped by hand
 # is theirs to start again.
 restart_stopped_phantom() {
     local u
-    [ ${#STOPPED_UNITS[@]} -gt 0 ] || [ -n "$STOPPED_RECEIVER" ] || return 0
+    local line path inst
+    [ ${#STOPPED_UNITS[@]} -gt 0 ] || [ ${#STOPPED_RECEIVERS[@]} -gt 0 ] || return 0
     echo ""
     blue "  Starting again what was stopped:"
     for u in "${STOPPED_UNITS[@]}"; do
@@ -1091,11 +1121,14 @@ restart_stopped_phantom() {
         $SUDO systemctl start "$u" >/dev/null 2>&1 && green "running" \
             || { red "failed"; warn "Start it by hand: ${SUDO:+$SUDO }systemctl start ${u}"; }
     done
-    if [ -n "$STOPPED_RECEIVER" ]; then
-        printf '     %-40s' "starting the receiver ..."
-        "$STOPPED_RECEIVER" -q >/dev/null 2>&1 && green "running" \
-            || { red "failed"; warn "Start it by hand: $STOPPED_RECEIVER"; }
-    fi
+    # Every receiver that was running, each with its own INSTANCE (empty =
+    # the main one), the way start-all.sh starts them.
+    for line in ${STOPPED_RECEIVERS[@]+"${STOPPED_RECEIVERS[@]}"}; do
+        path="${line%%$'\t'*}"; inst="${line#*$'\t'}"
+        printf '     %-40s' "starting ${inst:+receiver }${inst:-the main receiver} ..."
+        INSTANCE="$inst" bash "$path" -q >/dev/null 2>&1 && green "running" \
+            || { red "failed"; warn "Start it by hand: ${inst:+INSTANCE=$inst }$path"; }
+    done
     echo ""
 }
 

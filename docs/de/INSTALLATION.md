@@ -343,7 +343,7 @@ Bearbeiten Sie die folgenden Felder:
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.2.0",
+  "siteSoftware": "PhantomSDR-Plus v6.3.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -835,11 +835,11 @@ bash update.sh
 
 Es lädt den veröffentlichten Stand herunter, vergleicht ihn mit Ihrem und gibt einen Bericht aus. Dann fragt es **Update these files now?** — ENTER bedeutet *nein*, und dann ist überhaupt nichts geschrieben worden. Antworten Sie `y`, dann:
 
-1. hält es Empfänger, Admin-Panel, Proxy und Relay **dieser Installation** an (eine andere Installation auf demselben Rechner läuft weiter),
+1. hält es jeden Empfänger, Admin-Panel, Proxy und Relay **dieser Installation** an (eine andere Installation auf demselben Rechner läuft weiter),
 2. sichert es jede Datei, die es ersetzen wird, in einem datierten Archiv in `update-backups/`,
 3. schreibt es die neuen Dateien,
 4. baut es nur neu, was sich geändert hat — Server, Webseite oder beides —, ohne etwas zu fragen,
-5. startet es genau das wieder, was es angehalten hat.
+5. startet es genau das wieder, was es angehalten hat: jeden Empfänger, jeden als sich selbst (den Hauptempfänger zuerst), wie `start-all.sh`; ein Empfänger, den Sie selbst angehalten hatten, bleibt angehalten.
 
 Drei Arten von Dateien werden unterschiedlich behandelt:
 
@@ -890,7 +890,7 @@ Jedes Archiv enthält außerdem ein eigenes `restore.sh`, für den Fall, dass `u
 ./update.sh --apply --yes     # fragt nie; jede von Ihnen geänderte Datei BLEIBT
 ./update.sh --check           # nur Bericht, nie Fragen — für Cron (10 = Update wartet)
 ./update.sh --from FILE|DIR   # die neue Fassung aus .zip/.tar.gz oder einem Ordner — ohne Netz
-./update.sh --ref v6.2.0      # ein Tag, Branch oder Commit statt des aktuellen Standes
+./update.sh --ref v6.3.0      # ein Tag, Branch oder Commit statt des aktuellen Standes
 ./update.sh --list-excludes   # zeigt die Nie-anrühren-Regeln, wie sie hier gelten
 ./update.sh --verbose         # listet jede Datei, nicht nur die ersten 40
 ```

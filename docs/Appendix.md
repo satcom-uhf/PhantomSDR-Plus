@@ -81,7 +81,7 @@ Every command a sysop uses to run a PhantomSDR-Plus station, grouped by task, ea
 | `./update.sh --apply --yes` | Updates unattended; every file you edited is kept. | [Installation Guide](INSTALLATION.md#other-options) |
 | `./update.sh --apply --prune` | Also offers to delete files that were removed upstream. | [Installation Guide](INSTALLATION.md#running-it) |
 | `./update.sh --from FILE` | Takes the new version from a `.zip`/`.tar.gz` or a folder — no network. | [Installation Guide](INSTALLATION.md#other-options) |
-| `./update.sh --ref v6.2.0` | Updates to a tag, branch or commit instead of the current tree. | [Installation Guide](INSTALLATION.md#other-options) |
+| `./update.sh --ref v6.3.0` | Updates to a tag, branch or commit instead of the current tree. | [Installation Guide](INSTALLATION.md#other-options) |
 | `./update.sh --list-excludes` | Prints the files the updater never touches. | [Installation Guide](INSTALLATION.md#other-options) |
 | `./update.sh --verbose` | Lists every file, not only the first 40. | [Installation Guide](INSTALLATION.md#other-options) |
 | `./update.sh --restore LAST` | Puts back the files the last update overwrote. | [Installation Guide](INSTALLATION.md#undoing-an-update) |
@@ -155,7 +155,7 @@ Every command a sysop uses to run a PhantomSDR-Plus station, grouped by task, ea
 | `sudo journalctl -u sdr-stats.service -f` | Follows its log. | [Statistics Server](sdr-stats/README.md#service-management) |
 | `curl http://localhost:9011/api/system-stats` | Checks that it answers. | [Statistics Server](sdr-stats/README.md#test-1-check-api-endpoint) |
 | `./install_rade.sh` | Installs the RADE / FreeDV decoder sidecar (`install_rade_ubuntu22.sh` on Ubuntu 22.04). | [RADE README](RADE_README.md#installing-it--the-short-way) |
-| `cd ~/rade_c && git pull && cmake --build build` | Updates rade_c, the RADE V2 (beta) decoder; new RADE2 connections use the new build. | [RADE README](RADE_README.md#rade-v2-beta--rade2) |
+| `cd ~/rade_c && git pull && cmake --build build` | Updates rade_c, the RADE V2 decoder; new RADE2 connections use the new build. | [RADE README](RADE_README.md#rade-v2--rade2) |
 | `./rade.sh start` | Starts the RADE sidecar with its watchdog. | [RADE README](RADE_README.md#sidecar-control) |
 | `./rade.sh stop` | Stops it, its watchdog and its decoder processes. | [RADE README](RADE_README.md#sidecar-control) |
 | `./rade.sh restart` | Stops and starts it cleanly. | [RADE README](RADE_README.md#sidecar-control) |

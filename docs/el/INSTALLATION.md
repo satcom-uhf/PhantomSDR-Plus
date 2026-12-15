@@ -343,7 +343,7 @@ nano frontend/site_information.json
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.2.0",
+  "siteSoftware": "PhantomSDR-Plus v6.3.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -834,11 +834,11 @@ bash update.sh
 
 Κατεβάζει το δημοσιευμένο δέντρο, το συγκρίνει με το δικό σας και τυπώνει μια αναφορά. Μετά ρωτά **Update these files now?** — το ENTER σημαίνει *όχι*, και τότε δεν έχει γραφτεί απολύτως τίποτα. Απαντήστε `y` και:
 
-1. σταματά τον δέκτη, το admin panel, το proxy και το relay **αυτής της εγκατάστασης** (άλλη εγκατάσταση στον ίδιο υπολογιστή συνεχίζει να τρέχει),
+1. σταματά κάθε δέκτη, το admin panel, το proxy και το relay **αυτής της εγκατάστασης** (άλλη εγκατάσταση στον ίδιο υπολογιστή συνεχίζει να τρέχει),
 2. αποθηκεύει κάθε αρχείο που πρόκειται να αντικαταστήσει σε ένα χρονολογημένο αρχείο στο `update-backups/`,
 3. γράφει τα νέα αρχεία,
 4. ξαναμεταγλωττίζει μόνο ό,τι άλλαξε — τον server, τη σελίδα, ή και τα δύο — χωρίς να ρωτήσει τίποτα,
-5. ξεκινά ξανά ακριβώς ό,τι σταμάτησε.
+5. ξεκινά ξανά ακριβώς ό,τι σταμάτησε: κάθε δέκτη, τον καθένα ως τον εαυτό του (πρώτα τον κύριο), όπως το `start-all.sh`· ένας δέκτης που είχατε σταματήσει εσείς μένει σταματημένος.
 
 Τρία είδη αρχείων αντιμετωπίζονται διαφορετικά:
 
@@ -889,7 +889,7 @@ update-backups/phantomsdr-backup-20260923-164530.zip
 ./update.sh --apply --yes     # δεν ρωτά ποτέ· ό,τι έχετε αλλάξει ΔΙΑΤΗΡΕΙΤΑΙ
 ./update.sh --check           # μόνο αναφορά, ποτέ ερώτηση — για cron (10 = υπάρχει ενημέρωση)
 ./update.sh --from FILE|DIR   # η νέα έκδοση από .zip/.tar.gz ή φάκελο — χωρίς δίκτυο
-./update.sh --ref v6.2.0      # ετικέτα, κλάδος ή commit αντί για το τρέχον δέντρο
+./update.sh --ref v6.3.0      # ετικέτα, κλάδος ή commit αντί για το τρέχον δέντρο
 ./update.sh --list-excludes   # τυπώνει τους κανόνες "μην αγγίζεις" όπως ισχύουν εδώ
 ./update.sh --verbose         # εμφανίζει όλα τα αρχεία, όχι μόνο τα πρώτα 40
 ```

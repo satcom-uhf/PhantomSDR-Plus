@@ -40,7 +40,7 @@
  */
 
 import { WebSdrCodec } from './webSdrCodec.js'
-import { siteSysop, siteRelay } from './siteInfo.js'
+import siteInfo, { siteSysop, siteRelay, siteCallsign } from './siteInfo.js'
 import { sideServiceBase } from './lib/sideService.js'
 
 const CONNECT_TIMEOUT_MS = 12000
@@ -58,8 +58,14 @@ const DEFAULT_RELAY_PORT = 8898
 // visitor's chat name would be. Naming the station rather than the software
 // is the point: an operator glancing at that list should see a real callsign
 // they could write to, matching the relay's User-Agent.
-const LISTED_NAME = [String(siteSysop || '').trim(), 'PhantomSDR+ diversity']
-  .filter(Boolean).join(' ')
+// A Rigstation lists only its callsign (Settings -> Operator), never the
+// operator's name: "SV1BTL-Rigstation".
+// Read when a source is made: the receiver can change without a page reload.
+function listedName () {
+  return siteInfo.siteRigstation
+    ? (siteCallsign ? `${siteCallsign}-Rigstation` : 'PhantomSDR+ Rigstation')
+    : [String(siteSysop || '').trim(), 'PhantomSDR+ diversity'].filter(Boolean).join(' ')
+}
 
 // WebSDR has one SSB/CW mode and lets the passband decide the sideband.
 const MODE_MAP = {
@@ -89,7 +95,7 @@ export class WebSdrSource {
    *                        full URL); default siteRelay from site_information.json,
    *                        else this host's port 8898
    */
-  constructor (url, { onPcm, onState, relay = null, name = LISTED_NAME } = {}) {
+  constructor (url, { onPcm, onState, relay = null, name = listedName() } = {}) {
     this.host = webSdrHost(url)
     this.name = name
     this.onPcm = onPcm || (() => {})

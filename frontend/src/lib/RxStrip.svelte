@@ -20,6 +20,7 @@
   import getColormap, { computeColormapArray } from "./colormaps.js";
   import { bands } from "../bands-config.js";
   import { siteRegion } from "../siteInfo.js";
+  import { goToReceiver } from "./rxSwitch.js";
   import { isRefusal } from "../refused";
   import { waterfallSocketUrl, receiverTuneUrl, rememberSpan } from "./receivers.js";
 
@@ -181,7 +182,13 @@
         if (m && Array.isArray(m.markers)) {
           markers = m.markers
             .filter((x) => Number.isFinite(x.frequency))
-            .map((x) => ({ f: x.frequency, name: String(x.name || ""), mode: x.mode || "" }))
+            .map((x) => ({
+              f: x.frequency,
+              name: String(x.name || ""),
+              mode: x.mode || "",
+              // the sysop's own colour (admin Markers); "" = the default yellow
+              color: /^#[0-9a-fA-F]{6}$/.test(x.color || "") ? x.color : "",
+            }))
             .sort((a, b) => a.f - b.f);
         }
       } catch (e) {}
@@ -470,6 +477,8 @@
     for (const m of markers) {
       const x = xOf(m.f);
       if (x < 0 || x > cssW) continue;
+      ctx.strokeStyle = m.color || "rgba(255, 209, 102, 0.9)";
+      ctx.fillStyle = m.color || "#ffd166";
       ctx.beginPath();
       ctx.moveTo(Math.round(x) + 0.5, 0);
       ctx.lineTo(Math.round(x) + 0.5, 4);
@@ -536,14 +545,14 @@
     // With a band chosen, the page frames that band as its button does, in
     // the band's mode unless a marker brings its own.
     if (spanBands.length > 1 && choiceBand(choice)) {
-      window.location.href = receiverTuneUrl(receiver, p.hz, p.marker ? p.marker.mode : "", "band");
+      goToReceiver(receiverTuneUrl(receiver, p.hz, p.marker ? p.marker.mode : "", "band"));
       return;
     }
     // A marker brings its own mode; anywhere else in the saved view, the mode
     // the listener had there. The page restores the rest of that view itself.
     const inSaved = saved && p.hz >= saved.lo && p.hz <= saved.hi;
     const mode = p.marker ? p.marker.mode : inSaved ? saved.m : "";
-    window.location.href = receiverTuneUrl(receiver, p.hz, mode, "view");
+    goToReceiver(receiverTuneUrl(receiver, p.hz, mode, "view"));
   }
 
   // ── Size ──────────────────────────────────────────────────────────────

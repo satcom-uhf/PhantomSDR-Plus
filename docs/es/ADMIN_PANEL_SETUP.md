@@ -24,7 +24,7 @@ Ambos servicios leen su configuración de `admin_config.json`, que escribe `setu
 - **Visor de registros** — seguir cualquier archivo de registro en tiempo real (servidor SDR, panel de administración, RADE, fallos, autorun, proxy)
 - **Marcadores** — sus marcadores de frecuencia, el estado de HFCC y EiBi, la actualización inmediata y la lista negra
 - **Historial del chat** — ver el registro del chat del WebSDR, borrarlo por completo o eliminar mensajes concretos sin reiniciar el servidor
-- **Mensaje en la cascada** — difundir un cartel persistente a todos los usuarios conectados, visible en tiempo real en la cascada
+- **Mensaje en la cascada** — un cartel persistente en la cascada, para un receptor o para todos, cada receptor con su propio texto y color
 - **Usuarios** — lista en vivo de los oyentes conectados con su nombre o indicativo, ubicación y dirección IP, frecuencia, modo y duración, un botón ⚡ Kick y un menú ⛔ Ban ▾ (8, 16 o 24 horas), ⛔ bloqueos de redes enteras (número AS o nombre del proveedor), y un mapa de dónde están
 - **Eliminación de mensajes del chat** — botón 🗑 Delete que quita de inmediato ese único mensaje del registro
 - **Mensajes difundidos en la cascada** — permite enviar un cartel de texto persistente a la cascada de cada usuario conectado
@@ -344,17 +344,17 @@ Cómo funciona:
 
 ## Mensajes difundidos en la cascada
 
-El panel **Waterfall Message** permite enviar un cartel de texto persistente a la cascada de cada usuario conectado sin tocar el proceso del servidor.
+La página **Waterfall Message** pone un cartel de texto persistente en la cascada de todos los oyentes sin tocar el proceso del servidor. Cada receptor tiene su propio mensaje, así que el receptor de HF y el de 2 m pueden mostrar mensajes distintos.
 
 ### Enviar un mensaje
 
-1. Abra el panel de administración y vaya a **Waterfall Message**.
-2. Escriba el texto del mensaje y elija un color (hexadecimal, p. ej., `#ffdd00`).
-3. Pulse **Send**: el mensaje aparece de inmediato en todas las vistas de cascada activas.
+1. Abra el panel de administración, vaya a **Waterfall Message** y elija el receptor en **RECEIVER**: un receptor, o **All receivers** para el mismo mensaje en todos. Al elegir un receptor, su mensaje actual aparece en los campos.
+2. Escriba el mensaje (hasta 200 caracteres) y elija un color de texto.
+3. Pulse **BROADCAST**: el mensaje aparece en la cascada de ese receptor en 5 segundos, sin recargar la página.
 
 ### Borrar el mensaje
 
-Pulse **Clear** para quitar el cartel de todas las cascadas. El estado del mensaje se mantiene en memoria en el panel de administración; se borra automáticamente si el proceso del panel se reinicia.
+Elija el receptor (o **All receivers**) y pulse **CLEAR**; el cartel desaparece en 5 segundos. Cada mensaje se guarda en el `wf-message.json` propio del receptor (el del receptor principal en `frontend/dist/`, el de un receptor adicional en `instances/<id>/www/`), así que se mantiene tras un reinicio hasta que lo borre. El recuadro de la derecha muestra el mensaje actual de cada receptor.
 
 ---
 
@@ -364,7 +364,7 @@ La página **Markers** se ocupa de los marcadores de frecuencia de la cascada: l
 
 - **STATUS** — la edición del HFCC (por ejemplo B26), la fecha de su última actualización en el HFCC y cuándo se descargó aquí; la temporada de EiBi, la fecha del archivo de EiBi y cuándo se comprobó por última vez; y cuántos marcadores hay en la cascada: los suyos, los del HFCC mostrados (de todas las entradas del HFCC) y el total, con la hora de la última reconstrucción.
 - **UPDATE NOW** — comprueba HFCC y EiBi al momento (EiBi aunque ya se haya comprobado hoy) y reconstruye los marcadores; el resumen del script aparece bajo el botón. Sin él, lo mismo ocurre solo cada 30 minutos, EiBi una vez al día.
-- **YOUR MARKERS** — sus marcadores en una tabla: frecuencia en kHz, nombre y modo (una lista ofrece los modos del receptor y de los decodificadores; un modo de decodificador como `FT8` inicia ese decodificador al pulsar el marcador). Busque por nombre, modo o kHz; **+ ADD MARKER** añade una fila vacía arriba; ✕ borra una fila. **SAVE** comprueba antes cada fila (cada una necesita frecuencia, nombre y modo) y no guarda nada mientras alguna esté mal. Conserva el archivo anterior en `frequencylist/backups/` (los 20 últimos), ordena la lista por frecuencia y reconstruye los marcadores, que el receptor muestra en menos de un minuto. Su marcador prevalece sobre un marcador del HFCC o de decodificador en la misma frecuencia.
+- **YOUR MARKERS** — sus marcadores en una tabla: frecuencia en kHz, nombre y modo (una lista ofrece los modos del receptor y de los decodificadores; un modo de decodificador como `FT8` inicia ese decodificador al pulsar el marcador). Busque por nombre, modo o kHz; **+ ADD MARKER** añade una fila vacía arriba; ✕ borra una fila. **SAVE** comprueba antes cada fila (cada una necesita frecuencia, nombre y modo) y no guarda nada mientras alguna esté mal. Conserva el archivo anterior en `frequencylist/backups/` (los 20 últimos), ordena la lista por frecuencia y reconstruye los marcadores, que el receptor muestra en menos de un minuto. Su marcador prevalece sobre un marcador del HFCC o de decodificador en la misma frecuencia. **COLOUR** da a un marcador su propio color en la cascada: uno de la lista, o cualquier color con el selector que hay al lado; **Default (yellow)** mantiene el amarillo habitual. La etiqueta toma ese color, con texto negro o blanco para que se lea bien; los marcadores HFCC y de los decodificadores siguen en amarillo. La tabla se mantiene ordenada por frecuencia: un marcador nuevo pasa a su sitio en cuanto se escribe su frecuencia, y **SORT BY FREQUENCY** ordena la lista y la guarda en el acto (útil tras editar `mymarkers.json` a mano).
 - **Otros receptores** — con un receptor adicional (por ejemplo 2 m) una lista junto al cuadro de búsqueda cambia a él. Sus marcadores son su propio `instances/<id>/markers.json`, sin lista del HFCC ni reconstrucción, y se guardan tal cual.
 - **BLACKLIST** — emisoras del HFCC que no quiere en la cascada, un nombre o parte de un nombre por línea (las mayúsculas no importan). **PREVIEW** muestra, antes de guardar nada, qué marcadores del HFCC quitaría (✕) o acortaría (✂, donde varias emisoras comparten una frecuencia); **SAVE BLACKLIST** la guarda y reconstruye los marcadores. Sus marcadores, los de decodificador y los DRM nunca se quitan.
 
@@ -505,7 +505,7 @@ El demonio es deliberadamente ligero y funciona en hardware modesto (un i5 de cu
 Una tarjeta del **Dashboard**, actualizada cada 30 segundos (o con **↻ refresh**):
 
 - **Receptores** — cada receptor de la estación (el de `public_port` y cada receptor de `receivers.toml`): un punto verde y *on air, up 15h 5m* cuando responde, un **OFF THE AIR** rojo cuando no.
-- **RADE** — RADE V1 y RADE V2 (beta): *ready to decode* cuando el sidecar de RADE (`rade_helper.py`) está en marcha y esa versión está instalada, **NOT RUNNING** cuando el sidecar no lo está. Si el decodificador RADE V2 de la estación es anterior a la corrección de FreeDV para estaciones desplazadas unos 62 Hz de su frecuencia, la línea de V2 añade *decoder outdated — run ./install_rade.sh*: ejecútelo y después reinicie el receptor.
+- **RADE** — RADE V1 y RADE V2: *ready to decode* cuando el sidecar de RADE (`rade_helper.py`) está en marcha y esa versión está instalada, **NOT RUNNING** cuando el sidecar no lo está. Si el decodificador RADE V2 de la estación es anterior a la corrección de FreeDV para estaciones desplazadas unos 62 Hz de su frecuencia, la línea de V2 añade *decoder outdated — run ./install_rade.sh*: ejecútelo y después reinicie el receptor.
 - **Updates** — una vez al día el panel pregunta a GitHub si PhantomSDR-Plus o el decodificador RADE V2 de FreeDV tiene algo más nuevo que esta estación, y muestra *update on GitHub (5 changes, latest 16 Nov) — run ./update.sh*, *newer version from FreeDV — run ./install_rade.sh, then restart the receiver* o *up to date*. **↻ check now** pregunta al momento. El panel conoce la versión de la estación gracias a `update.sh`, que la anota tras cada actualización; una estación clonada con git y nunca actualizada se compara mediante git, y a cualquier otra se le pide ejecutar `./update.sh` una vez.
 - **Disco y carpetas de registros** — el espacio libre en el disco de la instalación (naranja desde el 80 % usado, rojo desde el 90 %), y el tamaño de `logs/`, `logproxy/` y de cada `instances/<id>/logs/`.
 - **Alertas recientes** — lo que la vigilancia de alertas ha visto desde que arrancó el panel (ver [Alertas](#alertas-correo--telegram)), se haya enviado un mensaje o no.
@@ -673,7 +673,7 @@ Todos los temas usan las mismas fuentes y los mismos tamaños; solo cambian los 
 | El proxy dejó de funcionar tras un cambio de red | Solo aplica si `sdr_host` todavía contiene una IP local: póngalo en `127.0.0.1` y [Reiniciar el panel](#reiniciar-el-panel) |
 | El botón de borrar del chat no hace nada | Compruebe el permiso de escritura del archivo de registro del chat: `ls -l ~/PhantomSDR-Plus/chat.jsonl` |
 | El mensaje de la cascada no aparece | Confirme que el proxy está en marcha (`./manage_admin.sh status`) y que el frontend es de una compilación reciente que incluye el renderizador de la superposición |
-| El mensaje de la cascada se pierde tras reiniciar | Es lo previsto: el estado del mensaje solo está en memoria; vuelva a enviarlo tras reiniciar el panel |
+| El mensaje de la cascada solo aparece en un receptor | Cada receptor tiene su propio mensaje: elija **All receivers** en RECEIVER, o envíelo a cada receptor por separado |
 | El «Start» de Spot Reporting falla / el demonio se cierra al instante | Consulte `autorun.log`. Suele faltar el enlace simbólico `autorun/node_modules` (`ln -sfn ../frontend/node_modules autorun/node_modules`) o `taskset` no está instalado (`sudo apt install -y util-linux`). |
 | Spot Reporting: el demonio funciona pero `decodes` sigue en 0 y `autorun.log` muestra `504` / `tap closed 1006` | La toma de audio no llega a spectrumserver. El demonio detecta el puerto automáticamente a partir de la configuración del servidor **en ejecución**; la línea de registro `[autorun] tap backend: HOST:PORT` debe coincidir con su `[server] port`. Si es incorrecta (o el servidor no estaba en marcha al arrancar), fíjelo en `autorun.json`: `"server": { "host": "127.0.0.1", "port": 9001 }`, y después Stop→Start. |
 | **SAVE CONFIG** rechazado: «N slots at once exceeds cap of M (UTC hour …)» | MAX SLOTS limita las posiciones que funcionan a la vez. Súbalo o quite horas en el SCHEDULE donde la fila AT ONCE está en rojo. |
