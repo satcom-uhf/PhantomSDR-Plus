@@ -36,7 +36,7 @@ PhantomSDR-Plus
 ├── instances                  # receptores adicionales, una carpeta cada uno (no en git) — vea docs/MULTI_RECEIVER.md
 ├── jsdsp
 ├── proxy.py                   # el único puerto público: la página, /admin, /rade, /stats, /relay y receptores ?rx=
-├── rade_helper.py             # el sidecar RADE: V1 con ~/radae, V2 (beta) con ~/rade_c
+├── rade_helper.py             # el sidecar RADE: V1 con ~/radae, V2 con ~/rade_c
 ├── recompile.sh               # recompilación; --backend / --frontend / --both no preguntan nada
 ├── receivers.toml.example     # lista de receptores para proxy.py — copiar a receivers.toml
 ├── setup-https.sh             # https:// delante: Caddy en el 443 con certificado de Let's Encrypt — vea docs/HTTPS.md
@@ -195,7 +195,7 @@ La interfaz de usuario web construida con Svelte y Vite.
 - Estructura del diseño
 - Orquestación de componentes
 - **Fila de botones de decodificador** — un botón por decodificador en el panel principal, justo debajo del selector de modos; una pulsación inicia el decodificador y abre su ventana, una segunda lo detiene. Sustituyó a la antigua fila de ancho de banda. RADE-v2U/RADE-v1L/RADE-v1U están en `lib/ModesSelector.svelte`, junto al selector de modos y dentro de las ventanas emergentes **Modes** y **Bands**.
-- **Línea de versión** — «PhantomSDR+ | v6.2.0 original from github.com/sv1btl/PhantomSDR-Plus», con la dirección como enlace; la misma línea aparece en la página /mobile. El número de versión y la dirección están en `lib/version.js`; la línea es una atribución de autoría cubierta por `ADDITIONAL_TERMS.md`.
+- **Línea de versión** — «PhantomSDR+ | v6.3.0 original from github.com/sv1btl/PhantomSDR-Plus», con la dirección como enlace; la misma línea aparece en la página /mobile. El número de versión y la dirección están en `lib/version.js`; la línea es una atribución de autoría cubierta por `ADDITIONAL_TERMS.md`.
 - **Página de escritorio escalada** — en ventanas de 640–1379 px de ancho `lib/uiZoom.js` reduce todo el diseño de escritorio para que quepa, en lugar de pasar al diseño estrecho; `frontend/postcss-desk-scaled.cjs` mantiene allí vigentes las reglas Tailwind `md:`/`lg:` del diseño ancho, y las posiciones del puntero se dividen por la proporción de zoom
 
 #### 2. Cascada (`waterfall.js` + `lib/`)

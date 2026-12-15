@@ -66,7 +66,7 @@
 | `PSK63`, `PSK125`, `BPSK31`/`63`/`125`, `QPSK31`/`63`/`125`, `CONTESTIA` | FLDIGI в этом варианте и подрежиме | как выше |
 | `PACKET`, `APRS` | FLDIGI в этом варианте | канал; 300 Бд (USB) ниже 30 МГц, 1200 Бд (FM) выше |
 | `RADEU`, `RADE`, `FREEDV` / `RADEL` | FreeDV RADE V1 на верхней / нижней боковой полосе (`RADE` и `FREEDV` означают верхнюю) | частота шкалы (dial) |
-| `RADE2` | FreeDV RADE V2 (beta), всегда верхняя боковая полоса | частота шкалы (dial) |
+| `RADE2` | FreeDV RADE V2, всегда верхняя боковая полоса | частота шкалы (dial) |
 | `HFDL` | SERVICES · HFDL | частота шкалы (USB; сигнал HFDL находится на 1440 Гц выше) |
 | `DSC`, `SELCALL` | SERVICES на DSC или HF Selcall | частота DSC или канал Selcall (шкала уходит на 1,7 кГц ниже) |
 | `TIME`, `DCF77`, `MSF`, `RWM`, `WWV`, `WWVH` | SERVICES на Time Signals, с этой станцией | несущая (шкала уходит на 1 кГц ниже) |

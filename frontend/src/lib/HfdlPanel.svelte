@@ -1,5 +1,5 @@
 <script>
-  import { srFeed } from "./a11y.js";
+  import { srFeed, srDialog } from "./a11y.js";
   // HFDL (HF Data Link, aircraft ACARS on HF) decoder panel.
   // The decoding itself is dumphfdl in WebAssembly (hfdl.worker.js), switched
   // on by App.svelte; this panel receives the frames and lays them out.
@@ -473,6 +473,7 @@
     class="hfdl-big"
     role="dialog"
     aria-label="HFDL map"
+    use:srDialog
     style={bx === null ? "visibility:hidden" : `left:${bx}px; top:${by}px`}
   >
     <!-- svelte-ignore a11y-no-static-element-interactions -->

@@ -74,6 +74,7 @@
   import { fade, fly, scale } from "svelte/transition";
   import copy from "copy-to-clipboard";
   import { withRx, rx } from "./lib/rx";
+  import { goToReceiver, receiverLinkClick, onBeforeRxSwitch, allowInPlaceSwitch } from "./lib/rxSwitch.js";
   import { AprsMap } from "./lib/aprsMap.js";
   import HfdlPanel from "./lib/HfdlPanel.svelte";
   import DscPanel from "./lib/DscPanel.svelte";
@@ -812,7 +813,7 @@
     catSyncHandle = null;
     // Web Serial closes the port asynchronously; give it a moment.
     setTimeout(() => {
-      window.location.href = url;
+      goToReceiver(url);
     }, catSource === "usb" ? 700 : 0);
     return true;
   }
@@ -1798,6 +1799,7 @@
       menu.classList.add("hidden");
       label.innerText = "Open Additional Info";
     }
+    label.closest("button")?.setAttribute("aria-expanded", menu.classList.contains("hidden") ? "false" : "true");
   }
   // End of Site Information addition //
 
@@ -1979,7 +1981,7 @@
   function updatePassband(passband) {
     passband = passband || audio.getAudioRange();
     const frequencies = passband.map(FFTOffsetToFrequency);
-    bandwidth = ((frequencies[2] - frequencies[0]) / 1000).toFixed(2);
+    bandwidth = _fmWidthLabel(frequencies[2] - frequencies[0]);
     {
       // The current filter as audio frequencies, for the audio analyser.
       const [fl, fm, fr] = frequencies;
@@ -2511,7 +2513,28 @@
   const receiverPickerReady = loadReceivers().then(setReceiverPicker);
   // Re-read every 15 s: the proxy lists only the receivers that are
   // running, so a stopped one's button goes away (and comes back) on its own.
-  setInterval(() => loadReceivers().then(setReceiverPicker), 15000);
+  const _receiverListTimer = setInterval(() => loadReceivers().then(setReceiverPicker), 15000);
+  onDestroy(() => clearInterval(_receiverListTimer));
+
+  // Another receiver of this station opens in place, without a page reload
+  // (lib/rxSwitch.js), except on a Rigstation, whose page drives the radio.
+  // Before the page is taken down: the last view of this receiver is saved
+  // (pagehide does not fire), and the decoder and the mode identifier are
+  // switched off so none of their workers outlive the page.
+  $: allowInPlaceSwitch(!rigStation);
+  onDestroy(
+    onBeforeRxSwitch(() => {
+      try { saveRxView(); } catch (e) {}
+      try {
+        if (decoderOn) {
+          decoderOn = false;
+          _deactivateAll();
+          selectedDecoder = "none";
+        }
+      } catch (e) {}
+      try { _modeIdOff(); } catch (e) {}
+    }),
+  );
 
   // A frequency this receiver does not cover but another of the station's
   // does (typed, keypad, link, bookmark, spot, chat, label ...): open that
@@ -2530,7 +2553,7 @@
     );
     if (!r) return;
     switchingReceiver = true;
-    window.location.href = receiverTuneUrl(r, hz, "", arrive);
+    goToReceiver(receiverTuneUrl(r, hz, "", arrive));
   }
 
   // A typed frequency (number pad, mobile frequency box) goes to its band as
@@ -2749,31 +2772,31 @@
     const k = (e.key || "").toLowerCase();
     if (k === "l") {
       e.preventDefault();
-      SetMode("LSB");
+      SetMode("LSB", false, true);
       announceTuningSoon(a11yState);
       return;
     }
     if (k === "u") {
       e.preventDefault();
-      SetMode("USB");
+      SetMode("USB", false, true);
       announceTuningSoon(a11yState);
       return;
     }
     if (k === "a") {
       e.preventDefault();
-      SetMode("AM");
+      SetMode("AM", false, true);
       announceTuningSoon(a11yState);
       return;
     }
     if (k === "q") {
       e.preventDefault();
-      SetMode("QUAM");
+      SetMode("QUAM", false, true);
       announceTuningSoon(a11yState);
       return;
     }
     if (k === "f") {
       e.preventDefault();
-      SetMode("FM");
+      SetMode("FM", false, true);
       announceTuningSoon(a11yState);
       return;
     }
@@ -2858,6 +2881,7 @@
     } else {
       // Normal zoom behavior when no modifier keys are pressed
       waterfall.canvasWheel(e);
+      _syncZoomSliderToView(...waterfall.getWaterfallRange()); // the Zoom slider follows the wheel
       passbandTunerComponent.updatePassbandLimits();
       updatePassband();
       frequencyMarkerComponent.updateFrequencyMarkerPositions();
@@ -3895,7 +3919,7 @@
   // What the helper said when it refused (e.g. "RADE V2 is not installed…");
   // empty when the helper simply could not be reached.
   let radeError = "";
-  // RADE V2 (beta): FreeDV 3.0's new waveform, decoded by the helper's rade_c
+  // RADE V2: FreeDV 3.0's new waveform, decoded by the helper's rade_c
   // pipeline. Its own RADE2 button and mode; always USB, as FreeDV sends it.
   $: radeVersion = selectedDecoder === "rade2" ? 2 : 1;
 
@@ -6232,14 +6256,69 @@
     "CW-L": { type: "CWL", offsets: [125, 125] }, // CW lower sideband tone, 250 Hz wide (±125 Hz)
     AM: { type: "AM", offsets: [4500, 4500] }, // 9 kHz for AM
     QUAM: { type: "QUAM", offsets: [5000, 5000] }, // C-QUAM AM-stereo
-    FM: { type: "FM", offsets: [5000, 5000] },
+    // FM: 10 kHz; above 30 MHz (2 m, 70 cm ... VHF/UHF) the 12.5 kHz channel
+    // (±6.25 kHz), or as close to it as the receiver's audio rate allows (see
+    // _fmVhfHalf). Read at the dial, so every user of .offsets gets it.
+    FM: { type: "FM", get offsets() { if (!fmVhfAt(_dialHz())) return [5000, 5000]; const h = _fmVhfHalf(); return [h, h]; } },
     WBFM: { type: "FM", offsets: [80000, 80000] },
     RADEL: { type: "LSB", offsets: [2200, -700] }, // RADE v1 Lower sideband — 700 Hz to 2200 Hz from carrier
     RADEU: { type: "USB", offsets: [-700, 2200] }, // RADE v1 Upper sideband — 700 Hz to 2200 Hz from carrier
-    RADE2: { type: "USB", offsets: [-1040, 1930] }, // RADE V2 (beta), USB on every band — 1040 Hz to 1930 Hz: its 1076–1896 Hz signal plus room for the ±30 Hz it tolerates. Narrower than the 1000–2000 Hz it had: a strong neighbour reaching 30–70 Hz into those edges cut V2 to 20–50 % of the speech (bench 2026-10-30)
+    RADE2: { type: "USB", offsets: [-1040, 1930] }, // RADE V2, USB on every band — 1040 Hz to 1930 Hz: its 1076–1896 Hz signal plus room for the ±30 Hz it tolerates. Narrower than the 1000–2000 Hz it had: a strong neighbour reaching 30–70 Hz into those edges cut V2 to 20–50 % of the speech (bench 2026-10-30)
     DRM: { type: "AM", offsets: [5000, 5000] }, // DRM decoder: AM to the server, the whole 10 kHz channel
     IQ: { type: "IQ", offsets: [6000, 6000] }, // raw zero-IF I/Q, the full ±6 kHz the audio rate carries (±12 / ±24 kHz in a wide IQ, see setIqWidth)
   };
+
+  // The VHF/UHF FM channel (12.5 kHz above 30 MHz) and the dial it is read at.
+  function fmVhfAt(hz) { return Number(hz) >= 30e6; }
+  // The width shown under the dial, in kHz. VHF/UHF FM at its own default
+  // (the 12.5 kHz channel, narrowed to what the audio rate allows: 11.96 kHz
+  // at 12000) is shown as the channel it stands for, "12.50"; any other
+  // width, a hand-set FM width included, as it is.
+  function _fmWidthLabel(hz) {
+    try {
+      if (demodulation === "FM" && fmVhfAt(_dialHz()) && Math.abs(hz - 2 * _fmVhfHalf()) < 60)
+        return "12.50";
+    } catch (e) {}
+    return (hz / 1000).toFixed(2);
+  }
+  // Half the VHF/UHF FM width. The server ignores an audio window wider than
+  // its audio buffer (audio_sps worth of bins: 12.01 kHz on a 12000 receiver),
+  // and a window it ignores leaves the audio on the old frequency. So 6.25 kHz
+  // when the audio rate has room for it, else the widest it takes (one bin of
+  // margin each side, in 10 Hz steps: ±5.98 kHz on 2 m at 12000).
+  function _fmVhfHalf() {
+    try {
+      const max = getMaximumBandwidth();
+      const s = audio && audio.settings;
+      const bin = s && s.fft_result_size ? s.total_bandwidth / s.fft_result_size : 0;
+      if (!(max > 0) || !(bin > 0)) return 5950;
+      const room = (max - 2 * bin) / 2;
+      return room >= 6250 ? 6250 : Math.floor(room / 10) * 10;
+    } catch (e) {
+      return 5950;
+    }
+  }
+  function _dialHz() {
+    try { return frequencyInputComponent ? frequencyInputComponent.getFrequency() : 0; } catch { return 0; }
+  }
+  // Crossing 30 MHz in FM (band button, typed frequency, memory) or a mode
+  // change set before the new frequency: a passband still at the other
+  // side's default width (10 / 12.5 kHz) is put to this side's. A width the
+  // operator chose (any other) stays.
+  let _fmVhfLast = null;
+  $: _fmVhfWatch(demodulation, frequency);
+  function _fmVhfWatch() {
+    if (demodulation !== "FM") { _fmVhfLast = null; return; }
+    setTimeout(() => {
+      if (demodulation !== "FM" || !audio || !passbandTunerComponent) return;
+      const vhf = fmVhfAt(_dialHz());
+      if (vhf === _fmVhfLast) return;
+      _fmVhfLast = vhf;
+      const [l, , r] = audio.getAudioRange().map(FFTOffsetToFrequency);
+      const other = vhf ? 10000 : 2 * _fmVhfHalf();
+      if (Math.abs((r - l) - other) < 400) resetIFFilter();
+    }, 0);
+  }
 
   // ── Wide IQ (24 / 48 kHz) ─────────────────────────────────────────────────
   // The width the listener chose in the IQ panel, remembered in the browser.
@@ -6379,10 +6458,23 @@
     selectedDecoder = "none";
   }
 
-  function SetMode(mode, userClick = false) {
+  // RADE running and the listener picks another mode by hand (a mode button,
+  // the Modes pop-up, the L/U/A/Q/F keys): RADE is switched off first, as
+  // its decoder button would, and the picked mode then wins over the band
+  // default that switching it off restores. A RADE choice itself, and mode
+  // changes the page makes on its own (band plan, links), leave it running.
+  function _radeOffForMode(mode) {
+    if (!radeEnabled || String(mode).startsWith("RADE")) return;
+    decoderOn = false;
+    _deactivateAll();
+    selectedDecoder = "none";
+  }
+
+  function SetMode(mode, userClick = false, byKey = false) {
     if (mode == "CW-U") {
       mode = "CW";
     }
+    if (userClick || byKey) _radeOffForMode(mode);
     if (mode === "IQ") _iqStopDecoders();
     // Picking a mode by hand takes the receiver back from the QRSS grabber.
     if (userClick) qrssHoldsReceiver = false;
@@ -6424,6 +6516,7 @@
     if (mode == "CW-U") {
       mode = "CW";
     }
+    _radeOffForMode(mode);
     if (mode === "IQ") _iqStopDecoders();
     qrssHoldsReceiver = false; // a deliberate mode choice, as in SetMode()
     if (mode === "AM") {
@@ -6444,6 +6537,7 @@
   // Demodulation controls
   function handleDemodulationChange(e, changed) {
     passbandTunerComponent.setMode(demodulation);
+    _fmAutoSquelch(demodulation);
     // CATsync: every mode change - a button, the band plan, a decoder, a
     // bookmark - passes through here, so this is where the tool hears of it.
     window.__catsync_state = window.__catsync_state || { hz: null, mode: null };
@@ -6911,7 +7005,7 @@
     } else if (d === "radel" || d === "radeu" || d === "rade2") {
       radeEnabled = true;
       radeError = "";
-      // RADE2 is V2 (beta) and always USB; RADEL/RADEU are V1.
+      // RADE2 is V2 and always USB; RADEL/RADEU are V1.
       const sideband = d === "radel" ? "LSB" : "USB";
       demodulation = d === "radel" ? "RADEL" : d === "rade2" ? "RADE2" : "RADEU";
       // NOTE: handleDemodulationChange is intentionally deferred — do NOT call
@@ -7373,7 +7467,8 @@
 
     // If m is close to current frequency (< 1000 Hz), it's wheel - don't recalculate!
     // If m is far from current frequency (> 1000 Hz), it's click - recalculate!
-    const isWheel = frequencyChange < 1000;
+    // (a finger drag on the Rigstation's phone page follows the finger: no snap)
+    const isWheel = frequencyChange < 1000 || !!passband.detail.drag;
 
     if (!isWheel) {
       // CLICK - recalculate, snapped within each 1 kHz block to .00 or .50:
@@ -7415,7 +7510,7 @@
     const mOffset = m - CW_PITCH_HZ;
     const rOffset = r - 200;
 
-    bandwidth = ((r - l) / 1000).toFixed(2);
+    bandwidth = _fmWidthLabel(r - l);
     frequencyInputComponent.setFrequency(m);
     frequency = (m / 1e3).toFixed(3);
 
@@ -7538,15 +7633,14 @@
     switch (type) {
       case "max":
         m = Math.min(waterfall.waterfallMaxSize - 512, Math.max(512, m));
-        l = Math.floor(m - 512);
-        r = Math.ceil(m + 512);
-        break;
+        // Max: the slider's last step (×20), so Max, In/Out and the
+        // slider share one scale
+        _zoomViewToStep(ZOOM_STEPS);
+        return;
       case "+":
-        e.coords = { x: offset };
-        e.scale = -1;
-        waterfall.canvasWheel(e);
-        updatePassband();
-        frequencyMarkerComponent.updateFrequencyMarkerPositions();
+        // In and Out: one step of the Zoom slider, on its scale, so the
+        // slider always shows the zoom (brightness stays as it is).
+        _zoomViewToStep(Math.min(ZOOM_STEPS, zoomStep + 1));
         return;
       case "go":
         e.coords = { x: offset };
@@ -7556,15 +7650,14 @@
         frequencyMarkerComponent.updateFrequencyMarkerPositions();
         return;
       case "-":
-        e.coords = { x: offset };
-        e.scale = 1;
-        waterfall.canvasWheel(e);
-        updatePassband();
-        frequencyMarkerComponent.updateFrequencyMarkerPositions();
+        _zoomViewToStep(Math.max(1, zoomStep - 1));
         return;
       case "min":
         l = 0;
         r = waterfall.waterfallMaxSize;
+        // Min: the slider all the way out
+        zoomStep = 1;
+        zoomStepEnabled = false;
         min_waterfall = -30;
         max_waterfall = 110;
         handleMinMove(-30);
@@ -7603,6 +7696,7 @@
     const band = bandArray[currentBand];
     const [l, r] = _bandViewRange(band);
     waterfall.setWaterfallRange(l, r);
+    _syncZoomSliderToView(l, r);
     min_waterfall = parseInt(band.min);
     max_waterfall = parseInt(band.max);
     handleMinMove();
@@ -8061,7 +8155,72 @@
     handleVolumeChange();
   }
 
+  // FM switches the squelch on by itself (SQ lit, as if pressed), with the
+  // threshold 2 dB above the channel's noise, as SQ sets it by hand on an
+  // empty channel. The noise is read when the channel is quiet (the
+  // waterfall's local SNR under 3 dB); with a station on frequency the
+  // squelch stays open until it goes quiet, then the threshold is set, so
+  // nobody already heard is muted. Leaving FM switches it off again unless
+  // the listener has touched SQ since. Not on the Rigstation pages (the
+  // radio has its own squelch).
+  let _fmAutoSqTimer = null;
+  let _fmAutoSqOn = false; // the squelch is on because FM turned it on
+  let _fmAutoSqWait = 0;
+  let _fmPrevDemod = null;
+  function _fmAutoSquelchCancel() {
+    if (_fmAutoSqTimer) clearTimeout(_fmAutoSqTimer);
+    _fmAutoSqTimer = null;
+    _fmAutoSqOn = false;
+  }
+  function _fmAutoSquelchStep() {
+    _fmAutoSqTimer = null;
+    if (demodulation !== "FM" || !audio) return;
+    if (squelchEnable && !_fmAutoSqOn) return; // the listener's own squelch
+    const p = audio.getPowerDb();
+    const w = waterfall && typeof waterfall.getSnrEstimate === "function" ? waterfall.getSnrEstimate() : null;
+    const gate = w && Number.isFinite(w.gateSnrDb) ? w.gateSnrDb : 0;
+    if (Number.isFinite(p) && gate < 3) {
+      // quiet: the noise is what is heard now
+      squelch = Math.round(p) + 2;
+      squelchEnable = true;
+      audio.setSquelch(true);
+      audio.setSquelchThreshold(squelch);
+      _fmAutoSqOn = true;
+      return;
+    }
+    // a station on frequency: SQ on but open, look again shortly (2 minutes at most)
+    if (!squelchEnable && Number.isFinite(p)) {
+      squelch = Math.round(p) - 30;
+      squelchEnable = true;
+      audio.setSquelch(true);
+      audio.setSquelchThreshold(squelch);
+      _fmAutoSqOn = true;
+    }
+    if (++_fmAutoSqWait < 240) _fmAutoSqTimer = setTimeout(_fmAutoSquelchStep, 500);
+  }
+  function _fmAutoSquelch(mode) {
+    const prev = _fmPrevDemod;
+    _fmPrevDemod = mode;
+    if (rigStation || !audio || mode === prev) return;
+    if (mode === "FM") {
+      if (squelchEnable) return; // already on: the listener's own threshold stays
+      if (_fmAutoSqTimer) clearTimeout(_fmAutoSqTimer);
+      _fmAutoSqWait = 0;
+      // a moment for the meters to read the new passband
+      _fmAutoSqTimer = setTimeout(_fmAutoSquelchStep, 1200);
+    } else if (prev === "FM") {
+      if (_fmAutoSqTimer) clearTimeout(_fmAutoSqTimer);
+      _fmAutoSqTimer = null;
+      if (_fmAutoSqOn && squelchEnable) {
+        squelchEnable = false;
+        audio.setSquelch(false);
+      }
+      _fmAutoSqOn = false;
+    }
+  }
+
   function handleSquelchChange() {
+    _fmAutoSquelchCancel(); // SQ pressed by hand: the listener's from now on
     squelchEnable = !squelchEnable;
     audio.setSquelch(squelchEnable);
     squelch = Math.round(audio.getPowerDb()) + 2;
@@ -8069,6 +8228,7 @@
   }
 
   function handleSquelchMove() {
+    if (_fmAutoSqTimer) { clearTimeout(_fmAutoSqTimer); _fmAutoSqTimer = null; } // the slider moved by hand: no more automatic threshold
     audio.setSquelchThreshold(squelch);
   }
 
@@ -9140,6 +9300,7 @@
     handleVolumeChange();
 
     // Set Squelch
+    _fmAutoSquelchCancel(); // the bookmark's own squelch wins over FM's
     audio.setSquelch(false);
     squelch = bookmark.squelch;
     squelchEnable = bookmark.squelchEnable;
@@ -9580,7 +9741,7 @@
 
     // Start geo label polling for waterfall client pills
     await _fetchClientGeo();
-    setInterval(_fetchClientGeo, 5000);
+    _clientGeoTimer = setInterval(_fetchClientGeo, 5000);
 
     waterfall.setFrequencyMarkerComponent(frequencyMarkerComponent);
 
@@ -10299,7 +10460,13 @@
       .join("");
   }
 
+  let _clientGeoTimer = null;
   onDestroy(() => {
+    if (_clientGeoTimer) clearInterval(_clientGeoTimer);
+    // Added at the end of the async onMount, whose returned clean-up Svelte
+    // never calls (an async onMount returns a Promise).
+    document.removeEventListener("click", handleEmojiOutsideClick);
+    document.removeEventListener("focusin", onChatFocusPreloadEmoji);
     // The resize listener leaked: the cleanup used to live in the `return`
     // at the end of the async onMount block, and an async onMount returns a
     // Promise, so Svelte never calls it.  Moving it here was right, but
@@ -10419,6 +10586,44 @@
     return Math.max(ZOOM_MIN_HALF, Math.round(full * Math.pow(ZOOM_MIN_HALF / full, t)));
   }
 
+  // The slider set to the view a band framing gave ("To Band", the rig's band
+  // change): the step whose span is nearest to it, on the same scale as
+  // _zoomHalfSpan, so the next slider move zooms on from the band instead
+  // of from the whole receiver. Only the slider moves: the view stays.
+  // (Rigstation and the receiver page alike.)
+  function _syncZoomSliderToView(l, r) {
+    if (!waterfall || !(r > l)) return;
+    const full = waterfall.waterfallMaxSize / 2;
+    if (!(full > ZOOM_MIN_HALF)) return;
+    const half = Math.max(ZOOM_MIN_HALF, Math.min(full, (r - l) / 2));
+    const t = Math.log(half / full) / Math.log(ZOOM_MIN_HALF / full);
+    zoomStep = Math.max(1, Math.min(ZOOM_STEPS, Math.round(1 + t * (ZOOM_STEPS - 1))));
+    zoomStepEnabled = zoomStep !== 1;
+    zwaterfallSpan = half;
+  }
+
+  // The view zoomed to a slider step around the dial, the slider moved
+  // with it (the Zoom In / Out buttons). Step 1 = the whole receiver.
+  function _zoomViewToStep(step) {
+    if (!waterfall || !audio) return;
+    zoomStep = step;
+    zoomStepEnabled = step !== 1;
+    let l, r;
+    if (step === 1) {
+      l = 0;
+      r = waterfall.waterfallMaxSize;
+    } else {
+      zwaterfallSpan = _zoomHalfSpan(step);
+      let [, m] = audio.getAudioRange();
+      m = Math.min(waterfall.waterfallMaxSize - 512, Math.max(512, m));
+      l = Math.floor(m - zwaterfallSpan);
+      r = Math.ceil(m + zwaterfallSpan);
+    }
+    waterfall.setWaterfallRange(l, r);
+    if (frequencyMarkerComponent) frequencyMarkerComponent.updateFrequencyMarkerPositions();
+    updatePassband();
+  }
+
   function handleZoomStepMove(e, newZoomStep) {
     if (newZoomStep > ZOOM_STEPS) {
       newZoomStep = 1;
@@ -10524,6 +10729,7 @@
     frequencyInputComponent.setFrequency(centerFreq);
     handleFrequencyChange({ detail: centerFreq });
     waterfall.setWaterfallRange(l, r);
+    _syncZoomSliderToView(...waterfall.getWaterfallRange()); // the slider follows, as with To Band
     frequencyMarkerComponent.updateFrequencyMarkerPositions();
     updatePassband();
     currentBand = newBand;
@@ -10591,6 +10797,7 @@
     frequencyInputComponent.setFrequency(centerFreq);
     handleFrequencyChange({ detail: centerFreq });
     waterfall.setWaterfallRange(l, r);
+    _syncZoomSliderToView(...waterfall.getWaterfallRange()); // the slider follows, as with To Band
     frequencyMarkerComponent.updateFrequencyMarkerPositions();
     updatePassband();
     currentBand = newBand;
@@ -10957,12 +11164,66 @@
     evt.deltaY = -Math.sign(diff);
     evt.scaleAmount = scale;
     waterfall.canvasWheel(evt);
+    _syncZoomSliderToView(...waterfall.getWaterfallRange()); // and the pinch
     updatePassband();
     // Prevent mouseup event from firing
     waterfallDragTotal += 2;
   }
+  // On a phone (the receiver page and the Rigstation alike): the tuned
+  // frequency stays in the middle of the view. Every change of frequency (a tap, digits, a band, the rig's own
+  // knob) slides the view, same width, so the passband is centred (not past
+  // the receiver's edges); a finger drag on the waterfall or on the strips
+  // under the markers turns the frequency like a knob instead of moving the
+  // view or the passband: the band slides under the fixed indicator.
+  $: centreTuning = Device.isMobile;
+  function _centreViewOn(hz) {
+    if (!waterfall || !passbandTunerComponent || !audio || !(hz > 0)) return;
+    const [l, r] = waterfall.getWaterfallRange();
+    const w = r - l;
+    if (!(w > 0) || w >= waterfall.waterfallMaxSize) return;
+    const c = frequencyToFFTOffset(hz);
+    if (!Number.isFinite(c)) return;
+    const nl = Math.round(Math.max(0, Math.min(waterfall.waterfallMaxSize - w, c - w / 2)));
+    if (nl === l) return;
+    waterfall.setWaterfallRange(nl, nl + w);
+    if (frequencyMarkerComponent) frequencyMarkerComponent.updateFrequencyMarkerPositions();
+    updatePassband();
+  }
+  $: if (centreTuning && waterfall && frequency) _centreViewOn(parseFloat(frequency) * 1e3);
+
+  // A finger moved dx CSS px: the frequency moves the other way by the
+  // view's Hz per px (drag left = up), sent at most every 40 ms.
+  let _knobPx = 0;
+  let _knobTimer = null;
+  function knobDrag(dx) {
+    _knobPx += dx;
+    if (_knobTimer) return;
+    _knobTimer = setTimeout(() => {
+      _knobTimer = null;
+      const px = _knobPx;
+      _knobPx = 0;
+      if (!px || !waterfall || !waterfallCanvas || !frequencyInputComponent) return;
+      const [l, r] = waterfall.getWaterfallRange();
+      const width = waterfallCanvas.getBoundingClientRect().width;
+      if (!(width > 0)) return;
+      const hzPerPx = (FFTOffsetToFrequency(r) - FFTOffsetToFrequency(l)) / width;
+      const hz = Math.round(frequencyInputComponent.getFrequency() - px * hzPerPx);
+      if (!(hz > 0)) return;
+      frequencyInputComponent.setFrequency(hz);
+      handleFrequencyChange({ detail: hz });
+    }, 40);
+  }
+  let _panLastX = 0;
+  function handleWaterfallPanStart(e) { _panLastX = e.detail.deltaX || 0; }
+
   // Pan = Mousewheel = waterfall dragging
   function handleWaterfallPanMove(e) {
+    if (centreTuning && e.detail.srcEvent.pointerType === "touch") {
+      const x = e.detail.deltaX || 0;
+      knobDrag(x - _panLastX);
+      _panLastX = x;
+      return;
+    }
     if (e.detail.srcEvent.pointerType === "touch") {
       waterfall.mouseMove(e.detail.srcEvent);
       updatePassband();
@@ -11274,6 +11535,7 @@
 {#if showCTCSSPicker}
   <div
     bind:this={ctcssPickerEl}
+    use:srDialog
     class="fixed z-[9000] rounded-lg border border-gray-600 bg-gray-800 p-2 shadow-xl"
     style="left:{ctcssPickerPos.left}px;top:{ctcssPickerPos.top}px;width:{CTCSS_PICKER_W}px"
     role="dialog"
@@ -11392,6 +11654,11 @@
               class="flex flex-col rounded justify-center"
               id="chat-column"
             >
+                        on:click={(e) => receiverLinkClick(e, r.url)}
+                          use:srDialog
+                          use:srDialog
+                          use:srDialog
+                        aria-controls="collapsible-menu" aria-expanded="false"
                       <!-- Light / dark theme switch (lightTheme.css) -->
                       <!-- <button
                         type="button"
@@ -11402,6 +11669,7 @@
                         on:click={toggleTheme}
                       >{lightTheme ? "🌙" : "☀️"}</button> -->
 
+                          use:srDialog
               
 
               <style>
@@ -12836,6 +13104,7 @@ Slider: share of denoised audio, the rest is the original"
                                    scroll to reach the threshold. -->
                               <div
                                 class="z-50 p-2 rounded-md decoder-window popup-panel w-64"
+                                aria-label="Scanner threshold and scan type"
                                 use:srDialog
                                 use:keepInView={{
                                   anchor: "#scanner-threshold",
@@ -12991,7 +13260,7 @@ Slider: share of denoised audio, the rest is the original"
                           </button>
 
                           <button title="Choose the demodulation mode"
-                            id="mode-button"
+                            id="mode-button" aria-haspopup="dialog" aria-expanded={!!showModePopup}
                             class="glass-button h-7 text-white text-sm font-bold py-2 px-1 rounded-lg flex items-center w-full justify-center whitespace-nowrap"
                             on:click={toggleModePopup}
                           >
@@ -13097,7 +13366,7 @@ Slider: share of denoised audio, the rest is the original"
 
                           <!-- Begin Bands Popup Menu -->
                           <button title="Jump to a band"
-                            id="band-popup-button"
+                            id="band-popup-button" aria-haspopup="dialog" aria-expanded={!!showBandPopup}
                             class="glass-button h-7 text-white text-sm font-bold py-2 px-1 rounded-lg flex items-center w-full justify-center whitespace-nowrap"
                             on:click={toggleBandPopup}
                           >
@@ -13198,7 +13467,7 @@ Slider: share of denoised audio, the rest is the original"
 
                           <!-- Begin IF Filters Popup Menu -->
                           <button title="Choose the IF filter bandwidth"
-                            id="if-filter-popup-button"
+                            id="if-filter-popup-button" aria-haspopup="dialog" aria-expanded={!!showIFPopup}
                             class="glass-button h-7 text-white text-sm font-bold py-2 px-1 rounded-lg flex items-center w-full justify-center whitespace-nowrap"
                             on:click={toggleIFPopup}
                           >
@@ -13654,6 +13923,7 @@ Slider: share of denoised audio, the rest is the original"
                                 : 'bg-gray-700 hover:bg-gray-600'}"
                               on:click={() => launchDecoder(dec.key)}
                               title={dec.title}
+                              aria-pressed={activeDecoder === dec.key}
                             >
                               {dec.label}
                             </button>
@@ -13680,6 +13950,7 @@ Slider: share of denoised audio, the rest is the original"
                             ? 'bg-blue-600 pressed scale-95'
                             : 'bg-gray-700 hover:bg-gray-600'}"
                           on:click={toggleSpectrogram}
+                          aria-expanded={spectrogramEnabled}
                         >
                           {spectrogramEnabled ? "📊 Hide" : "📊 Show"}
                         </button>
@@ -13738,6 +14009,7 @@ Slider: share of denoised audio, the rest is the original"
                             ? 'bg-blue-600 pressed scale-95'
                             : 'bg-gray-700 hover:bg-gray-600'}"
                           on:click={toggleQrss}
+                          aria-expanded={qrssEnabled}
                         >
                           {qrssEnabled ? "🐌 Hide" : "🐌 Show"}
                         </button>
@@ -15008,7 +15280,7 @@ Slider: share of denoised audio, the rest is the original"
                     <IqDemodPanel {audio} dialKhz={frequency} on:width={(e) => setIqWidth(e.detail)} />
                   {/if}
 
-                  <!-- ── RADE Digital Voice Panel (V1 / V2 beta) ──────────────────────── -->
+                  <!-- ── RADE Digital Voice Panel (V1 / V2) ──────────────────────── -->
                   {#if decoderOn && radeEnabled}
                     <div
                       class="w-full rounded-lg p-4 mt-6 text-left decoder-window decoder-panel"
@@ -15103,14 +15375,6 @@ Slider: share of denoised audio, the rest is the original"
                         </div>
                       {/if}
 
-                      {#if radeVersion === 2}
-                        <div class="rounded bg-yellow-900/30 border border-yellow-700 px-3 py-2 text-xs text-yellow-200 mb-3">
-                          <strong>RADE V2 is still in beta at FreeDV.</strong> Only stations testing
-                          FreeDV 3.0 send it today, and the signal may still change before the
-                          release — a V2 station may then stay on "Searching" until this receiver is updated.
-                        </div>
-                      {/if}
-
                       <!-- Hint -->
                       <p class="text-gray-500 text-xs mt-2 leading-relaxed">
                         FreeDV RADE {radeVersion === 2 ? "V2 (beta)" : "v1"} · decoded server-side by
@@ -15141,6 +15405,7 @@ Slider: share of denoised audio, the rest is the original"
                           class="text-xs px-3 py-1 rounded {radeReporterOpen
                             ? 'bg-green-500 hover:bg-green-400'
                             : 'bg-green-700 hover:bg-green-600'} text-white transition-colors whitespace-nowrap"
+                          aria-expanded={radeReporterOpen}
                           on:click={() =>
                             (radeReporterOpen = !radeReporterOpen)}
                         >
@@ -15161,7 +15426,7 @@ Slider: share of denoised audio, the rest is the original"
 
                       <!-- FreeDV Reporter — native live list (was qso.freedv.org iframe) -->
                       {#if radeReporterOpen}
-                        <div class="mt-2">
+                        <div class="mt-2" role="region" aria-label="FreeDV Reporter">
                           <FreeDVReporter
                             dialHz={frequency * 1000}
                             onTune={radeReporterTune}
@@ -16157,7 +16422,7 @@ Slider: share of denoised audio, the rest is the original"
                       <!-- APRS map: right under the decoded text, the same
                            width and height, minimisable to its title bar. -->
                       {#if isAprs}
-                        <div class="mt-3">
+                        <div class="mt-3" role="region" aria-label="APRS map">
                           <div class="flex flex-wrap items-center gap-2 mb-1">
                             <span class="text-xs text-gray-300 font-semibold flex-1"
                               >APRS map <span class="text-green-300 font-mono font-normal"
@@ -16634,7 +16899,7 @@ Slider: share of denoised audio, the rest is the original"
 
                   <!-- Begin Bookmark Button Area -->
                   <button title="Your saved frequencies"
-                    id="bookmark-button"
+                    id="bookmark-button" aria-haspopup="dialog" aria-expanded={!!showBookmarkPopup}
                     class="glass-button text-white font-bold py-2 px-4 rounded-lg flex items-center w-full justify-center"
                     on:click={toggleBookmarkPopup}
                   >
@@ -16819,11 +17084,13 @@ Slider: share of denoised audio, the rest is the original"
                             class="glass-input text-white text-sm rounded-lg focus:outline-none px-3 py-2 flex-1 min-w-0"
                             bind:value={newBookmarkName}
                             placeholder="Bookmark name"
+                            aria-label="Bookmark name"
                           />
                           <input
                             class="glass-input text-white text-sm rounded-lg focus:outline-none px-3 py-2 flex-1 min-w-0"
                             bind:value={newBookmarkLabel}
                             placeholder="Label"
+                            aria-label="Bookmark label"
                           />
                           <button title={"Bookmark the current\nfrequency and mode"}
                             class="glass-button text-white font-bold py-2 px-4 rounded-lg flex items-center whitespace-nowrap flex-shrink-0"
@@ -16858,6 +17125,7 @@ Slider: share of denoised audio, the rest is the original"
                             class="glass-input text-white text-sm rounded-lg focus:outline-none px-3 py-2 flex-grow"
                             value={link}
                             readonly
+                            aria-label="Link to the current frequency and mode"
                           />
                           <button title={"Copy a link to the current\nfrequency and mode"}
                             class="glass-button text-white font-bold py-2 px-4 rounded-lg flex items-center"
@@ -17039,6 +17307,11 @@ Slider: share of denoised audio, the rest is the original"
             </div>
 
            
+                          aria-expanded={showEmojiPicker}
+                            role="dialog"
+                            aria-label="Emoji"
+                            use:srDialog
+                            on:keydown={(e) => { if (e.key === "Escape") { e.stopPropagation(); showEmojiPicker = false; } }}
           </div>
         </div>
         <footer class="mt-4 mb-4 text-center text-gray-400 text-sm">
@@ -17080,6 +17353,7 @@ Slider: share of denoised audio, the rest is the original"
                     >Упрощенная версия</a
                   >
                  
+                          on:click={(e) => receiverLinkClick(e, r.url)}
                 </div>
               </div>
               <!--End of Titel Box -->
@@ -17147,6 +17421,7 @@ Slider: share of denoised audio, the rest is the original"
                       on:click={passbandTunerComponent.handlePassbandClick}
                       on:mousedown={(e) =>
                         passbandTunerComponent.handleMoveStart(e, 1)}
+                      style:touch-action={centreTuning ? "pan-y" : null}
                       on:touchstart={passbandTunerComponent.handleTouchStart}
                       on:touchmove={passbandTunerComponent.handleTouchMove}
                       on:touchend={passbandTunerComponent.handleTouchEnd}
@@ -17184,6 +17459,7 @@ Slider: share of denoised audio, the rest is the original"
                       on:pinchstart={handleWaterfallPinchStart}
                       on:pinchmove={handleWaterfallPinchMove}
                       use:pan
+                      on:panstart={handleWaterfallPanStart}
                       on:panmove={handleWaterfallPanMove}
                       on:wheel={handleWaterfallWheel}
                       on:mousedown={handleWaterfallMouseDown}
@@ -17220,6 +17496,7 @@ Slider: share of denoised audio, the rest is the original"
                       on:click={passbandTunerComponent.handlePassbandClick}
                       on:mousedown={(e) =>
                         passbandTunerComponent.handleMoveStart(e, 1)}
+                      style:touch-action={centreTuning ? "pan-y" : null}
                       on:touchstart={passbandTunerComponent.handleTouchStart}
                       on:touchmove={passbandTunerComponent.handleTouchMove}
                       on:touchend={passbandTunerComponent.handleTouchEnd}
@@ -17227,6 +17504,9 @@ Slider: share of denoised audio, the rest is the original"
                       height="20"
                     ></canvas>
                     <PassbandTuner
+                      smoothDrag={centreTuning}
+                      centreMode={centreTuning}
+                      on:knob={(e) => knobDrag(e.detail)}
                       on:change={handlePassbandChange}
                       on:wheel={handleWaterfallWheel}
                       bind:this={passbandTunerComponent}
@@ -17238,6 +17518,7 @@ Slider: share of denoised audio, the rest is the original"
                       on:click={passbandTunerComponent.handlePassbandClick}
                       on:mousedown={(e) =>
                         passbandTunerComponent.handleMoveStart(e, 1)}
+                      style:touch-action={centreTuning ? "pan-y" : null}
                       on:touchstart={passbandTunerComponent.handleTouchStart}
                       on:touchmove={passbandTunerComponent.handleTouchMove}
                       on:touchend={passbandTunerComponent.handleTouchEnd}
@@ -17267,6 +17548,7 @@ Slider: share of denoised audio, the rest is the original"
                         on:mouseleave={(e) => (e.currentTarget.title = "")}
                         on:mousedown={(e) =>
                           passbandTunerComponent.handleMoveStart(e, 1)}
+                        style:touch-action={centreTuning ? "pan-y" : null}
                         on:touchstart={passbandTunerComponent.handleTouchStart}
                         on:touchmove={passbandTunerComponent.handleTouchMove}
                         on:touchend={passbandTunerComponent.handleTouchEnd}
@@ -17806,7 +18088,7 @@ Slider: share of denoised audio, the rest is the original"
                           </button>
 
                           <button title="Choose the demodulation mode"
-                            id="mode-button"
+                            id="mode-button" aria-haspopup="dialog" aria-expanded={!!showModePopup}
                             class="glass-button h-8 text-white text-sm font-bold py-2 px-1 rounded-lg flex items-center w-full justify-center whitespace-nowrap"
                             on:click={toggleModePopup}
                           >
@@ -17912,7 +18194,7 @@ Slider: share of denoised audio, the rest is the original"
 
                           <!-- Begin Bands Popup Menu -->
                           <button title="Jump to a band"
-                            id="band-popup-button"
+                            id="band-popup-button" aria-haspopup="dialog" aria-expanded={!!showBandPopup}
                             class="glass-button h-8 text-white text-sm font-bold py-2 px-1 rounded-lg flex items-center w-full justify-center whitespace-nowrap"
                             on:click={toggleBandPopup}
                           >
@@ -18013,7 +18295,7 @@ Slider: share of denoised audio, the rest is the original"
 
                           <!-- Begin IF Filters Popup Menu -->
                           <button title="Choose the IF filter bandwidth"
-                            id="if-filter-popup-button"
+                            id="if-filter-popup-button" aria-haspopup="dialog" aria-expanded={!!showIFPopup}
                             class="glass-button h-8 text-white text-sm font-bold py-2 px-1 rounded-lg flex items-center w-full justify-center whitespace-nowrap"
                             on:click={toggleIFPopup}
                           >
@@ -20281,7 +20563,7 @@ Slider: share of denoised audio, the rest is the original"
                     <IqDemodPanel {audio} dialKhz={frequency} on:width={(e) => setIqWidth(e.detail)} />
                   {/if}
 
-                  <!-- ── RADE Digital Voice Panel (V1 / V2 beta) ──────────────────────── -->
+                  <!-- ── RADE Digital Voice Panel (V1 / V2) ──────────────────────── -->
                   {#if decoderOn && radeEnabled}
                     <div
                       class="w-full rounded-lg p-4 mt-6 text-left decoder-window decoder-panel"
@@ -20376,14 +20658,6 @@ Slider: share of denoised audio, the rest is the original"
                         </div>
                       {/if}
 
-                      {#if radeVersion === 2}
-                        <div class="rounded bg-yellow-900/30 border border-yellow-700 px-3 py-2 text-xs text-yellow-200 mb-3">
-                          <strong>RADE V2 is still in beta at FreeDV.</strong> Only stations testing
-                          FreeDV 3.0 send it today, and the signal may still change before the
-                          release — a V2 station may then stay on "Searching" until this receiver is updated.
-                        </div>
-                      {/if}
-
                       <!-- Hint -->
                       <p class="text-gray-500 text-xs mt-2 leading-relaxed">
                         FreeDV RADE {radeVersion === 2 ? "V2 (beta)" : "v1"} · decoded server-side by
@@ -20414,6 +20688,7 @@ Slider: share of denoised audio, the rest is the original"
                           class="text-xs px-3 py-1 rounded {radeReporterOpen
                             ? 'bg-green-500 hover:bg-green-400'
                             : 'bg-green-700 hover:bg-green-600'} text-white transition-colors whitespace-nowrap"
+                          aria-expanded={radeReporterOpen}
                           on:click={() =>
                             (radeReporterOpen = !radeReporterOpen)}
                         >
@@ -20434,7 +20709,7 @@ Slider: share of denoised audio, the rest is the original"
 
                       <!-- FreeDV Reporter — native live list (was qso.freedv.org iframe) -->
                       {#if radeReporterOpen}
-                        <div class="mt-2">
+                        <div class="mt-2" role="region" aria-label="FreeDV Reporter">
                           <FreeDVReporter
                             dialHz={frequency * 1000}
                             onTune={radeReporterTune}
@@ -21430,7 +21705,7 @@ Slider: share of denoised audio, the rest is the original"
                       <!-- APRS map: right under the decoded text, the same
                            width and height, minimisable to its title bar. -->
                       {#if isAprs}
-                        <div class="mt-3">
+                        <div class="mt-3" role="region" aria-label="APRS map">
                           <div class="flex flex-wrap items-center gap-2 mb-1">
                             <span class="text-xs text-gray-300 font-semibold flex-1"
                               >APRS map <span class="text-green-300 font-mono font-normal"
@@ -21589,7 +21864,7 @@ Slider: share of denoised audio, the rest is the original"
 
                   <hr class="border-gray-600 my-2" />
                   <button title="Your saved frequencies"
-                    id="bookmark-button"
+                    id="bookmark-button" aria-haspopup="dialog" aria-expanded={!!showBookmarkPopup}
                     class="glass-button text-white font-bold py-2 px-4 rounded-lg flex items-center w-full justify-center"
                     on:click={toggleBookmarkPopup}
                   >
@@ -21665,11 +21940,13 @@ Slider: share of denoised audio, the rest is the original"
                             class="glass-input text-white text-sm rounded-lg focus:outline-none px-3 py-2"
                             bind:value={newBookmarkName}
                             placeholder="Bookmark name"
+                            aria-label="Bookmark name"
                           />
                           <input
                             class="glass-input text-white text-sm rounded-lg focus:outline-none px-3 py-2"
                             bind:value={newBookmarkLabel}
                             placeholder="Label (optional)"
+                            aria-label="Bookmark label (optional)"
                           />
                           <button title={"Bookmark the current\nfrequency and mode"}
                             class="glass-button text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center"
@@ -21704,6 +21981,7 @@ Slider: share of denoised audio, the rest is the original"
                             class="glass-input text-white text-sm rounded-lg focus:outline-none px-3 py-2 flex-grow"
                             value={link}
                             readonly
+                            aria-label="Link to the current frequency and mode"
                           />
                           <button title={"Copy a link to the current\nfrequency and mode"}
                             class="glass-button text-white font-bold py-2 px-4 rounded-lg flex items-center"
@@ -21883,6 +22161,11 @@ Slider: share of denoised audio, the rest is the original"
                 {/if}
               </div>
             </div>              
+                          aria-expanded={showEmojiPicker}
+                            role="dialog"
+                            aria-label="Emoji"
+                            use:srDialog
+                            on:keydown={(e) => { if (e.key === "Escape") { e.stopPropagation(); showEmojiPicker = false; } }}
           </div>
         </div>
         <footer class="mt-4 mb-4 text-center text-gray-400 text-sm">
@@ -21900,6 +22183,7 @@ Slider: share of denoised audio, the rest is the original"
           <div
             id="users-dialog-mobile"
             role="dialog"
+            use:srDialog
             aria-modal="true"
             aria-labelledby="users-title-mobile"
             class="modal-right"

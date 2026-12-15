@@ -115,7 +115,7 @@
     radeMistune = 0
     radeMistuneHoldUntil = Date.now() + 3000
   }
-  let radeVersion = 1   // 2 while the RADE2 chip (RADE V2 beta, USB) runs
+  let radeVersion = 1   // 2 while the RADE2 chip (RADE V2, USB) runs
   let radeError = ''    // the helper's own refusal (e.g. V2 not installed)
 
   // ── Receive diversity ────────────────────────────────────────────────────
@@ -860,7 +860,71 @@
     audio.setSquelchThreshold(squelch)
   }
 
+  // FM switches the squelch on by itself, as on the main page. With no
+  // waterfall here, an empty channel is told by its FM hiss (audio.js
+  // getFmHiss: share of sample-to-sample energy, about 1.9 on an empty 2 m
+  // channel, 0.5-1.0 under a carrier). Quiet for 1.5 s -> SQ at power + 2 dB,
+  // as the SQ button sets it; a station on frequency keeps it on but open
+  // until the channel goes quiet (2 minutes at most). Another mode switches
+  // it off again unless SQ or its slider was touched.
+  let fmSqTimer = null
+  let fmSqOn = false
+  let fmSqTries = 0
+  let fmSqQuiet = 0
+  let fmPrevMode = null
+  function fmSqCancel () {
+    if (fmSqTimer) clearTimeout(fmSqTimer)
+    fmSqTimer = null
+    fmSqOn = false
+  }
+  function fmSqStep () {
+    fmSqTimer = null
+    if (mode !== 'FM' || !audio) return
+    if (squelchEnable && !fmSqOn) return
+    const p = audio.getPowerDb()
+    const h = typeof audio.getFmHiss === 'function' ? audio.getFmHiss() : null
+    fmSqQuiet = h && h.share >= 1.7 ? fmSqQuiet + 1 : 0
+    if (Number.isFinite(p) && fmSqQuiet >= 3) {
+      squelch = Math.min(0, Math.max(-120, Math.round(p) + 2))
+      squelchEnable = true
+      fmSqOn = true
+      applySquelch()
+      return
+    }
+    if (h && h.share < 1.7 && !squelchEnable && Number.isFinite(p)) {
+      // a station: on, but open below it
+      squelch = Math.min(0, Math.max(-120, Math.round(p) - 30))
+      squelchEnable = true
+      fmSqOn = true
+      applySquelch()
+    }
+    if (++fmSqTries < 240) fmSqTimer = setTimeout(fmSqStep, 500)
+  }
+  function fmAutoSquelch (m) {
+    const prev = fmPrevMode
+    fmPrevMode = m
+    if (m === prev) return
+    if (m === 'FM') {
+      if (squelchEnable) return
+      if (fmSqTimer) clearTimeout(fmSqTimer)
+      fmSqTries = 0
+      fmSqQuiet = 0
+      fmSqTimer = setTimeout(fmSqStep, 1200)
+    } else if (prev === 'FM') {
+      if (fmSqTimer) clearTimeout(fmSqTimer)
+      fmSqTimer = null
+      if (fmSqOn && squelchEnable) { squelchEnable = false; applySquelch() }
+      fmSqOn = false
+    }
+  }
+  $: fmAutoSquelch(mode)
+  function squelchSliderMoved () {
+    if (fmSqTimer) { clearTimeout(fmSqTimer); fmSqTimer = null }
+    applySquelch()
+  }
+
   function toggleSquelch () {
+    fmSqCancel()
     // Same one-click behaviour as the desktop SQ button: each click flips the
     // squelch and re-measures the floor, so you tap it on a quiet frequency.
     squelchEnable = !squelchEnable
@@ -1137,6 +1201,7 @@
     const m = normaliseServerMode(b.demodulation)
     if (Number.isFinite(Number(b.volume))) { volume = Number(b.volume); applyVolume() }
     if (Number.isFinite(Number(b.squelch))) {
+      fmSqCancel()
       squelch = Number(b.squelch)
       squelchEnable = !!b.squelchEnable
       applySquelch()
@@ -1407,13 +1472,13 @@
             {:else if !radeConnected}
               RADE sidecar offline — is rade_helper.py running?
             {:else if radeSynced}
-              RADE{radeVersion === 2 ? ' V2 (beta)' : ''} synced{radeSnr !== null ? ` · SNR ${Number(radeSnr).toFixed(1)} dB` : ''}
+              RADE{radeVersion === 2 ? ' V2' : ''} synced{radeSnr !== null ? ` · SNR ${Number(radeSnr).toFixed(1)} dB` : ''}
             {:else if radeMistune}
               RADE V2 signal ~{RADE_CARRIER_STEP_HZ} Hz off
               <button class="sq-btn hint-btn" on:click={radeTuneByHint}
                 aria-label="Tune {radeMistune > 0 ? 'up' : 'down'} {RADE_CARRIER_STEP_HZ} hertz">{radeMistune > 0 ? '▲' : '▼'} {RADE_CARRIER_STEP_HZ} Hz</button>
             {:else}
-              RADE{radeVersion === 2 ? ' V2 (beta)' : ''} connected, searching…
+              RADE{radeVersion === 2 ? ' V2' : ''} connected, searching…
             {/if}
           </div>
         {/if}
@@ -1573,7 +1638,7 @@
                         title="Auto squelch — tap on a clear frequency to measure the noise, tap again to switch off">
                   SQ
                 </button>
-                <input aria-label="Squelch level" type="range" min="-120" max="0" bind:value={squelch} on:input={applySquelch} />
+                <input aria-label="Squelch level" type="range" min="-120" max="0" bind:value={squelch} on:input={squelchSliderMoved} />
               </div>
             </div>
 

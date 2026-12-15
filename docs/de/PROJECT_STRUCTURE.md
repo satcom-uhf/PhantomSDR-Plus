@@ -36,7 +36,7 @@ PhantomSDR-Plus
 ├── instances                  # weitere Empfänger, je ein Ordner (nicht in git) — siehe docs/MULTI_RECEIVER.md
 ├── jsdsp
 ├── proxy.py                   # der eine öffentliche Port: Seite, /admin, /rade, /stats, /relay und ?rx=-Empfänger
-├── rade_helper.py             # der RADE-Sidecar: V1 über ~/radae, V2 (beta) über ~/rade_c
+├── rade_helper.py             # der RADE-Sidecar: V1 über ~/radae, V2 über ~/rade_c
 ├── recompile.sh               # Neubau; --backend / --frontend / --both fragen nichts
 ├── receivers.toml.example     # Empfängerliste für proxy.py — nach receivers.toml kopieren
 ├── setup-https.sh             # https:// davor: Caddy auf 443 mit Let's-Encrypt-Zertifikat — siehe docs/HTTPS.md
@@ -195,7 +195,7 @@ Die mit Svelte und Vite erstellte webbasierte Benutzeroberfläche.
 - Layoutstruktur
 - Orchestrierung der Komponenten
 - **Decoder-Tastenreihe** — eine Taste je Decoder im Hauptpanel, direkt unter der Modus-Auswahl; ein Druck startet den Decoder und öffnet sein Fenster, ein erneuter Druck stoppt ihn. Sie hat die frühere Bandbreiten-Reihe ersetzt. RADE-v2U/RADE-v1L/RADE-v1U liegen stattdessen in `lib/ModesSelector.svelte`, neben der Modus-Auswahl und in den Pop-ups **Modes** und **Bands**.
-- **Versionszeile** — „PhantomSDR+ | v6.2.0 original from github.com/sv1btl/PhantomSDR-Plus“, die Adresse als Link; dieselbe Zeile steht auf der Seite /mobile. Versionsnummer und Adresse stehen in `lib/version.js`; die Zeile ist eine Urhebernennung nach `ADDITIONAL_TERMS.md`.
+- **Versionszeile** — „PhantomSDR+ | v6.3.0 original from github.com/sv1btl/PhantomSDR-Plus“, die Adresse als Link; dieselbe Zeile steht auf der Seite /mobile. Versionsnummer und Adresse stehen in `lib/version.js`; die Zeile ist eine Urhebernennung nach `ADDITIONAL_TERMS.md`.
 - **Skalierte Desktop-Seite** — in Fenstern von 640–1379 px Breite zoomt `lib/uiZoom.js` das ganze Desktop-Layout passend, statt auf das schmale Layout zurückzufallen; `frontend/postcss-desk-scaled.cjs` hält dort die `md:`/`lg:`-Tailwind-Regeln des breiten Layouts in Kraft, und Zeigerpositionen werden durch den Zoomfaktor geteilt
 
 #### 2. Wasserfallanzeige (`waterfall.js` + `lib/`)

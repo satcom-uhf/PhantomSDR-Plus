@@ -1,4 +1,5 @@
 import { createDecoder, firdes_kaiser_lowpass } from './lib/wrappers'
+import { countBytes } from './lib/netStats.js'
 import { DiversityCombiner } from './diversity'
 import { RemoteSource } from './remoteSource'
 import { KiwiSource } from './kiwiSource'
@@ -141,6 +142,24 @@ const _decoderWorker = new Worker(
 
 let _workerReqId = 0;
 const _workerPending = new Map();
+
+// ── AudioContext kept across a receiver switch (lib/rxSwitch.js, main.js) ──
+// When the page is taken down to open another receiver of this station in
+// place, stop() parks its running context here instead of closing it, and the
+// next page's init() takes it back when the rate fits. A context the browser
+// let run stays running, so the new page needs no "Tap to enable audio" click,
+// also in Chrome. The worklet module is registered once per context, so the
+// contexts that already have it are remembered.
+let _handoffCtx = null;
+const _workletCtxs = new WeakSet();
+function _takeHandoffCtx(sampleRate, nativeRate) {
+  const ctx = _handoffCtx;
+  _handoffCtx = null;
+  if (!ctx) return null;
+  if (ctx.state !== 'closed' && (nativeRate || ctx.sampleRate === sampleRate)) return ctx;
+  try { if (ctx.state !== 'closed') ctx.close(); } catch (_) {}
+  return null;
+}
 
 _decoderWorker.onmessage = ({ data }) => {
   const p = _workerPending.get(data.id);
@@ -976,7 +995,7 @@ export default class SpectrumAudio {
     // ── RADE v1 digital voice decoder state ──────────────────────────────
     this.decodeRADE    = false;
     this._radeSideband = 'USB';
-    this._radeVersion  = 1;      // 1, or 2 for RADE V2 (beta) on the helper's rade_c pipeline
+    this._radeVersion  = 1;      // 1, or 2 for RADE V2 on the helper's rade_c pipeline
     this._radeSocket   = null;
     this._radeCallback = null;
     this._radeReady    = false;
@@ -1579,8 +1598,15 @@ async init() {
         if (this.convolverNode) this.convolverNode.disconnect();
         if (this.humNotch50) this.humNotch50.disconnect();
         if (this.humNotch60) this.humNotch60.disconnect();
-        
-        this.audioCtx.close();
+
+        // A receiver switch in place (main.js): the next page takes this
+        // running context over instead of asking for a click again.
+        if (typeof window !== 'undefined' && window.__phantomRxSwitching && this.audioCtx.state === 'running') {
+          try { if (_handoffCtx && _handoffCtx !== this.audioCtx && _handoffCtx.state !== 'closed') _handoffCtx.close(); } catch (_) {}
+          _handoffCtx = this.audioCtx;
+        } else {
+          this.audioCtx.close();
+        }
       } catch (e) {
         console.warn('Error closing audio context:', e);
       }
@@ -3357,9 +3383,9 @@ setAGC(newAGCSpeed) {
     // below then forces the fallback path automatically, because the worklet
     // cannot resample. Opt-in: this is a comparison, not a default.
     try {
-      this.audioCtx = nativeRate
+      this.audioCtx = _takeHandoffCtx(sampleRate, nativeRate) || (nativeRate
         ? new AudioContext()
-        : new AudioContext({ sampleRate: sampleRate })
+        : new AudioContext({ sampleRate: sampleRate }))
     } catch {
       this._clearInitTimeout()
       if (this.resolvePromise) this.resolvePromise()
@@ -4098,6 +4124,7 @@ setAGC(newAGCSpeed) {
   }
 
   socketMessage(event) {
+    countBytes('audio', event.data)
     // Arrival time before any work, so decode cost does not count as jitter.
     this._arrivalAt = performance.now() / 1000;
     if (event.data instanceof ArrayBuffer) {
@@ -5225,6 +5252,36 @@ _updateCTCSSGate(rawPcm) {
     this.ctcssToneHz = normalized.toneHz;
     this._resetCTCSSState(normalized.enabled && this.demodulation === 'FM');
     this.updateFilters();
+  }
+
+  // FM hiss: an FM receiver on an empty channel puts out loud, steady
+  // hiss whose level is set by the demodulator, not by the antenna; a carrier
+  // quiets it. hissDb = level of the sample-to-sample differences (the hiss
+  // is mostly high audio), share = that energy / the whole (white noise ~2,
+  // speech and tones far less). Smoothed over about a second.
+  _fmHissTrack(pcm) {
+    if (!pcm || !pcm.length) return;
+    let e = 0, d = 0, prev = pcm[0];
+    for (let i = 0; i < pcm.length; i++) {
+      const v = pcm[i];
+      e += v * v;
+      const dv = v - prev;
+      d += dv * dv;
+      prev = v;
+    }
+    const n = pcm.length;
+    const hissDb = 10 * Math.log10(d / n + 1e-20);
+    const share = e > 0 ? d / e : 0;
+    const k = 0.1;
+    if (!this._fmHiss) this._fmHiss = { hissDb, share, n: 0 };
+    this._fmHiss.hissDb += k * (hissDb - this._fmHiss.hissDb);
+    this._fmHiss.share += k * (share - this._fmHiss.share);
+    this._fmHiss.n++;
+    this._fmHiss.t = Date.now();
+  }
+  getFmHiss() {
+    const h = this._fmHiss;
+    return h && Date.now() - h.t < 1500 ? { hissDb: h.hissDb, share: h.share, n: h.n } : null;
   }
 
   setSquelch(squelch) {
@@ -6441,6 +6498,7 @@ js8Pending() {
     // Real FM CTCSS tone-squelch:
     // keep speaker audio closed until a valid subtone is detected.
     this._updateCTCSSGate(rawPcm);
+    if (this.demodulation === 'FM') this._fmHissTrack(rawPcm);
 
     // CTCSS look-ahead: the detector needs ~0.3-0.4 s of tone before it can
     // open, so while tone squelch is on the speaker audio runs that much
@@ -6722,6 +6780,11 @@ js8Pending() {
         if (!this.audioCtx.audioWorklet || !WorkletCtor) {
           throw new Error('AudioWorklet not available');
         }
+        if (!this._streamWorkletModuleLoaded && _workletCtxs.has(this.audioCtx)) {
+          // A context handed over from the previous page (receiver switch)
+          // already has the processor registered; adding it again would fail.
+          this._streamWorkletModuleLoaded = true;
+        }
         if (!this._streamWorkletModuleLoaded) {
           stage = 'addModule(URL)';
           try {
@@ -6739,6 +6802,7 @@ js8Pending() {
             await this.audioCtx.audioWorklet.addModule('./audio-stream-worklet.js');
           }
           this._streamWorkletModuleLoaded = true;
+          _workletCtxs.add(this.audioCtx);
         }
         stage = 'construct-node';
         const node = new WorkletCtor(this.audioCtx, 'phantomsdr-audio-stream', {
@@ -7508,7 +7572,7 @@ js8Pending() {
    * @param {string}  sideband  'USB' (RADEU) or 'LSB' (RADEL)
    * @param {string}  [uri]     Sidecar WebSocket URI; default siteRade from
    *                            site_information.json, else ws://host:8074
-   * @param {number}  [version] 1 (default) or 2 — RADE V2 (beta) runs on the
+   * @param {number}  [version] 1 (default) or 2 — RADE V2 runs on the
    *                            helper's rade_c pipeline; FreeDV 3.0 sends it on USB
    */
   setRADEDecoding(enabled, sideband, uri, version) {

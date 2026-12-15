@@ -143,7 +143,7 @@ Seleccione el modo de demodulación:
 - **QUAM**: AM estéreo C-QUAM — la etiqueta se pone verde cuando se detecta un piloto estéreo
 - **IQ**: I/Q en bruto — 12 kHz de la banda tal como llegan, para grabar o para otro programa (vea la sección IQ más abajo)
 
-Junto al encabezado **Modes** están los botones **RADE-v2U**, **RADE-v1L** y **RADE-v1U**, que inician la voz digital RADE con una sola pulsación — consulte [Decodificadores digitales](#decodificadores-digitales). **RADE-v2U** inicia RADE V2 (beta), siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1.
+Junto al encabezado **Modes** están los botones **RADE-v2U**, **RADE-v1L** y **RADE-v1U**, que inician la voz digital RADE con una sola pulsación — consulte [Decodificadores digitales](#decodificadores-digitales). **RADE-v2U** inicia RADE V2, siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1.
 
 ### 5. Panel de control
 
@@ -298,6 +298,8 @@ En **Recording Options**, el botón **Plotter** junto a Audio, Video y Area dibu
 
 Algunas estaciones tienen más de un receptor — por ejemplo uno para HF y otro para la banda de 2 m. Muestran en la cabecera de la página una línea *Receivers:* con un botón por receptor; aquel en el que está aparece en amarillo. Al pulsar otro botón se abre la página de ese receptor, con su propia cascada, bandas, chat y lista de oyentes. En la página /mobile los mismos botones están en la barra superior. Una estación con un solo receptor no muestra esa línea.
 
+**Sin recargar la página.** El paso a otro receptor — con su botón, con un clic en su franja de Show All o con una frecuencia que solo él cubre — se hace dentro de la misma página, en una fracción de segundo: la página se queda donde estaba en la pantalla, el audio sigue sin pedir un clic y la dirección cambia, de modo que los botones Atrás y Adelante del navegador también cambian de receptor. La página /mobile y la aplicación Desktop siguen cargando la página de nuevo. Si lo prefiere en todas partes, abra la página con `?rxswitch=reload` al final de la dirección; `?rxswitch=inplace` devuelve el cambio rápido.
+
 **Show All.** Tras los botones de receptor hay una casilla **Show All**. Al marcarla, cada uno de los demás receptores de la estación aparece bajo su cascada —su espectro y su cascada, con sus propios marcadores y su escala de frecuencias, la línea más reciente arriba—. Al pasar el ratón por encima se lee la frecuencia y el marcador más cercano; un clic abre ese receptor ahí, en la misma pestaña: sobre un marcador en el modo del marcador, en otro punto en el modo que da el plan de bandas. Su navegador recuerda la casilla, que está desmarcada hasta que usted la marque, porque cada franja es un flujo de cascada más (unos 10 KB/s).
 
 **Se conserva la vista que dejó.** Al salir de la página de un receptor se guardan su zoom, brillo, contraste, modo y frecuencia. Su franja en la otra página muestra entonces esa misma parte de la banda, con un pequeño ▼ verde donde estaba sintonizado; el botón de la cabecera de la franja muestra ese rango y **Full span** —púlselo para ver todo el rango del receptor, y **Last view** para volver—. Un clic en una frecuencia dentro de esa vista reabre el receptor tal cual, con el mismo zoom, los mismos niveles y el mismo modo, en lugar de todo su rango.
@@ -403,6 +405,8 @@ Silencia el audio cuando no hay señal:
 
 **Úselo cuando**: vigile una frecuencia a la espera de actividad.
 
+**En FM el silenciador se activa solo.** Al elegir FM se enciende SQ con el umbral 2 dB por encima del ruido del canal, como cuando pulsa SQ en un canal vacío. Si ya hay una estación en la frecuencia, SQ queda abierto hasta que el canal se calla y entonces fija el umbral, para no cortar lo que está escuchando. Otro modo lo desactiva de nuevo, salvo que mientras tanto haya pulsado SQ o movido su deslizador. La página simplificada /mobile hace lo mismo; sin cascada, reconoce un canal vacío por el soplido de FM que oye.
+
 Mientras SQ está apagado, el número del umbral junto al deslizador se muestra en gris.
 
 ### Reducción de ruido por IA (AI)
@@ -462,7 +466,7 @@ El deslizador **Zoom** tiene 20 pasos, mostrados como ×1 a ×20 (el paso, no un
 
 **Úsela cuando**: necesite ver las señales con más claridad o sintonizar con precisión.
 
-**To Band** muestra la banda entera de la frecuencia sintonizada, con 5 kHz de margen en cada extremo.
+**To Band** muestra la banda entera de la frecuencia sintonizada, con 5 kHz de margen en cada extremo. El deslizador Zoom se mueve con él a la vista de la banda, de modo que el siguiente movimiento del deslizador sigue el zoom desde la banda y no desde todo el receptor. Los botones de banda mueven el deslizador del mismo modo. **In** y **Out** lo mueven un paso, **Max** lo lleva a ×20 y **Min** a ×1, así que el deslizador muestra siempre el zoom actual. El zoom con la rueda del ratón (o pellizcando en el teléfono) también lo mueve, al paso más cercano.
 
 ### Auto Adj. (cascada)
 
@@ -556,6 +560,8 @@ El manual completo — cada ajuste, los equipos admitidos, cómo se evita que lo
 - radio comercial bidireccional
 - algunas comunicaciones por satélite
 
+**Ancho del filtro.** Por debajo de 30 MHz el FM se abre con 10 kHz de ancho. Por encima de 30 MHz (6 m, 4 m, 2 m, 70 cm y más) se abre en el canal de 12,5 kHz, que aparece como **12.50 kHz** bajo la frecuencia. Un receptor que envía su audio a 12 kHz demodula 11,96 kHz de ese canal, lo máximo que admite, que contiene una señal FM completa de canal de 12,5 kHz. Un ancho que usted fije arrastrando los bordes del filtro se mantiene y se muestra tal cual.
+
 ### USB (banda lateral superior)
 
 **Se usa para:**
@@ -634,7 +640,7 @@ PhantomSDR-Plus incluye decodificadores integrados para modos digitales. Para un
 
 La vía más rápida es la fila de botones **Decoders** del panel principal, justo debajo de **Wheel Tuning Steps**: diez botones — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — que, con una sola pulsación, activan su decodificador, ponen en ON el interruptor principal Decoder y desplazan la ventana del decodificador hasta hacerla visible. El botón permanece azul mientras el decodificador funciona; púlselo de nuevo para detenerlo y cerrar su ventana. El desplegable **Decoder Options** sigue funcionando igual que antes y se mantiene sincronizado con los botones.
 
-**RADE-v2U**, **RADE-v1L** y **RADE-v1U** (voz digital RADE) tienen sus propios botones junto al encabezado **Modes** y dentro de las ventanas emergentes **Modes** y **Bands**, y funcionan del mismo modo: pulsar para iniciar, volver a pulsar para detener. **RADE-v2U** inicia RADE V2 (beta), siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1.
+**RADE-v2U**, **RADE-v1L** y **RADE-v1U** (voz digital RADE) tienen sus propios botones junto al encabezado **Modes** y dentro de las ventanas emergentes **Modes** y **Bands**, y funcionan del mismo modo: pulsar para iniciar, volver a pulsar para detener. **RADE-v2U** inicia RADE V2, siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1.
 
 ---
 
@@ -665,6 +671,8 @@ En el cuadro del chat, y siempre que un deslizador, una lista o un campo de text
 ### Lectores de pantalla
 
 Los oyentes ciegos o con baja visión pueden usar PhantomSDR-Plus con un lector de pantalla: NVDA, JAWS o Narrador en Windows, VoiceOver en el Mac y en iPhone/iPad, TalkBack en Android, Orca en Linux, ChromeVox en ChromeOS. Cada botón, deslizador y lista tiene un nombre hablado, y las ventanas emergentes abiertas desde el teclado toman el foco y lo devuelven al cerrarse. Para los oyentes que ven, nada cambia en la pantalla.
+
+Cada ventana emergente — Keyboard Shortcuts, Connected Users, User Statistics, System Resources, el selector de tono CTCSS, EiBi, el mapa HFDL, el selector de emoji y el teclado numérico de frecuencia — se lee como una ventana con su nombre. Abierta desde el teclado, recibe el foco; **Escape** la cierra y el foco vuelve al botón que la abrió. Los botones que abren un panel (el analizador de audio, QRSS, FreeDV Reporter, el selector de emoji, Open Additional Info) dicen si está abierto.
 
 Estos atajos funcionan en cualquier parte de la página, también mientras se escribe en un campo:
 
@@ -743,6 +751,8 @@ Hay dos formas de usar el receptor desde el teléfono:
 - **La vista ampliada**: la disposición para teléfono de la interfaz principal, con la cascada y todos los controles.
 
 Se cambia con los botones de la parte inferior de `/mobile` (**Mobile extended view**, **Full desktop view**) y con **Simplified mobile** en la vista ampliada.
+
+**En el teléfono la frecuencia queda en el centro.** En la vista ampliada la frecuencia sintonizada está siempre en el centro de la cascada: un toque, dígitos tecleados, un botón de banda o un enlace desplazan la vista, con el zoom elegido, para centrar la nueva frecuencia. Arrastrar el dedo sobre la cascada gira la frecuencia como un mando: la banda se desliza bajo el indicador fijo. La disposición de escritorio no cambia.
 
 **Su frecuencia le acompaña.** Cambiar de vista le mantiene en la misma señal: la frecuencia y el modo viajan en el enlace, así que ya no acaba en la frecuencia predeterminada del receptor. La barra de direcciones también sigue su sintonía, de modo que recargar la página, guardarla como marcador o enviar el enlace a alguien devuelven exactamente a esa frecuencia.
 

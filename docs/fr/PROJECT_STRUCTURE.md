@@ -36,7 +36,7 @@ PhantomSDR-Plus
 ├── instances                  # récepteurs supplémentaires, un dossier chacun (hors git) — voir docs/MULTI_RECEIVER.md
 ├── jsdsp
 ├── proxy.py                   # l'unique port public : la page, /admin, /rade, /stats, /relay et récepteurs ?rx=
-├── rade_helper.py             # le sidecar RADE : V1 via ~/radae, V2 (beta) via ~/rade_c
+├── rade_helper.py             # le sidecar RADE : V1 via ~/radae, V2 via ~/rade_c
 ├── recompile.sh               # recompilation ; --backend / --frontend / --both ne demandent rien
 ├── receivers.toml.example     # liste des récepteurs pour proxy.py — à copier en receivers.toml
 ├── setup-https.sh             # https:// devant : Caddy sur 443 avec un certificat Let's Encrypt — voir docs/HTTPS.md
@@ -195,7 +195,7 @@ L'interface utilisateur web construite avec Svelte et Vite.
 - Structure de la mise en page
 - Orchestration des composants
 - **Rangée de boutons de décodeur** — un bouton par décodeur sur le panneau principal, juste sous le sélecteur de modes ; une pression démarre le décodeur et ouvre sa fenêtre, une seconde l'arrête. Elle a remplacé l'ancienne rangée de largeur de bande. RADE-v2U/RADE-v1L/RADE-v1U se trouvent dans `lib/ModesSelector.svelte`, à côté du sélecteur de modes et dans les fenêtres **Modes** et **Bands**.
-- **Ligne de version** — « PhantomSDR+ | v6.2.0 original from github.com/sv1btl/PhantomSDR-Plus », l'adresse servant de lien ; la même ligne figure sur la page /mobile. Le numéro de version et l'adresse se trouvent dans `lib/version.js` ; la ligne est une attribution d'auteur couverte par `ADDITIONAL_TERMS.md`.
+- **Ligne de version** — « PhantomSDR+ | v6.3.0 original from github.com/sv1btl/PhantomSDR-Plus », l'adresse servant de lien ; la même ligne figure sur la page /mobile. Le numéro de version et l'adresse se trouvent dans `lib/version.js` ; la ligne est une attribution d'auteur couverte par `ADDITIONAL_TERMS.md`.
 - **Page de bureau mise à l'échelle** — dans les fenêtres de 640 à 1379 px de large, `lib/uiZoom.js` réduit toute la mise en page de bureau pour qu'elle tienne, au lieu de basculer vers la mise en page étroite ; `frontend/postcss-desk-scaled.cjs` y maintient les règles Tailwind `md:`/`lg:` de la mise en page large, et les positions du pointeur sont divisées par le rapport de zoom
 
 #### 2. Affichage en cascade (`waterfall.js` + `lib/`)

@@ -343,7 +343,7 @@ Edite los siguientes campos:
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.2.0",
+  "siteSoftware": "PhantomSDR-Plus v6.3.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -834,11 +834,11 @@ bash update.sh
 
 Descarga el árbol publicado, lo compara con el suyo e imprime un informe. Después pregunta **Update these files now?** — ENTER significa *no*, y entonces no se ha escrito absolutamente nada. Responda `y` y:
 
-1. detiene el receptor, el panel de administración, el proxy y el relay **de esta instalación** (otra instalación en el mismo ordenador sigue funcionando),
+1. detiene cada receptor, el panel de administración, el proxy y el relay **de esta instalación** (otra instalación en el mismo ordenador sigue funcionando),
 2. guarda cada archivo que va a sustituir en un archivo fechado en `update-backups/`,
 3. escribe los archivos nuevos,
 4. recompila solo lo que cambió — el servidor, la página o ambos — sin preguntar nada,
-5. vuelve a arrancar exactamente lo que detuvo.
+5. vuelve a arrancar exactamente lo que detuvo: cada receptor, cada uno como sí mismo (primero el principal), como hace `start-all.sh`; un receptor que usted había detenido sigue detenido.
 
 Hay tres tipos de archivo que se tratan de forma distinta:
 
@@ -889,7 +889,7 @@ Cada archivo lleva además su propio `restore.sh`, para el caso de que el proble
 ./update.sh --apply --yes     # no pregunta nunca; TODO lo que usted editó se CONSERVA
 ./update.sh --check           # solo informe, nunca pregunta — para cron (10 = hay actualización)
 ./update.sh --from FILE|DIR   # la versión nueva desde .zip/.tar.gz o una carpeta — sin red
-./update.sh --ref v6.2.0      # una etiqueta, rama o commit en lugar del árbol actual
+./update.sh --ref v6.3.0      # una etiqueta, rama o commit en lugar del árbol actual
 ./update.sh --list-excludes   # imprime las reglas de "no tocar" tal como se aplican aquí
 ./update.sh --verbose         # lista todos los archivos, no sólo los 40 primeros
 ```

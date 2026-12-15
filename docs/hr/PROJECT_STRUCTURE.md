@@ -36,7 +36,7 @@ PhantomSDR-Plus
 ├── instances                  # dodatni prijemnici, svaki u svojoj mapi (nije u gitu) — vidi docs/MULTI_RECEIVER.md
 ├── jsdsp
 ├── proxy.py                   # jedini javni port: stranica, /admin, /rade, /stats, /relay i prijemnici ?rx=
-├── rade_helper.py             # RADE sidecar: V1 kroz ~/radae, V2 (beta) kroz ~/rade_c
+├── rade_helper.py             # RADE sidecar: V1 kroz ~/radae, V2 kroz ~/rade_c
 ├── recompile.sh               # izgradnja; --backend / --frontend / --both ništa ne pitaju
 ├── receivers.toml.example     # popis prijemnika za proxy.py — kopirati u receivers.toml
 ├── setup-https.sh             # https:// ispred: Caddy na 443 s Let's Encrypt certifikatom — vidi docs/HTTPS.md
@@ -195,7 +195,7 @@ Web-sučelje izgrađeno pomoću Sveltea i Vitea.
 - Struktura rasporeda
 - Usklađivanje komponenti
 - **Red gumba dekodera** — po jedan gumb za svaki dekoder na glavnoj ploči, odmah ispod izbornika načina rada; jedan pritisak pokreće dekoder i otvara njegov prozor, drugi ga zaustavlja. Zamijenio je dotadašnji red za širinu pojasa. RADE-v2U/RADE-v1L/RADE-v1U su u `lib/ModesSelector.svelte`, uz izbornik načina rada te u skočnim prozorima **Modes** i **Bands**.
-- **Redak verzije** — „PhantomSDR+ | v6.2.0 original from github.com/sv1btl/PhantomSDR-Plus”, s adresom kao poveznicom; isti redak nalazi se i na stranici /mobile. Broj verzije i adresa nalaze se u `lib/version.js`; redak je navođenje autorstva obuhvaćeno datotekom `ADDITIONAL_TERMS.md`.
+- **Redak verzije** — „PhantomSDR+ | v6.3.0 original from github.com/sv1btl/PhantomSDR-Plus”, s adresom kao poveznicom; isti redak nalazi se i na stranici /mobile. Broj verzije i adresa nalaze se u `lib/version.js`; redak je navođenje autorstva obuhvaćeno datotekom `ADDITIONAL_TERMS.md`.
 - **Umanjena desktop stranica** — u prozorima širokim 640–1379 px `lib/uiZoom.js` umanjuje cijeli desktop raspored da stane, umjesto da prijeđe na uski raspored; `frontend/postcss-desk-scaled.cjs` ondje zadržava na snazi Tailwind pravila `md:`/`lg:` širokog rasporeda, a položaji pokazivača dijele se omjerom zuma
 
 #### 2. Prikaz slapa (`waterfall.js` + `lib/`)

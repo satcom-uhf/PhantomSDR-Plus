@@ -33,6 +33,19 @@ export default class SpectrumEvent {
     return this.promise
   }
 
+  /** Close the socket for good (a receiver switch without a page reload). */
+  stop () {
+    const ws = this.eventSocket
+    this.eventSocket = null
+    this.promise = null
+    if (!ws) return
+    ws.onmessage = null
+    ws.onopen = null
+    ws.onclose = null
+    ws.onerror = null
+    try { ws.close() } catch (e) {}
+  }
+
   socketMessage (event) {
     const data = JSON.parse(event.data)
     this.data = data
@@ -67,7 +80,9 @@ export default class SpectrumEvent {
       // adding, and parseInt() would then parse only the first number.
       const dataRate = Math.round((+data.waterfall_kbits || 0) + (+data.audio_kbits || 0));
       
-      document.getElementById('total_user_count').innerHTML = `
+      // Gone while the page is being replaced (a receiver switch in place).
+      const countEl = document.getElementById('total_user_count')
+      if (countEl) countEl.innerHTML = `
         <div class="flex items-center">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-fuchsia-400" viewBox="0 0 20 20" fill="currentColor">
             <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" />

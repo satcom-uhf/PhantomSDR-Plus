@@ -26,7 +26,7 @@ PhantomSDR-Plus es un fork de PhantomSDR que ofrece un servidor web de radio def
 - **Varios receptores, una página**: un ordenador puede hacer funcionar dos o más receptores a la vez — por ejemplo un RX-888 para HF y un RTL-SDR para 2 m — y los oyentes pasan de uno a otro con botones en la cabecera de la página. Cada receptor conserva su propia cascada, chat, marcadores, lista de oyentes y datos de estación, y por encima de 30 MHz el S-meter indica unidades S de VHF (S9 = −93 dBm); con **Show All** los demás receptores corren en vivo bajo la cascada, un clic abre uno sintonizado ahí, y una frecuencia que solo cubre otro receptor abre ese receptor por sí sola (vea [Varios receptores](MULTI_RECEIVER.md))
 
 ### Procesamiento de señal
-- **Múltiples modos de demodulación**: AM, FM, USB, LSB, CW y más. También se ha implementado un decodificador RADE versión 1. También se decodifica RADE V2 (beta), la nueva forma de onda de FreeDV 3.0, con el botón RADE-v2U.
+- **Múltiples modos de demodulación**: AM, FM, USB, LSB, CW y más. También se ha implementado un decodificador RADE versión 1. También se decodifica RADE V2, la nueva forma de onda de FreeDV 3.0, con el botón RADE-v2U.
 - **Detección de AM síncrona**: mejor calidad de recepción en AM
 - **Reducción de ruido**: NR (espectral), NB (supresor de impulsos), NS (supresión del ruido de fondo) y AN (notch automático), todos en la escucha y nunca en los decodificadores
 - **Opciones de AGC**: varios modos de control automático de ganancia

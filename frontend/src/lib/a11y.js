@@ -115,6 +115,11 @@ export function srFeed(node, opts) {
   // always: read regardless of the shortcut toggles (the /mobile chat, where
   // there is no keyboard to press them).
   let { name = "", kind = "decoder", always = false } = opts || {};
+  // A named log for the screen reader's own browsing; not live (this reads
+  // it, on the shortcut, so it is not spoken twice).
+  if (!node.hasAttribute("role")) node.setAttribute("role", "log");
+  if (!node.hasAttribute("aria-label")) node.setAttribute("aria-label", name ? `${name} decoded text` : "Decoded text");
+  node.setAttribute("aria-live", "off");
   let prev = node.innerText || "";
   let buf = "";
   let idle = null;
@@ -179,7 +184,13 @@ if (typeof window !== "undefined") {
     true,
   );
   window.addEventListener("pointerdown", () => (lastInputWasKeyboard = false), true);
+  // Any input of this page's own user (a screen reader's double tap is a
+  // bare click): a window opened just after it was opened HERE, not by
+  // another page of the shared screen (Rigstation, lib/rigShare.js).
+  for (const ev of ["keydown", "pointerdown", "click", "touchend"])
+    window.addEventListener(ev, () => (lastUserInputAt = Date.now()), true);
 }
+let lastUserInputAt = 0;
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -217,19 +228,34 @@ export function srDialog(node) {
     const h = node.querySelector("h1, h2, h3");
     if (h && h.textContent.trim()) node.setAttribute("aria-label", h.textContent.trim());
   }
+  // A window: the screen reader stays inside it until it closes.
+  if (!node.hasAttribute("aria-modal")) node.setAttribute("aria-modal", "true");
   const back = document.activeElement;
   const viaKeyboard = lastInputWasKeyboard;
-  if (viaKeyboard) {
+  // Opened by this page's own user (not by another page of a shared
+  // screen): focus goes into the window, so a screen reader reads it. By
+  // keyboard to its first control; by touch or mouse to the window itself
+  // (its name is read; no focus ring for sighted users).
+  const local = viaKeyboard || Date.now() - lastUserInputAt < 1500;
+  if (local) {
     requestAnimationFrame(() => {
-      const first = node.querySelector(FOCUSABLE);
-      if (first) first.focus({ preventScroll: true });
+      if (!node.isConnected) return;
+      if (viaKeyboard) {
+        const first = node.querySelector(FOCUSABLE);
+        if (first) { first.focus({ preventScroll: true }); return; }
+      }
+      if (!node.hasAttribute("tabindex")) node.setAttribute("tabindex", "-1");
+      node.style.outline = "none";
+      node.focus({ preventScroll: true });
     });
   }
   return {
     destroy() {
       const i = openDialogs.lastIndexOf(node);
       if (i >= 0) openDialogs.splice(i, 1);
-      if (viaKeyboard && back && back.isConnected && typeof back.focus === "function")
+      // back to the button that opened it, if the reader was in the window
+      const inside = node.contains(document.activeElement) || document.activeElement === document.body;
+      if (local && inside && back && back.isConnected && typeof back.focus === "function")
         back.focus({ preventScroll: true });
     },
   };
@@ -342,4 +368,67 @@ let tuneTimer = null;
 export function announceTuningSoon(get) {
   if (tuneTimer) clearTimeout(tuneTimer);
   tuneTimer = setTimeout(() => announce(describeTuning(get())), 500);
+}
+
+// ------------------------------------------------------------ auto labels
+// Many controls (the decoder windows above all: FLDIGI, SERVICES …) show a
+// caption on screen in a <label> that is not tied to them, so a screen
+// reader read a bare "combo box" or every option. This links them, once a
+// second over what is on the page, without touching the layout:
+//  - a <select>/<input>/<textarea> with no name: the <label> just before it
+//    (or before its wrapper), else its placeholder or the title's first line;
+//  - a button showing only a symbol (✕ ▶ ⟲ …): the title's first line;
+//  - a decoder window: a named region (its first heading);
+//  - a streaming decoder output (use:srFeed): a named log that the screen
+//    reader does not read by itself (srFeed reads it on the shortcut).
+const SYMBOL_ONLY = /^[^\p{L}\p{N}]*$/u;
+let srlIds = 0;
+function hasName(el) {
+  if (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby")) return true;
+  if (el.labels && el.labels.length && [...el.labels].some((l) => l.textContent.trim())) return true;
+  return false;
+}
+function captionFor(el) {
+  const take = (n) => (n && n.tagName === "LABEL" && !n.htmlFor && !n.contains(el) ? n.textContent.trim().replace(/\s+/g, " ") : "");
+  let t = take(el.previousElementSibling);
+  if (!t && el.parentElement && el.parentElement.firstElementChild === el) t = take(el.parentElement.previousElementSibling);
+  if (!t && el.parentElement && el.parentElement.parentElement && el.parentElement.parentElement.firstElementChild === el.parentElement)
+    t = take(el.parentElement.parentElement.previousElementSibling);
+  if (!t && el.placeholder) t = el.placeholder;
+  if (!t && el.title) t = el.title.split("\n")[0];
+  return t.slice(0, 80);
+}
+function autoLabelPass() {
+  if (typeof document === "undefined") return;
+  for (const el of document.querySelectorAll("select:not([data-srl]), input:not([data-srl]), textarea:not([data-srl])")) {
+    if (el.type === "hidden") continue;
+    el.dataset.srl = "1";
+    if (hasName(el)) continue;
+    const t = captionFor(el);
+    if (t) el.setAttribute("aria-label", t);
+  }
+  for (const el of document.querySelectorAll("button:not([data-srl]), [role=button]:not([data-srl])")) {
+    el.dataset.srl = "1";
+    if (hasName(el)) continue;
+    if (SYMBOL_ONLY.test(el.textContent.trim()) && el.title) el.setAttribute("aria-label", el.title.split("\n")[0].slice(0, 80));
+  }
+  for (const el of document.querySelectorAll(".decoder-window:not([data-srl])")) {
+    el.dataset.srl = "1";
+    if (el.getAttribute("role") || el.getAttribute("aria-label")) continue;
+    if (el.getAttribute("role") === "dialog") continue;
+    // named by its heading (aria-labelledby: a status in it stays current,
+    // a <select> in it is read as its choice, not as all its options)
+    const h = el.querySelector("h1, h2, h3, h4");
+    if (h && h.textContent.trim()) {
+      if (!h.id) h.id = "srl-h-" + (++srlIds);
+      el.setAttribute("role", "region");
+      el.setAttribute("aria-labelledby", h.id);
+    }
+  }
+}
+if (typeof window !== "undefined" && typeof MutationObserver !== "undefined") {
+  let pending = null;
+  const later = () => { if (!pending) pending = setTimeout(() => { pending = null; autoLabelPass(); }, 250); };
+  const start = () => { autoLabelPass(); new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 }

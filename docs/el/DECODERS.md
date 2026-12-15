@@ -66,7 +66,7 @@
 | `PSK63`, `PSK125`, `BPSK31`/`63`/`125`, `QPSK31`/`63`/`125`, `CONTESTIA` | FLDIGI σε αυτή την παραλλαγή και τον αντίστοιχο υποτρόπο | όπως παραπάνω |
 | `PACKET`, `APRS` | FLDIGI σε αυτή την παραλλαγή | το κανάλι· 300 Bd (USB) κάτω από τα 30 MHz, 1200 Bd (FM) πάνω |
 | `RADEU`, `RADE`, `FREEDV` / `RADEL` | FreeDV RADE V1 στην άνω / κάτω πλευρική ζώνη (τα `RADE` και `FREEDV` σημαίνουν άνω) | η συχνότητα του dial |
-| `RADE2` | FreeDV RADE V2 (beta), πάντα άνω πλευρική ζώνη | η συχνότητα του dial |
+| `RADE2` | FreeDV RADE V2, πάντα άνω πλευρική ζώνη | η συχνότητα του dial |
 | `HFDL` | SERVICES · HFDL | η συχνότητα του dial (USB· το σήμα HFDL βρίσκεται 1440 Hz πιο πάνω) |
 | `DSC`, `SELCALL` | SERVICES σε DSC ή HF Selcall | η συχνότητα DSC ή το κανάλι Selcall (το dial πηγαίνει 1,7 kHz χαμηλότερα) |
 | `TIME`, `DCF77`, `MSF`, `RWM`, `WWV`, `WWVH` | SERVICES σε Time Signals, με αυτόν τον σταθμό | ο φέρων (το dial πηγαίνει 1 kHz χαμηλότερα) |

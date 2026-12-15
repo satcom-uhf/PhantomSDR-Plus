@@ -24,7 +24,7 @@ Beide Dienste lesen ihre Konfiguration aus `admin_config.json`, das von `setup_a
 - **Protokollanzeige** — jede Protokolldatei in Echtzeit verfolgen (SDR-Server, Admin-Panel, RADE, Absturz, Autorun, Proxy)
 - **Marker** — Ihre Frequenzmarker, der Stand von HFCC und EiBi, sofortiges Aktualisieren und die Blacklist
 - **Chatverlauf** — das WebSDR-Chatprotokoll ansehen, vollständig leeren oder einzelne Nachrichten löschen, ohne den Server neu zu starten
-- **Wasserfallnachricht** — ein dauerhaftes Banner an alle verbundenen Nutzer senden, in Echtzeit auf der Wasserfallanzeige sichtbar
+- **Wasserfallnachricht** — ein dauerhaftes Banner auf dem Wasserfall, für einen Empfänger oder alle, jeder Empfänger mit eigenem Text und eigener Farbe
 - **Nutzer** — Live-Liste der verbundenen Hörer mit Name oder Rufzeichen, Standort und IP-Adresse, Frequenz, Betriebsart und Dauer, einer ⚡-Kick-Schaltfläche und einem ⛔-Ban-▾-Menü (8, 16 oder 24 Stunden) sowie ⛔-Sperren ganzer Netze (AS-Nummer oder Providername) und einer Karte, wo sie sind
 - **Löschen von Chatnachrichten** — 🗑-Delete-Schaltfläche, die genau diese eine Nachricht sofort aus dem Protokoll entfernt
 - **Wasserfall-Rundnachrichten** — erlaubt es, ein dauerhaftes Textbanner in den Wasserfall jedes verbundenen Nutzers zu schieben
@@ -344,17 +344,17 @@ So funktioniert es:
 
 ## Wasserfall-Rundnachrichten
 
-Das Panel **Waterfall Message** erlaubt es, ein dauerhaftes Textbanner in die Wasserfallanzeige jedes verbundenen Nutzers zu schieben, ohne den Serverprozess anzufassen.
+Die Seite **Waterfall Message** legt ein dauerhaftes Textbanner auf den Wasserfall aller Zuhörer, ohne den Serverprozess anzufassen. Jeder Empfänger hat seine eigene Nachricht, so dass der HF- und der 2-m-Empfänger verschiedene zeigen können.
 
 ### Eine Nachricht senden
 
-1. Öffnen Sie das Admin-Panel und gehen Sie zu **Waterfall Message**.
-2. Geben Sie Ihren Nachrichtentext ein und wählen Sie eine Farbe (hexadezimal, z. B. `#ffdd00`).
-3. Klicken Sie auf **Send** — die Nachricht erscheint sofort in allen aktiven Wasserfallansichten.
+1. Öffnen Sie das Admin-Panel, gehen Sie zu **Waterfall Message** und wählen Sie unter **RECEIVER** den Empfänger: einen Empfänger oder **All receivers** für dieselbe Nachricht auf allen. Bei einem einzelnen Empfänger erscheint seine aktuelle Nachricht in den Feldern.
+2. Geben Sie die Nachricht ein (bis zu 200 Zeichen) und wählen Sie eine Textfarbe.
+3. Klicken Sie auf **BROADCAST** — die Nachricht erscheint innerhalb von 5 Sekunden auf dem Wasserfall dieses Empfängers, ohne Neuladen der Seite.
 
 ### Die Nachricht löschen
 
-Klicken Sie auf **Clear**, um das Banner aus allen Wasserfällen zu entfernen. Der Nachrichtenzustand wird vom Admin-Panel im Speicher gehalten; er wird automatisch gelöscht, wenn der Panel-Prozess neu startet.
+Wählen Sie den Empfänger (oder **All receivers**) und klicken Sie auf **CLEAR**; das Banner verschwindet innerhalb von 5 Sekunden. Jede Nachricht liegt in der eigenen `wf-message.json` des Empfängers (beim Hauptempfänger in `frontend/dist/`, bei einem zusätzlichen Empfänger in `instances/<id>/www/`) und bleibt daher auch nach einem Neustart, bis Sie sie löschen. Der Kasten rechts zeigt die aktuelle Nachricht jedes Empfängers.
 
 ---
 
@@ -364,7 +364,7 @@ Die Seite **Marker** kümmert sich um die Frequenzmarker des Wasserfalls: Ihre e
 
 - **STATUS** — die HFCC-Ausgabe (zum Beispiel B26), das Datum, an dem HFCC sie zuletzt aktualisiert hat, und wann sie hier heruntergeladen wurde; die EiBi-Saison, das Datum der EiBi-Datei und wann zuletzt geprüft wurde; und wie viele Marker auf dem Wasserfall sind: Ihre, die gezeigten HFCC-Marker (von allen HFCC-Einträgen) und die Summe, mit der Zeit der letzten Erzeugung.
 - **UPDATE NOW** — prüft HFCC und EiBi sofort (EiBi auch dann, wenn heute schon geprüft wurde) und erzeugt die Marker neu; die Zusammenfassung des Skripts erscheint unter dem Knopf. Ohne ihn geschieht dasselbe von selbst alle 30 Minuten, EiBi einmal am Tag.
-- **YOUR MARKERS** — Ihre Marker als Tabelle: Frequenz in kHz, Name und Modus (eine Liste bietet die Empfangs- und Decoder-Modi an; ein Decoder-Modus wie `FT8` startet beim Klick auf den Marker diesen Decoder). Suche nach Name, Modus oder kHz; **+ ADD MARKER** setzt oben eine leere Zeile ein; ✕ löscht eine Zeile. **SAVE** prüft zuerst jede Zeile (jede braucht eine Frequenz, einen Namen und einen Modus) und speichert nichts, solange eine falsch ist. Die vorige Datei bleibt in `frequencylist/backups/` (die letzten 20), die Liste wird nach Frequenz sortiert und die Marker werden neu erzeugt; der Empfänger zeigt sie innerhalb einer Minute. Ihr Marker hat Vorrang vor einem HFCC- oder Decoder-Marker auf derselben Frequenz.
+- **YOUR MARKERS** — Ihre Marker als Tabelle: Frequenz in kHz, Name und Modus (eine Liste bietet die Empfangs- und Decoder-Modi an; ein Decoder-Modus wie `FT8` startet beim Klick auf den Marker diesen Decoder). Suche nach Name, Modus oder kHz; **+ ADD MARKER** setzt oben eine leere Zeile ein; ✕ löscht eine Zeile. **SAVE** prüft zuerst jede Zeile (jede braucht eine Frequenz, einen Namen und einen Modus) und speichert nichts, solange eine falsch ist. Die vorige Datei bleibt in `frequencylist/backups/` (die letzten 20), die Liste wird nach Frequenz sortiert und die Marker werden neu erzeugt; der Empfänger zeigt sie innerhalb einer Minute. Ihr Marker hat Vorrang vor einem HFCC- oder Decoder-Marker auf derselben Frequenz. **COLOUR** gibt einem Marker eine eigene Farbe auf dem Wasserfall: eine aus der Liste oder jede beliebige mit der Farbauswahl daneben; **Default (yellow)** behält das übliche Gelb. Das Etikett nimmt diese Farbe an, mit schwarzer oder weißer Schrift, damit es lesbar bleibt; HFCC- und Decoder-Marker bleiben gelb. Die Tabelle bleibt nach Frequenz geordnet: ein neuer Marker rückt an seinen Platz, sobald seine Frequenz eingetragen ist, und **SORT BY FREQUENCY** sortiert die Liste und speichert sie sofort (nützlich, nachdem `mymarkers.json` von Hand bearbeitet wurde).
 - **Weitere Empfänger** — mit einem zusätzlichen Empfänger (zum Beispiel 2 m) wechselt eine Liste neben dem Suchfeld zu ihm. Seine Marker sind seine eigene `instances/<id>/markers.json`, ohne HFCC-Liste und ohne Erzeugungsschritt, und werden so gespeichert, wie sie sind.
 - **BLACKLIST** — HFCC-Sender, die Sie nicht auf dem Wasserfall wollen, ein Name oder Namensteil pro Zeile (Groß- und Kleinschreibung egal). **PREVIEW** zeigt vor dem Speichern, welche HFCC-Marker entfernt (✕) oder gekürzt (✂, wo sich mehrere Sender eine Frequenz teilen) würden; **SAVE BLACKLIST** speichert und erzeugt die Marker neu. Ihre Marker, die Decoder-Marker und DRM-Marker werden nie entfernt.
 
@@ -505,7 +505,7 @@ Der Daemon ist bewusst schlank und läuft auf ressourcenarmer Hardware (ein 4-Ke
 Eine Karte im **Dashboard**, alle 30 Sekunden aktualisiert (oder mit **↻ refresh**):
 
 - **Empfänger** — jeder Empfänger der Station (der auf `public_port` und jeder in `receivers.toml`): ein grüner Punkt und *on air, up 15h 5m*, wenn er antwortet, ein rotes **OFF THE AIR**, wenn nicht.
-- **RADE** — RADE V1 und RADE V2 (beta): *ready to decode*, wenn der RADE-Sidecar (`rade_helper.py`) läuft und die Version installiert ist, **NOT RUNNING**, wenn der Sidecar nicht läuft. Ist der RADE-V2-Decoder der Station älter als FreeDVs Korrektur für Stationen, die etwa 62 Hz neben der Frequenz liegen, ergänzt die V2-Zeile *decoder outdated — run ./install_rade.sh*: ausführen und danach den Empfänger neu starten.
+- **RADE** — RADE V1 und RADE V2: *ready to decode*, wenn der RADE-Sidecar (`rade_helper.py`) läuft und die Version installiert ist, **NOT RUNNING**, wenn der Sidecar nicht läuft. Ist der RADE-V2-Decoder der Station älter als FreeDVs Korrektur für Stationen, die etwa 62 Hz neben der Frequenz liegen, ergänzt die V2-Zeile *decoder outdated — run ./install_rade.sh*: ausführen und danach den Empfänger neu starten.
 - **Updates** — einmal am Tag fragt das Panel bei GitHub, ob PhantomSDR-Plus oder FreeDVs RADE-V2-Decoder etwas Neueres hat als diese Station, und zeigt *update on GitHub (5 changes, latest 16 Nov) — run ./update.sh*, *newer version from FreeDV — run ./install_rade.sh, then restart the receiver* oder *up to date*. **↻ check now** fragt sofort. Die Version der Station kennt das Panel von `update.sh`, das sie nach jedem Update notiert; eine mit git geklonte und nie aktualisierte Station wird über git verglichen, jede andere wird gebeten, `./update.sh` einmal auszuführen.
 - **Platte & Log-Ordner** — freier Platz auf der Platte der Installation (orange ab 80 % belegt, rot ab 90 %), und die Größe von `logs/`, `logproxy/` und jedem `instances/<id>/logs/`.
 - **Letzte Alarme** — was die Alarmüberwachung seit dem Start des Panels gesehen hat (siehe [Alarme](#alarme-e-mail--telegram)), ob eine Nachricht verschickt wurde oder nicht.
@@ -673,7 +673,7 @@ Alle Themes verwenden dieselben Schriften und Größen; nur Farben und Finish ä
 | Proxy nach einer Netzwerkänderung defekt | Nur relevant, wenn `sdr_host` noch eine LAN-IP enthält — setzen Sie ihn auf `127.0.0.1` und starten Sie das [Panel neu starten](#panel-neu-starten) neu |
 | Chat-Löschschaltfläche wirkt nicht | Prüfen Sie die Schreibrechte auf die Chatprotokolldatei: `ls -l ~/PhantomSDR-Plus/chat.jsonl` |
 | Wasserfallnachricht erscheint nicht | Prüfen Sie, ob der Proxy läuft (`./manage_admin.sh status`) und das Frontend auf einem aktuellen Build mit Overlay-Renderer ist |
-| Wasserfallnachricht nach Neustart verschwunden | Erwartet — der Nachrichtenzustand liegt nur im Speicher; senden Sie sie nach dem Neustart des Admin-Panels erneut |
+| Wasserfallnachricht erscheint nur auf einem Empfänger | Jeder Empfänger hat seine eigene Nachricht: wählen Sie **All receivers** unter RECEIVER oder senden Sie sie an jeden Empfänger einzeln |
 | „Start" bei Spot Reporting schlägt fehl / Daemon beendet sich sofort | Prüfen Sie `autorun.log`. Meist fehlt der Symlink `autorun/node_modules` (`ln -sfn ../frontend/node_modules autorun/node_modules`) oder `taskset` ist nicht installiert (`sudo apt install -y util-linux`). |
 | Spot Reporting: Daemon läuft, aber `decodes` bleibt 0 und `autorun.log` zeigt `504` / `tap closed 1006` | Der Audioabgriff erreicht spectrumserver nicht. Der Daemon erkennt den Port automatisch aus der Konfiguration des **laufenden** Servers; die Protokollzeile `[autorun] tap backend: HOST:PORT` muss zu Ihrem `[server] port` passen. Stimmt sie nicht (oder lief der Server beim Start nicht), fixieren Sie ihn in `autorun.json`: `"server": { "host": "127.0.0.1", "port": 9001 }`, dann Stop→Start. |
 | **SAVE CONFIG** verweigert: „N slots at once exceeds cap of M (UTC hour …)" | MAX SLOTS begrenzt die gleichzeitig laufenden Slots. Erhöhen Sie den Wert oder nehmen Sie im SCHEDULE Stunden weg, wo die Zeile AT ONCE rot ist. |

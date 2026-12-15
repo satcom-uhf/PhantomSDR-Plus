@@ -143,7 +143,7 @@ Sélectionnez le mode de démodulation :
 - **QUAM** : AM stéréo C-QUAM — le libellé passe au vert dès qu'un pilote stéréo est détecté
 - **IQ** : I/Q brut — 12 kHz de la bande tels qu'ils arrivent, pour enregistrer ou pour un autre logiciel (voir la section IQ plus bas)
 
-À côté du titre **Modes** se trouvent les boutons **RADE-v2U**, **RADE-v1L** et **RADE-v1U**, qui lancent la voix numérique RADE en une seule pression — voir [Décodeurs numériques](#décodeurs-numériques). **RADE-v2U** lance RADE V2 (beta), toujours en USB ; **RADE-v1L** et **RADE-v1U** lancent RADE v1.
+À côté du titre **Modes** se trouvent les boutons **RADE-v2U**, **RADE-v1L** et **RADE-v1U**, qui lancent la voix numérique RADE en une seule pression — voir [Décodeurs numériques](#décodeurs-numériques). **RADE-v2U** lance RADE V2, toujours en USB ; **RADE-v1L** et **RADE-v1U** lancent RADE v1.
 
 ### 5. Panneau de commande
 
@@ -297,6 +297,8 @@ Sous **Recording Options**, le bouton **Plotter** à côté d'Audio, Video et Ar
 
 Certaines stations ont plus d'un récepteur — par exemple un pour les ondes courtes et un pour la bande des 2 m. Elles affichent dans l'en-tête de la page une ligne *Receivers:* avec un bouton par récepteur ; celui sur lequel vous êtes apparaît en jaune. Appuyer sur un autre bouton ouvre la page de ce récepteur, avec sa propre cascade, ses bandes, son chat et sa liste d'auditeurs. Sur la page /mobile, les mêmes boutons se trouvent dans la barre supérieure. Une station à un seul récepteur n'affiche pas cette ligne.
 
+**Sans recharger la page.** Le passage à un autre récepteur — par son bouton, par un clic sur sa bande Show All ou par une fréquence que lui seul couvre — se fait dans la même page, en une fraction de seconde : la page reste là où elle était à l'écran, le son continue sans demander de clic, et l'adresse change, de sorte que les boutons Précédent et Suivant du navigateur changent aussi de récepteur. La page /mobile et l'application Desktop rechargent toujours la page. Pour avoir ce comportement partout, ouvrez la page avec `?rxswitch=reload` à la fin de l'adresse ; `?rxswitch=inplace` rétablit le changement rapide.
+
 **Show All.** Après les boutons de récepteur se trouve une case **Show All**. Cochée, elle fait apparaître chaque autre récepteur de la station sous votre cascade — son spectre et sa cascade, avec ses propres marqueurs et sa propre échelle de fréquences, la ligne la plus récente en haut. Survolez-la pour lire la fréquence et le marqueur le plus proche ; un clic ouvre ce récepteur à cet endroit, dans le même onglet : sur un marqueur dans le mode du marqueur, ailleurs dans le mode donné par le plan de bande. Votre navigateur retient la case, décochée tant que vous ne la cochez pas, car chaque bande est un flux de cascade de plus (environ 10 Ko/s).
 
 **La vue que vous avez quittée est conservée.** Quand vous quittez la page d'un récepteur, son zoom, sa luminosité, son contraste, son mode et sa fréquence sont mémorisés. Sa bande sur l'autre page montre alors cette même partie de la bande, avec un petit ▼ vert là où vous étiez accordé ; le bouton dans l'en-tête de la bande affiche cette plage et **Full span** — appuyez dessus pour toute la plage du récepteur, et sur **Last view** pour revenir. Un clic sur une fréquence de cette vue rouvre le récepteur tel quel, avec le même zoom, les mêmes niveaux et le même mode, au lieu de toute sa plage.
@@ -404,6 +406,8 @@ Coupe l'audio en l'absence de signal :
 
 **À utiliser quand** : vous surveillez une fréquence en attendant du trafic.
 
+**En FM, le squelch s'active tout seul.** Choisir FM allume SQ avec un seuil 2 dB au-dessus du bruit du canal, comme SQ pressé sur un canal vide. Si une station est déjà sur la fréquence, SQ reste ouvert jusqu'à ce que le canal se taise, puis fixe le seuil, pour ne rien couper de ce que vous écoutez. Un autre mode le désactive à nouveau, sauf si entre-temps vous avez pressé SQ ou déplacé son curseur. La page simplifiée /mobile fait de même ; sans cascade, elle reconnaît un canal vide au souffle FM qu'elle entend.
+
 Tant que SQ est désactivé, le nombre du seuil à côté du curseur s'affiche en gris.
 
 ### Réduction de bruit par IA (AI)
@@ -463,7 +467,7 @@ Le curseur **Zoom** a 20 crans, affichés ×1 à ×20 (le cran, pas un grossisse
 
 **À utiliser quand** : vous devez mieux voir les signaux ou vous accorder finement.
 
-**To Band** affiche toute la bande de la fréquence en cours, avec 5 kHz de marge à chaque bord.
+**To Band** affiche toute la bande de la fréquence en cours, avec 5 kHz de marge à chaque bord. Le curseur Zoom le suit jusqu'à la vue de la bande, si bien que le mouvement suivant du curseur poursuit le zoom depuis la bande et non depuis tout le récepteur. Les boutons de bande déplacent le curseur de la même façon. **In** et **Out** le déplacent d'un pas, **Max** le met à ×20 et **Min** à ×1 : le curseur montre toujours le zoom en cours. Le zoom à la molette de la souris (ou en pinçant sur un téléphone) le déplace aussi, au pas le plus proche.
 
 ### Auto Adj. (cascade)
 
@@ -557,6 +561,8 @@ Le manuel complet — chaque réglage, les postes pris en charge, comment on emp
 - la radio professionnelle bidirectionnelle
 - certaines communications par satellite
 
+**Largeur du filtre.** En dessous de 30 MHz, la FM s'ouvre sur 10 kHz. Au-dessus de 30 MHz (6 m, 4 m, 2 m, 70 cm et plus), elle s'ouvre sur le canal de 12,5 kHz, affiché **12.50 kHz** sous la fréquence. Un récepteur qui envoie son audio à 12 kHz démodule 11,96 kHz de ce canal, le maximum qu'il accepte, ce qui contient un signal FM complet au pas de 12,5 kHz. Une largeur que vous réglez en faisant glisser les bords du filtre est conservée et affichée telle quelle.
+
 ### USB (bande latérale supérieure)
 
 **Utilisé pour :**
@@ -635,7 +641,7 @@ PhantomSDR-Plus intègre des décodeurs pour les modes numériques. Pour un guid
 
 Le plus rapide est la rangée de boutons **Decoders** du panneau principal, juste sous **Wheel Tuning Steps** : dix boutons — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — qui, en une seule pression, démarrent leur décodeur, basculent l'interrupteur principal Decoder sur ON et amènent la fenêtre du décodeur à l'écran. Le bouton reste bleu tant que le décodeur tourne ; appuyez de nouveau pour l'arrêter et fermer sa fenêtre. Le menu déroulant **Decoder Options** fonctionne exactement comme avant et reste synchronisé avec les boutons.
 
-**RADE-v2U**, **RADE-v1L** et **RADE-v1U** (voix numérique RADE) disposent de leurs propres boutons à côté du titre **Modes** ainsi que dans les fenêtres **Modes** et **Bands**, et fonctionnent de la même manière : une pression pour démarrer, une seconde pour arrêter. **RADE-v2U** lance RADE V2 (beta), toujours en USB ; **RADE-v1L** et **RADE-v1U** lancent RADE v1.
+**RADE-v2U**, **RADE-v1L** et **RADE-v1U** (voix numérique RADE) disposent de leurs propres boutons à côté du titre **Modes** ainsi que dans les fenêtres **Modes** et **Bands**, et fonctionnent de la même manière : une pression pour démarrer, une seconde pour arrêter. **RADE-v2U** lance RADE V2, toujours en USB ; **RADE-v1L** et **RADE-v1U** lancent RADE v1.
 
 ---
 
@@ -666,6 +672,8 @@ Dans la zone de chat, et chaque fois qu'un curseur de réglage, une liste ou un 
 ### Lecteurs d'écran
 
 Les auditeurs aveugles ou malvoyants peuvent utiliser PhantomSDR-Plus avec un lecteur d'écran : NVDA, JAWS ou le Narrateur sous Windows, VoiceOver sur Mac et sur iPhone/iPad, TalkBack sous Android, Orca sous Linux, ChromeVox sous ChromeOS. Chaque bouton, curseur de réglage et liste a un nom parlé, et les fenêtres surgissantes ouvertes au clavier prennent le focus et le rendent à leur fermeture. Pour les auditeurs voyants, rien ne change à l'écran.
+
+Chaque fenêtre surgissante — Keyboard Shortcuts, Connected Users, User Statistics, System Resources, le choix de tonalité CTCSS, EiBi, la carte HFDL, le choix d'emoji et le pavé numérique de fréquence — est lue comme une fenêtre avec son nom. Ouverte au clavier, elle prend le focus ; **Échap** la ferme et le focus revient au bouton qui l'a ouverte. Les boutons qui ouvrent un panneau (l'analyseur audio, QRSS, FreeDV Reporter, le choix d'emoji, Open Additional Info) disent s'il est ouvert.
 
 Ces raccourcis fonctionnent partout dans la page, même pendant la saisie dans un champ :
 
@@ -744,6 +752,8 @@ Il y a deux façons d'utiliser le récepteur sur un téléphone :
 - **La vue étendue** — la disposition téléphone de l'interface principale, avec la cascade et l'ensemble des commandes.
 
 On passe de l'une à l'autre avec les boutons en bas de `/mobile` (**Mobile extended view**, **Full desktop view**) et avec **Simplified mobile** dans la vue étendue.
+
+**Sur un téléphone, la fréquence reste au milieu.** Dans la vue étendue, la fréquence accordée est toujours au centre de la cascade : un appui, des chiffres tapés, un bouton de bande ou un lien font glisser la vue, au zoom choisi, pour centrer la nouvelle fréquence. Un glissé du doigt sur la cascade tourne la fréquence comme un bouton — la bande défile sous l'indicateur fixe. La disposition bureau ne change pas.
 
 **Votre fréquence vous suit.** Changer de vue vous laisse sur le même signal — la fréquence et le mode voyagent dans le lien, vous n'atterrissez donc plus sur la fréquence par défaut du récepteur. La barre d'adresse suit également votre accord : recharger la page, la mettre en favori ou envoyer le lien à quelqu'un ramènent exactement à cette fréquence.
 
