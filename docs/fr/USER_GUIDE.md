@@ -143,7 +143,7 @@ Sélectionnez le mode de démodulation :
 - **QUAM** : AM stéréo C-QUAM — le libellé passe au vert dès qu'un pilote stéréo est détecté
 - **IQ** : I/Q brut — 12 kHz de la bande tels qu'ils arrivent, pour enregistrer ou pour un autre logiciel (voir la section IQ plus bas)
 
-À côté du titre **Modes** se trouvent les boutons **RADE-v2U**, **RADE-v1L** et **RADE-v1U**, qui lancent la voix numérique RADE en une seule pression — voir [Décodeurs numériques](#décodeurs-numériques). **RADE-v2U** lance RADE V2 (beta), toujours en USB ; **RADE-v1L** et **RADE-v1U** lancent RADE v1.
+À côté du titre **Modes** se trouvent les boutons **RADE-v2U**, **RADE-v1L** et **RADE-v1U**, qui lancent la voix numérique RADE en une seule pression — voir [Décodeurs numériques](#décodeurs-numériques). **RADE-v2U** lance RADE V2, toujours en USB ; **RADE-v1L** et **RADE-v1U** lancent RADE v1.
 
 ### 5. Panneau de commande
 
@@ -406,6 +406,8 @@ Coupe l'audio en l'absence de signal :
 
 **À utiliser quand** : vous surveillez une fréquence en attendant du trafic.
 
+**En FM, le squelch s'active tout seul.** Choisir FM allume SQ avec un seuil 2 dB au-dessus du bruit du canal, comme SQ pressé sur un canal vide. Si une station est déjà sur la fréquence, SQ reste ouvert jusqu'à ce que le canal se taise, puis fixe le seuil, pour ne rien couper de ce que vous écoutez. Un autre mode le désactive à nouveau, sauf si entre-temps vous avez pressé SQ ou déplacé son curseur. La page simplifiée /mobile fait de même ; sans cascade, elle reconnaît un canal vide au souffle FM qu'elle entend.
+
 Tant que SQ est désactivé, le nombre du seuil à côté du curseur s'affiche en gris.
 
 ### Réduction de bruit par IA (AI)
@@ -465,7 +467,7 @@ Le curseur **Zoom** a 20 crans, affichés ×1 à ×20 (le cran, pas un grossisse
 
 **À utiliser quand** : vous devez mieux voir les signaux ou vous accorder finement.
 
-**To Band** affiche toute la bande de la fréquence en cours, avec 5 kHz de marge à chaque bord.
+**To Band** affiche toute la bande de la fréquence en cours, avec 5 kHz de marge à chaque bord. Le curseur Zoom le suit jusqu'à la vue de la bande, si bien que le mouvement suivant du curseur poursuit le zoom depuis la bande et non depuis tout le récepteur. Les boutons de bande déplacent le curseur de la même façon. **In** et **Out** le déplacent d'un pas, **Max** le met à ×20 et **Min** à ×1 : le curseur montre toujours le zoom en cours. Le zoom à la molette de la souris (ou en pinçant sur un téléphone) le déplace aussi, au pas le plus proche.
 
 ### Auto Adj. (cascade)
 
@@ -639,7 +641,7 @@ PhantomSDR-Plus intègre des décodeurs pour les modes numériques. Pour un guid
 
 Le plus rapide est la rangée de boutons **Decoders** du panneau principal, juste sous **Wheel Tuning Steps** : dix boutons — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — qui, en une seule pression, démarrent leur décodeur, basculent l'interrupteur principal Decoder sur ON et amènent la fenêtre du décodeur à l'écran. Le bouton reste bleu tant que le décodeur tourne ; appuyez de nouveau pour l'arrêter et fermer sa fenêtre. Le menu déroulant **Decoder Options** fonctionne exactement comme avant et reste synchronisé avec les boutons.
 
-**RADE-v2U**, **RADE-v1L** et **RADE-v1U** (voix numérique RADE) disposent de leurs propres boutons à côté du titre **Modes** ainsi que dans les fenêtres **Modes** et **Bands**, et fonctionnent de la même manière : une pression pour démarrer, une seconde pour arrêter. **RADE-v2U** lance RADE V2 (beta), toujours en USB ; **RADE-v1L** et **RADE-v1U** lancent RADE v1.
+**RADE-v2U**, **RADE-v1L** et **RADE-v1U** (voix numérique RADE) disposent de leurs propres boutons à côté du titre **Modes** ainsi que dans les fenêtres **Modes** et **Bands**, et fonctionnent de la même manière : une pression pour démarrer, une seconde pour arrêter. **RADE-v2U** lance RADE V2, toujours en USB ; **RADE-v1L** et **RADE-v1U** lancent RADE v1.
 
 ---
 
@@ -750,6 +752,8 @@ Il y a deux façons d'utiliser le récepteur sur un téléphone :
 - **La vue étendue** — la disposition téléphone de l'interface principale, avec la cascade et l'ensemble des commandes.
 
 On passe de l'une à l'autre avec les boutons en bas de `/mobile` (**Mobile extended view**, **Full desktop view**) et avec **Simplified mobile** dans la vue étendue.
+
+**Sur un téléphone, la fréquence reste au milieu.** Dans la vue étendue, la fréquence accordée est toujours au centre de la cascade : un appui, des chiffres tapés, un bouton de bande ou un lien font glisser la vue, au zoom choisi, pour centrer la nouvelle fréquence. Un glissé du doigt sur la cascade tourne la fréquence comme un bouton — la bande défile sous l'indicateur fixe. La disposition bureau ne change pas.
 
 **Votre fréquence vous suit.** Changer de vue vous laisse sur le même signal — la fréquence et le mode voyagent dans le lien, vous n'atterrissez donc plus sur la fréquence par défaut du récepteur. La barre d'adresse suit également votre accord : recharger la page, la mettre en favori ou envoyer le lien à quelqu'un ramènent exactement à cette fréquence.
 

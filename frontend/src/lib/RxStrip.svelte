@@ -182,7 +182,13 @@
         if (m && Array.isArray(m.markers)) {
           markers = m.markers
             .filter((x) => Number.isFinite(x.frequency))
-            .map((x) => ({ f: x.frequency, name: String(x.name || ""), mode: x.mode || "" }))
+            .map((x) => ({
+              f: x.frequency,
+              name: String(x.name || ""),
+              mode: x.mode || "",
+              // the sysop's own colour (admin Markers); "" = the default yellow
+              color: /^#[0-9a-fA-F]{6}$/.test(x.color || "") ? x.color : "",
+            }))
             .sort((a, b) => a.f - b.f);
         }
       } catch (e) {}
@@ -471,6 +477,8 @@
     for (const m of markers) {
       const x = xOf(m.f);
       if (x < 0 || x > cssW) continue;
+      ctx.strokeStyle = m.color || "rgba(255, 209, 102, 0.9)";
+      ctx.fillStyle = m.color || "#ffd166";
       ctx.beginPath();
       ctx.moveTo(Math.round(x) + 0.5, 0);
       ctx.lineTo(Math.round(x) + 0.5, 4);

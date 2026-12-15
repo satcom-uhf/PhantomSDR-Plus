@@ -41,13 +41,26 @@
         frequency.f || frequency.frequency,
         frequency.d || frequency.description,
         frequency.m || frequency.modulation,
-        frequency.s || frequency.source || ""
+        frequency.s || frequency.source || "",
+        markerColors(frequency.c || frequency.color)
       ])
 
     }
 
     frequencyList = [...frequencyList];
   }
+  // A marker's own colour ("color": "#rrggbb", set in the admin panel's Markers
+  // page): label background, a darker frame and stick, black or white text by
+  // brightness. No colour (or not #rrggbb) = the default yellow classes.
+  function markerColors (c) {
+    if (typeof c !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(c)) return null
+    const n = parseInt(c.slice(1), 16)
+    const r = n >> 16, g = (n >> 8) & 255, b = n & 255
+    const dark = (v) => Math.round(v * 0.65).toString(16).padStart(2, '0')
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b
+    return { bg: c, edge: '#' + dark(r) + dark(g) + dark(b), text: lum > 150 ? '#000000' : '#ffffff' }
+  }
+
   function frequencyListComparator (a, b) {
     return a[0] - b[0]
   }
@@ -70,6 +83,7 @@
       frequency: x[0],
       description: x[1],
       modulation: x[2],
+      colors: x[4],
       left: 0
     }))
   }
@@ -179,7 +193,8 @@
   {#each frequencyMarkers as frequencyMarker (frequencyMarker.id)}
   <div class="h-4 absolute p-0 group" style="left: {frequencyMarker.left * 100}%"
       on:click|stopPropagation={() => dispatch('markerclick', frequencyMarker)}>
-      <div class="top-0 w-px h-8 z-0 peer bg-yellow-600 absolute">
+      <div class="top-0 w-px h-8 z-0 peer bg-yellow-600 absolute"
+          style:background-color={frequencyMarker.colors ? frequencyMarker.colors.edge : null}>
       </div>
       <div class="outline-1 outline-black outline-offset-0 outline p-px
           bg-yellow-400 absolute bottom-0 z-10 group-hover:z-20 hover:z-20 peer-hover:z-20
@@ -187,7 +202,10 @@
           [text-shadow:none]
           border border-yellow-600 transform origin-bottom-left overflow-hidden
           h-auto max-h-full hover:max-h-screen peer-hover:max-h-screen
-          transition-all ease-linear duration-1000">
+          transition-all ease-linear duration-1000"
+          style:background-color={frequencyMarker.colors ? frequencyMarker.colors.bg : null}
+          style:border-color={frequencyMarker.colors ? frequencyMarker.colors.edge : null}
+          style:color={frequencyMarker.colors ? frequencyMarker.colors.text : null}>
       {frequencyMarker.description}</div>
   </div>
   {/each}

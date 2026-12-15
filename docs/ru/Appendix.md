@@ -81,7 +81,7 @@
 | `./update.sh --apply --yes` | Обновляет без вопросов; каждый изменённый вами файл сохраняется. | [Руководство по установке](INSTALLATION.md#другие-возможности) |
 | `./update.sh --apply --prune` | Также предлагает удалить файлы, убранные в основном репозитории. | [Руководство по установке](INSTALLATION.md#запуск) |
 | `./update.sh --from FILE` | Берёт новую версию из `.zip`/`.tar.gz` или папки — без сети. | [Руководство по установке](INSTALLATION.md#другие-возможности) |
-| `./update.sh --ref v6.2.0` | Обновляет до тега, ветки или коммита вместо текущего дерева. | [Руководство по установке](INSTALLATION.md#другие-возможности) |
+| `./update.sh --ref v6.3.0` | Обновляет до тега, ветки или коммита вместо текущего дерева. | [Руководство по установке](INSTALLATION.md#другие-возможности) |
 | `./update.sh --list-excludes` | Показывает файлы, которые программа обновления никогда не трогает. | [Руководство по установке](INSTALLATION.md#другие-возможности) |
 | `./update.sh --verbose` | Показывает все файлы, а не только первые 40. | [Руководство по установке](INSTALLATION.md#другие-возможности) |
 | `./update.sh --restore LAST` | Возвращает файлы, перезаписанные последним обновлением. | [Руководство по установке](INSTALLATION.md#отмена-обновления) |
@@ -155,7 +155,7 @@
 | `sudo journalctl -u sdr-stats.service -f` | Следит за его журналом. | [Сервер статистики](../sdr-stats/readme_ru.md#управление-службой) |
 | `curl http://localhost:9011/api/system-stats` | Проверяет, отвечает ли он. | [Сервер статистики](../sdr-stats/readme_ru.md#тест-1-проверьте-конечную-точку-api) |
 | `./install_rade.sh` | Устанавливает сайдкар RADE / FreeDV (`install_rade_ubuntu22.sh` на Ubuntu 22.04). | [RADE README](RADE_README.md#установка--коротким-путём) |
-| `cd ~/rade_c && git pull && cmake --build build` | Обновляет rade_c, декодер RADE V2 (beta); новые подключения RADE2 используют новую версию. | [RADE README](RADE_README.md#rade-v2-beta--rade2) |
+| `cd ~/rade_c && git pull && cmake --build build` | Обновляет rade_c, декодер RADE V2; новые подключения RADE2 используют новую версию. | [RADE README](RADE_README.md#rade-v2--rade2) |
 | `./rade.sh start` | Запускает сайдкар RADE со сторожем. | [RADE README](RADE_README.md#управление-sidecar) |
 | `./rade.sh stop` | Останавливает его вместе со сторожем и процессами декодирования. | [RADE README](RADE_README.md#управление-sidecar) |
 | `./rade.sh restart` | Чисто останавливает и запускает его. | [RADE README](RADE_README.md#управление-sidecar) |

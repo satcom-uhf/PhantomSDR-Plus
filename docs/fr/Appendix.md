@@ -81,7 +81,7 @@ Toutes les commandes qu'un sysop utilise pour faire fonctionner une station Phan
 | `./update.sh --apply --yes` | Met à jour sans surveillance ; chaque fichier que vous avez modifié est conservé. | [Guide d'installation](INSTALLATION.md#autres-options) |
 | `./update.sh --apply --prune` | Propose aussi de supprimer les fichiers retirés en amont. | [Guide d'installation](INSTALLATION.md#utilisation) |
 | `./update.sh --from FILE` | Prend la nouvelle version depuis un `.zip`/`.tar.gz` ou un dossier — sans réseau. | [Guide d'installation](INSTALLATION.md#autres-options) |
-| `./update.sh --ref v6.2.0` | Met à jour vers un tag, une branche ou un commit au lieu de l'arbre courant. | [Guide d'installation](INSTALLATION.md#autres-options) |
+| `./update.sh --ref v6.3.0` | Met à jour vers un tag, une branche ou un commit au lieu de l'arbre courant. | [Guide d'installation](INSTALLATION.md#autres-options) |
 | `./update.sh --list-excludes` | Affiche les fichiers que l'outil de mise à jour ne touche jamais. | [Guide d'installation](INSTALLATION.md#autres-options) |
 | `./update.sh --verbose` | Liste tous les fichiers, pas seulement les 40 premiers. | [Guide d'installation](INSTALLATION.md#autres-options) |
 | `./update.sh --restore LAST` | Remet les fichiers écrasés par la dernière mise à jour. | [Guide d'installation](INSTALLATION.md#annuler-une-mise-à-jour) |
@@ -155,7 +155,7 @@ Toutes les commandes qu'un sysop utilise pour faire fonctionner une station Phan
 | `sudo journalctl -u sdr-stats.service -f` | Suit son journal. | [Serveur de statistiques](../sdr-stats/readme_fr.md#gestion-du-service) |
 | `curl http://localhost:9011/api/system-stats` | Vérifie qu'il répond. | [Serveur de statistiques](../sdr-stats/readme_fr.md#test-1--vérifier-le-point-de-terminaison-de-lapi) |
 | `./install_rade.sh` | Installe le sidecar RADE / FreeDV (`install_rade_ubuntu22.sh` sous Ubuntu 22.04). | [RADE README](RADE_README.md#linstallation--la-voie-courte) |
-| `cd ~/rade_c && git pull && cmake --build build` | Met à jour rade_c, le décodeur de RADE V2 (beta) ; les nouvelles connexions RADE2 utilisent la nouvelle version. | [RADE README](RADE_README.md#rade-v2-beta--rade2) |
+| `cd ~/rade_c && git pull && cmake --build build` | Met à jour rade_c, le décodeur de RADE V2 ; les nouvelles connexions RADE2 utilisent la nouvelle version. | [RADE README](RADE_README.md#rade-v2--rade2) |
 | `./rade.sh start` | Démarre le sidecar RADE avec son watchdog. | [RADE README](RADE_README.md#contrôle-du-sidecar) |
 | `./rade.sh stop` | L'arrête, avec son watchdog et ses processus de décodage. | [RADE README](RADE_README.md#contrôle-du-sidecar) |
 | `./rade.sh restart` | L'arrête et le redémarre proprement. | [RADE README](RADE_README.md#contrôle-du-sidecar) |

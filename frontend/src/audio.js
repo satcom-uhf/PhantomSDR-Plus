@@ -995,7 +995,7 @@ export default class SpectrumAudio {
     // ── RADE v1 digital voice decoder state ──────────────────────────────
     this.decodeRADE    = false;
     this._radeSideband = 'USB';
-    this._radeVersion  = 1;      // 1, or 2 for RADE V2 (beta) on the helper's rade_c pipeline
+    this._radeVersion  = 1;      // 1, or 2 for RADE V2 on the helper's rade_c pipeline
     this._radeSocket   = null;
     this._radeCallback = null;
     this._radeReady    = false;
@@ -5254,6 +5254,36 @@ _updateCTCSSGate(rawPcm) {
     this.updateFilters();
   }
 
+  // FM hiss: an FM receiver on an empty channel puts out loud, steady
+  // hiss whose level is set by the demodulator, not by the antenna; a carrier
+  // quiets it. hissDb = level of the sample-to-sample differences (the hiss
+  // is mostly high audio), share = that energy / the whole (white noise ~2,
+  // speech and tones far less). Smoothed over about a second.
+  _fmHissTrack(pcm) {
+    if (!pcm || !pcm.length) return;
+    let e = 0, d = 0, prev = pcm[0];
+    for (let i = 0; i < pcm.length; i++) {
+      const v = pcm[i];
+      e += v * v;
+      const dv = v - prev;
+      d += dv * dv;
+      prev = v;
+    }
+    const n = pcm.length;
+    const hissDb = 10 * Math.log10(d / n + 1e-20);
+    const share = e > 0 ? d / e : 0;
+    const k = 0.1;
+    if (!this._fmHiss) this._fmHiss = { hissDb, share, n: 0 };
+    this._fmHiss.hissDb += k * (hissDb - this._fmHiss.hissDb);
+    this._fmHiss.share += k * (share - this._fmHiss.share);
+    this._fmHiss.n++;
+    this._fmHiss.t = Date.now();
+  }
+  getFmHiss() {
+    const h = this._fmHiss;
+    return h && Date.now() - h.t < 1500 ? { hissDb: h.hissDb, share: h.share, n: h.n } : null;
+  }
+
   setSquelch(squelch) {
     this.squelch = squelch
   }
@@ -6468,6 +6498,7 @@ js8Pending() {
     // Real FM CTCSS tone-squelch:
     // keep speaker audio closed until a valid subtone is detected.
     this._updateCTCSSGate(rawPcm);
+    if (this.demodulation === 'FM') this._fmHissTrack(rawPcm);
 
     // CTCSS look-ahead: the detector needs ~0.3-0.4 s of tone before it can
     // open, so while tone squelch is on the speaker audio runs that much
@@ -7541,7 +7572,7 @@ js8Pending() {
    * @param {string}  sideband  'USB' (RADEU) or 'LSB' (RADEL)
    * @param {string}  [uri]     Sidecar WebSocket URI; default siteRade from
    *                            site_information.json, else ws://host:8074
-   * @param {number}  [version] 1 (default) or 2 — RADE V2 (beta) runs on the
+   * @param {number}  [version] 1 (default) or 2 — RADE V2 runs on the
    *                            helper's rade_c pipeline; FreeDV 3.0 sends it on USB
    */
   setRADEDecoding(enabled, sideband, uri, version) {

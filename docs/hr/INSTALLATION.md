@@ -343,7 +343,7 @@ Uredite sljedeća polja:
   "siteCity": "Your City, Country",
   "siteInformation": "https://github.com/sv1btl/PhantomSDR-Plus",
   "siteHardware": "Computer specifications",
-  "siteSoftware": "PhantomSDR-Plus v6.2.0",
+  "siteSoftware": "PhantomSDR-Plus v6.3.0",
   "siteReceiver": "Your SDR model",
   "siteAntenna": "Antenna description",
   "siteNote": "Additional information",
@@ -887,7 +887,7 @@ Svaka arhiva nosi i vlastiti `restore.sh`, za slučaj da je problem sam `update.
 ./update.sh --apply --yes     # nikada ne pita; svaka vaša izmijenjena datoteka OSTAJE
 ./update.sh --check           # samo izvješće, nikad pitanje — za cron (10 = čeka ažuriranje)
 ./update.sh --from FILE|DIR   # nova verzija iz .zip/.tar.gz ili mape — bez mreže
-./update.sh --ref v6.2.0      # oznaka, grana ili commit umjesto trenutnog stabla
+./update.sh --ref v6.3.0      # oznaka, grana ili commit umjesto trenutnog stabla
 ./update.sh --list-excludes   # ispisuje pravila "ne diraj" kako vrijede ovdje
 ./update.sh --verbose         # nabraja sve datoteke, ne samo prvih 40
 ```

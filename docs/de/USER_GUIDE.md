@@ -143,7 +143,7 @@ Wählen Sie die Demodulationsart:
 - **QUAM**: C-QUAM-AM-Stereo — die Beschriftung wird grün, sobald ein Stereopilot erkannt wird
 - **IQ**: rohes I/Q — 12 kHz des Bandes, so wie sie ankommen, zum Aufzeichnen oder für ein anderes Programm (siehe den Abschnitt IQ weiter unten)
 
-Neben der Überschrift **Modes** stehen die Tasten **RADE-v2U**, **RADE-v1L** und **RADE-v1U**, die RADE Digital Voice mit einem Druck starten — siehe [Digitale Decoder](#digitale-decoder). **RADE-v2U** startet RADE V2 (beta), immer in USB; **RADE-v1L** und **RADE-v1U** starten RADE v1.
+Neben der Überschrift **Modes** stehen die Tasten **RADE-v2U**, **RADE-v1L** und **RADE-v1U**, die RADE Digital Voice mit einem Druck starten — siehe [Digitale Decoder](#digitale-decoder). **RADE-v2U** startet RADE V2, immer in USB; **RADE-v1L** und **RADE-v1U** starten RADE v1.
 
 ### 5. Bedienfeld
 
@@ -406,6 +406,8 @@ Schaltet den Ton stumm, wenn kein Signal anliegt:
 
 **Verwenden, wenn**: Sie eine Frequenz auf Aktivität überwachen.
 
+**In FM schaltet sich die Rauschsperre selbst ein.** Mit FM leuchtet SQ auf, die Schwelle 2 dB über dem Rauschen des Kanals, so wie SQ sie auf einem leeren Kanal setzt. Ist schon eine Station auf der Frequenz, bleibt SQ offen, bis der Kanal ruhig wird, und setzt dann die Schwelle, damit nichts abgeschnitten wird, was Sie gerade hören. Eine andere Betriebsart schaltet sie wieder aus, außer Sie haben SQ inzwischen gedrückt oder den Regler bewegt. Die vereinfachte Seite /mobile macht es genauso; ohne Wasserfall erkennt sie einen leeren Kanal am FM-Rauschen, das sie hört.
+
 Solange SQ aus ist, wird die Schwellenzahl neben dem Schieberegler grau angezeigt.
 
 ### KI-Rauschunterdrückung (AI)
@@ -465,7 +467,7 @@ Der **Zoom**-Regler hat 20 Stufen, angezeigt als ×1 bis ×20 (die Stufe, keine 
 
 **Verwenden, wenn**: Sie Signale deutlicher sehen oder genauer abstimmen möchten.
 
-**To Band** zeigt das ganze Band der eingestellten Frequenz, mit 5 kHz Rand an jeder Seite.
+**To Band** zeigt das ganze Band der eingestellten Frequenz, mit 5 kHz Rand an jeder Seite. Der Zoom-Regler geht dabei mit auf die Ansicht des Bandes, sodass die nächste Bewegung des Reglers vom Band aus weiterzoomt statt vom ganzen Empfänger. Die Bandtasten bewegen den Regler genauso. **In** und **Out** verschieben ihn um einen Schritt, **Max** stellt ihn auf ×20 und **Min** auf ×1, sodass der Regler immer den aktuellen Zoom zeigt. Auch Zoomen mit dem Mausrad (oder mit zwei Fingern auf dem Telefon) bewegt ihn, auf den nächstliegenden Schritt.
 
 ### Auto Adj. (Wasserfall)
 
@@ -639,7 +641,7 @@ PhantomSDR-Plus enthält integrierte Decoder für digitale Betriebsarten. Eine v
 
 Der schnellste Weg ist die Tastenreihe **Decoders** im Hauptpanel, direkt unter **Wheel Tuning Steps**: zehn Tasten — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** —, die mit einem einzigen Druck ihren Decoder starten, den Hauptschalter Decoder auf ON stellen und das Fenster des Decoders in den sichtbaren Bereich holen. Die Taste bleibt blau, solange der Decoder läuft; ein erneuter Druck stoppt den Decoder und schließt sein Fenster. Das Dropdown-Menü **Decoder Options** funktioniert weiterhin genau wie bisher und bleibt mit den Tasten synchron.
 
-**RADE-v2U**, **RADE-v1L** und **RADE-v1U** (RADE Digital Voice) haben eigene Tasten neben der Überschrift **Modes** sowie in den Popup-Fenstern **Modes** und **Bands** und arbeiten nach demselben Prinzip: drücken zum Starten, erneut drücken zum Stoppen. **RADE-v2U** startet RADE V2 (beta), immer in USB; **RADE-v1L** und **RADE-v1U** starten RADE v1.
+**RADE-v2U**, **RADE-v1L** und **RADE-v1U** (RADE Digital Voice) haben eigene Tasten neben der Überschrift **Modes** sowie in den Popup-Fenstern **Modes** und **Bands** und arbeiten nach demselben Prinzip: drücken zum Starten, erneut drücken zum Stoppen. **RADE-v2U** startet RADE V2, immer in USB; **RADE-v1L** und **RADE-v1U** starten RADE v1.
 
 ---
 
@@ -750,6 +752,8 @@ Es gibt zwei Wege, den Empfänger auf dem Telefon zu benutzen:
 - **Die erweiterte Ansicht** — das Telefon-Layout der Hauptoberfläche, mit Wasserfall und dem vollen Umfang der Bedienelemente.
 
 Gewechselt wird mit den Schaltflächen am unteren Rand von `/mobile` (**Mobile extended view**, **Full desktop view**) und mit **Simplified mobile** in der erweiterten Ansicht.
+
+**Auf dem Telefon bleibt die Frequenz in der Mitte.** In der erweiterten Ansicht steht die eingestellte Frequenz immer in der Mitte des Wasserfalls: Ein Tippen, eingegebene Ziffern, eine Bandtaste oder ein Link verschieben die Ansicht beim gewählten Zoom so, dass die neue Frequenz in der Mitte liegt. Ein Wischen mit dem Finger über den Wasserfall dreht die Frequenz wie ein Abstimmknopf — das Band gleitet unter der festen Anzeige durch. Das Desktop-Layout bleibt unverändert.
 
 **Ihre Frequenz kommt mit.** Ein Ansichtswechsel lässt Sie auf demselben Signal — Frequenz und Betriebsart reisen im Link mit, Sie landen also nicht mehr auf der Standardfrequenz des Empfängers. Auch die Adresszeile folgt Ihrer Abstimmung: Neuladen, ein Lesezeichen oder ein an jemanden verschickter Link führen genau auf diese Frequenz zurück.
 

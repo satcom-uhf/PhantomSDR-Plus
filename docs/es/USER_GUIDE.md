@@ -143,7 +143,7 @@ Seleccione el modo de demodulación:
 - **QUAM**: AM estéreo C-QUAM — la etiqueta se pone verde cuando se detecta un piloto estéreo
 - **IQ**: I/Q en bruto — 12 kHz de la banda tal como llegan, para grabar o para otro programa (vea la sección IQ más abajo)
 
-Junto al encabezado **Modes** están los botones **RADE-v2U**, **RADE-v1L** y **RADE-v1U**, que inician la voz digital RADE con una sola pulsación — consulte [Decodificadores digitales](#decodificadores-digitales). **RADE-v2U** inicia RADE V2 (beta), siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1.
+Junto al encabezado **Modes** están los botones **RADE-v2U**, **RADE-v1L** y **RADE-v1U**, que inician la voz digital RADE con una sola pulsación — consulte [Decodificadores digitales](#decodificadores-digitales). **RADE-v2U** inicia RADE V2, siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1.
 
 ### 5. Panel de control
 
@@ -405,6 +405,8 @@ Silencia el audio cuando no hay señal:
 
 **Úselo cuando**: vigile una frecuencia a la espera de actividad.
 
+**En FM el silenciador se activa solo.** Al elegir FM se enciende SQ con el umbral 2 dB por encima del ruido del canal, como cuando pulsa SQ en un canal vacío. Si ya hay una estación en la frecuencia, SQ queda abierto hasta que el canal se calla y entonces fija el umbral, para no cortar lo que está escuchando. Otro modo lo desactiva de nuevo, salvo que mientras tanto haya pulsado SQ o movido su deslizador. La página simplificada /mobile hace lo mismo; sin cascada, reconoce un canal vacío por el soplido de FM que oye.
+
 Mientras SQ está apagado, el número del umbral junto al deslizador se muestra en gris.
 
 ### Reducción de ruido por IA (AI)
@@ -464,7 +466,7 @@ El deslizador **Zoom** tiene 20 pasos, mostrados como ×1 a ×20 (el paso, no un
 
 **Úsela cuando**: necesite ver las señales con más claridad o sintonizar con precisión.
 
-**To Band** muestra la banda entera de la frecuencia sintonizada, con 5 kHz de margen en cada extremo.
+**To Band** muestra la banda entera de la frecuencia sintonizada, con 5 kHz de margen en cada extremo. El deslizador Zoom se mueve con él a la vista de la banda, de modo que el siguiente movimiento del deslizador sigue el zoom desde la banda y no desde todo el receptor. Los botones de banda mueven el deslizador del mismo modo. **In** y **Out** lo mueven un paso, **Max** lo lleva a ×20 y **Min** a ×1, así que el deslizador muestra siempre el zoom actual. El zoom con la rueda del ratón (o pellizcando en el teléfono) también lo mueve, al paso más cercano.
 
 ### Auto Adj. (cascada)
 
@@ -638,7 +640,7 @@ PhantomSDR-Plus incluye decodificadores integrados para modos digitales. Para un
 
 La vía más rápida es la fila de botones **Decoders** del panel principal, justo debajo de **Wheel Tuning Steps**: diez botones — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — que, con una sola pulsación, activan su decodificador, ponen en ON el interruptor principal Decoder y desplazan la ventana del decodificador hasta hacerla visible. El botón permanece azul mientras el decodificador funciona; púlselo de nuevo para detenerlo y cerrar su ventana. El desplegable **Decoder Options** sigue funcionando igual que antes y se mantiene sincronizado con los botones.
 
-**RADE-v2U**, **RADE-v1L** y **RADE-v1U** (voz digital RADE) tienen sus propios botones junto al encabezado **Modes** y dentro de las ventanas emergentes **Modes** y **Bands**, y funcionan del mismo modo: pulsar para iniciar, volver a pulsar para detener. **RADE-v2U** inicia RADE V2 (beta), siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1.
+**RADE-v2U**, **RADE-v1L** y **RADE-v1U** (voz digital RADE) tienen sus propios botones junto al encabezado **Modes** y dentro de las ventanas emergentes **Modes** y **Bands**, y funcionan del mismo modo: pulsar para iniciar, volver a pulsar para detener. **RADE-v2U** inicia RADE V2, siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1.
 
 ---
 
@@ -749,6 +751,8 @@ Hay dos formas de usar el receptor desde el teléfono:
 - **La vista ampliada**: la disposición para teléfono de la interfaz principal, con la cascada y todos los controles.
 
 Se cambia con los botones de la parte inferior de `/mobile` (**Mobile extended view**, **Full desktop view**) y con **Simplified mobile** en la vista ampliada.
+
+**En el teléfono la frecuencia queda en el centro.** En la vista ampliada la frecuencia sintonizada está siempre en el centro de la cascada: un toque, dígitos tecleados, un botón de banda o un enlace desplazan la vista, con el zoom elegido, para centrar la nueva frecuencia. Arrastrar el dedo sobre la cascada gira la frecuencia como un mando: la banda se desliza bajo el indicador fijo. La disposición de escritorio no cambia.
 
 **Su frecuencia le acompaña.** Cambiar de vista le mantiene en la misma señal: la frecuencia y el modo viajan en el enlace, así que ya no acaba en la frecuencia predeterminada del receptor. La barra de direcciones también sigue su sintonía, de modo que recargar la página, guardarla como marcador o enviar el enlace a alguien devuelven exactamente a esa frecuencia.
 

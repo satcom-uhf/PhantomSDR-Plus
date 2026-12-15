@@ -143,7 +143,7 @@ Odaberite način demodulacije:
 - **QUAM**: C-QUAM AM stereo — natpis postaje zelen kada se otkrije stereo pilot
 - **IQ**: sirovi I/Q — 12 kHz pojasa kako stižu, za snimanje ili za drugi program (vidi odjeljak IQ niže)
 
-Uz naslov **Modes** nalaze se gumbi **RADE-v2U**, **RADE-v1L** i **RADE-v1U**, koji jednim pritiskom pokreću RADE digitalni glas — pogledajte [Digitalni dekoderi](#digitalni-dekoderi). **RADE-v2U** pokreće RADE V2 (beta), uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1.
+Uz naslov **Modes** nalaze se gumbi **RADE-v2U**, **RADE-v1L** i **RADE-v1U**, koji jednim pritiskom pokreću RADE digitalni glas — pogledajte [Digitalni dekoderi](#digitalni-dekoderi). **RADE-v2U** pokreće RADE V2, uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1.
 
 ### 5. Upravljačka ploča
 
@@ -405,6 +405,8 @@ Utišava zvuk kada nema signala:
 
 **Koristite kada**: nadzirete frekvenciju u očekivanju prometa.
 
+**U FM-u se squelch uključuje sam.** Odabir FM-a pali SQ s pragom 2 dB iznad šuma kanala, kao kad pritisnete SQ na praznom kanalu. Ako je postaja već na frekvenciji, SQ ostaje otvoren dok kanal ne utihne, a zatim postavlja prag, kako ne bi prekinuo ono što slušate. Drugi način rada ga ponovno isključuje, osim ako ste u međuvremenu pritisnuli SQ ili pomaknuli njegov klizač. Isto radi i pojednostavljena stranica /mobile; bez slapa, prazan kanal prepoznaje po FM šumu koji čuje.
+
 Dok je SQ isključen, broj praga pokraj klizača prikazan je sivo.
 
 ### Smanjenje šuma umjetnom inteligencijom (AI)
@@ -464,7 +466,7 @@ Klizač **Zoom** ima 20 koraka, prikazanih kao ×1 do ×20 (korak, a ne uvećanj
 
 **Koristite kada**: trebate jasnije vidjeti signale ili se precizno ugoditi.
 
-**To Band** prikazuje cijeli pojas frekvencije na kojoj ste, s 5 kHz rezerve na svakom rubu.
+**To Band** prikazuje cijeli pojas frekvencije na kojoj ste, s 5 kHz rezerve na svakom rubu. Klizač Zoom pritom prelazi na prikaz pojasa, pa sljedeći pomak klizača zumira dalje od pojasa umjesto od cijelog prijamnika. Gumbi pojaseva pomiču klizač na isti način. **In** i **Out** pomiču ga za jedan korak, **Max** ga postavlja na ×20, a **Min** na ×1, pa klizač uvijek pokazuje trenutačni zum. Zumiranje kotačićem miša (ili štipanjem na telefonu) također ga pomiče, na najbliži korak.
 
 ### Auto Adj. (slap)
 
@@ -638,7 +640,7 @@ PhantomSDR-Plus uključuje ugrađene dekodere za digitalne načine rada. Za potp
 
 Najbrži je put red gumba **Decoders** na glavnoj ploči, odmah ispod **Wheel Tuning Steps**: deset gumba — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — od kojih svaki jednim pritiskom pokreće svoj dekoder, uključuje glavni prekidač Decoder i dovodi prozor dekodera na zaslon. Gumb ostaje plav dok dekoder radi; pritisnite ga ponovno da zaustavite dekoder i zatvorite njegov prozor. Padajući izbornik **Decoder Options** radi točno kao i prije te ostaje usklađen s gumbima.
 
-**RADE-v2U**, **RADE-v1L** i **RADE-v1U** (RADE digitalni glas) imaju vlastite gumbe uz naslov **Modes** te u skočnim prozorima **Modes** i **Bands**, i rade na isti način: pritisak za pokretanje, ponovni pritisak za zaustavljanje. **RADE-v2U** pokreće RADE V2 (beta), uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1.
+**RADE-v2U**, **RADE-v1L** i **RADE-v1U** (RADE digitalni glas) imaju vlastite gumbe uz naslov **Modes** te u skočnim prozorima **Modes** i **Bands**, i rade na isti način: pritisak za pokretanje, ponovni pritisak za zaustavljanje. **RADE-v2U** pokreće RADE V2, uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1.
 
 ---
 
@@ -749,6 +751,8 @@ Prijamnik se na telefonu može koristiti na dva načina:
 - **Prošireni prikaz** — telefonski raspored glavnog sučelja, sa slapom i svim kontrolama.
 
 Prebacuje se gumbima na dnu `/mobile` (**Mobile extended view**, **Full desktop view**) i gumbom **Simplified mobile** u proširenom prikazu.
+
+**Na telefonu frekvencija ostaje u sredini.** U proširenom prikazu ugođena frekvencija uvijek je u sredini slapa: dodir, upisane znamenke, gumb pojasa ili poveznica pomiču prikaz, uz odabrani zum, tako da nova frekvencija bude u sredini. Povlačenje prstom po slapu okreće frekvenciju kao gumb za ugađanje — pojas klizi ispod nepomičnog pokazivača. Raspored za računalo se ne mijenja.
 
 **Vaša frekvencija ide s vama.** Promjena prikaza ostavlja vas na istom signalu — frekvencija i način rada putuju u poveznici, pa više ne završavate na zadanoj frekvenciji prijamnika. I adresna traka prati vaše ugađanje, pa ponovno učitavanje stranice, oznaka ili poveznica poslana nekome vraćaju točno na tu frekvenciju.
 

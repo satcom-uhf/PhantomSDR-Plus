@@ -24,7 +24,7 @@ Both services read their configuration from `admin_config.json`, which is writte
 - **Log Viewer** — tail any log file in real time (SDR server, admin panel, RADE, crash, autorun, proxy)
 - **Markers** — your frequency markers, the HFCC and EiBi status, an immediate update and the blacklist
 - **Chat History** — view the WebSDR chat log, clear it entirely, or delete individual messages without restarting the server
-- **Waterfall Message** — broadcast a persistent banner message to all connected users, visible on the waterfall display in real time
+- **Waterfall Message** — a persistent banner on the waterfall, for one receiver or all of them, each receiver with its own text and colour
 - **Users** — live list of connected listeners with their name or callsign, location and IP address, tuned frequency, mode and duration, a ⚡ Kick button and a ⛔ Ban ▾ menu (8, 16 or 24 hours), and ⛔ bans of whole networks (AS number or ISP name), and a map of where they are
 - **Chat message deletion** — 🗑 Delete button that removes that single message from the log immediately
 - **Waterfall broadcast messages** —  lets you push a persistent text banner to every connected user's waterfall
@@ -344,17 +344,17 @@ How it works:
 
 ## Waterfall broadcast messages
 
-The **Waterfall Message** panel lets you push a persistent text banner to every connected user's waterfall display without touching the server process.
+The **Waterfall Message** page puts a persistent text banner on the waterfall of everyone listening, without touching the server process. Each receiver has its own message, so the HF and the 2 m receiver can show different ones.
 
 ### Sending a message
 
-1. Open the admin panel and go to **Waterfall Message**.
-2. Type your message text and choose a colour (hex, e.g. `#ffdd00`).
-3. Click **Send** — the message appears on all active waterfall views immediately.
+1. Open the admin panel, go to **Waterfall Message** and pick the receiver under **RECEIVER**: one receiver, or **All receivers** for the same message on every one. Picking one receiver puts its current message in the fields.
+2. Type the message (up to 200 characters) and choose a text colour.
+3. Click **BROADCAST** — the message appears on that receiver's waterfall within 5 seconds, without a page reload.
 
 ### Clearing the message
 
-Click **Clear** to remove the banner from all waterfalls. The message state is held in memory by the admin panel; it is cleared automatically if the admin panel process is restarted.
+Pick the receiver (or **All receivers**) and click **CLEAR**; the banner goes within 5 seconds. Each message is kept in that receiver's own `wf-message.json` (the main receiver's in `frontend/dist/`, an extra receiver's in `instances/<id>/www/`), so it stays after a restart until you clear it. The box on the right shows every receiver's current message.
 
 ---
 
@@ -364,7 +364,7 @@ The **Markers** page looks after the waterfall's frequency markers: your own, th
 
 - **STATUS** — the HFCC release (for example B26), the date HFCC last updated it and when it was downloaded here; the EiBi season, the date of EiBi's file and when it was last checked; and how many markers are on the waterfall: yours, the HFCC ones shown (of all HFCC entries) and the total, with the time of the last rebuild.
 - **UPDATE NOW** — checks HFCC and EiBi at once (EiBi even if it was checked today) and rebuilds the markers; the script's summary shows under the button. Without it the same happens by itself every 30 minutes, EiBi once a day.
-- **YOUR MARKERS** — your markers as a table: frequency in kHz, name and mode (a list offers the receiver and decoder modes; a decoder mode such as `FT8` starts that decoder when the marker is clicked). Search by name, mode or kHz; **+ ADD MARKER** puts an empty row at the top; ✕ deletes a row. **SAVE** checks every row first (each needs a frequency, a name and a mode) and saves nothing while one is wrong. It keeps the previous file in `frequencylist/backups/` (the last 20), sorts the list by frequency and rebuilds the markers, which the receiver shows within a minute. Your marker wins over an HFCC or decoder marker on the same frequency.
+- **YOUR MARKERS** — your markers as a table: frequency in kHz, name and mode (a list offers the receiver and decoder modes; a decoder mode such as `FT8` starts that decoder when the marker is clicked). Search by name, mode or kHz; **+ ADD MARKER** puts an empty row at the top; ✕ deletes a row. **SAVE** checks every row first (each needs a frequency, a name and a mode) and saves nothing while one is wrong. It keeps the previous file in `frequencylist/backups/` (the last 20), sorts the list by frequency and rebuilds the markers, which the receiver shows within a minute. Your marker wins over an HFCC or decoder marker on the same frequency. **COLOUR** gives a marker its own colour on the waterfall: one from the list, or any colour with the picker next to it; **Default (yellow)** keeps the usual yellow. The label takes that colour, with black or white text so it stays readable; HFCC and decoder markers stay yellow. The table is kept in frequency order: a new marker moves to its place once its frequency is typed, and **SORT BY FREQUENCY** sorts the list and saves it at once (useful after editing `mymarkers.json` by hand).
 - **Other receivers** — with an extra receiver (for example 2 m) a list beside the search box switches to it. Its markers are its own `instances/<id>/markers.json`, with no HFCC list and no build step, saved as they are.
 - **BLACKLIST** — HFCC stations you do not want on the waterfall, one name or part of a name per line (capital letters do not matter). **PREVIEW** lists the HFCC markers it would remove (✕) or shorten (✂, where several stations share a frequency) before anything is saved; **SAVE BLACKLIST** saves it and rebuilds the markers. Your markers, the decoder markers and DRM markers are never removed.
 
@@ -505,7 +505,7 @@ The daemon is deliberately lightweight and runs on low-resource hardware (a 4-co
 A card on the **Dashboard**, refreshed every 30 seconds (or with **↻ refresh**):
 
 - **Receivers** — every receiver of the station (the one on `public_port` and every receiver in `receivers.toml`): a green dot and *on air, up 15h 5m* when it answers, a red **OFF THE AIR** when it does not.
-- **RADE** — RADE V1 and RADE V2 (beta): *ready to decode* when the RADE sidecar (`rade_helper.py`) is running and that version is installed, **NOT RUNNING** when the sidecar is not. When the station's RADE V2 decoder is older than FreeDV's fix for stations about 62 Hz off frequency, the V2 line adds *decoder outdated — run ./install_rade.sh*: run it, then restart the receiver.
+- **RADE** — RADE V1 and RADE V2: *ready to decode* when the RADE sidecar (`rade_helper.py`) is running and that version is installed, **NOT RUNNING** when the sidecar is not. When the station's RADE V2 decoder is older than FreeDV's fix for stations about 62 Hz off frequency, the V2 line adds *decoder outdated — run ./install_rade.sh*: run it, then restart the receiver.
 - **Updates** — once a day the panel asks GitHub whether PhantomSDR-Plus or FreeDV's RADE V2 decoder has something newer than this station, and says *update on GitHub (5 changes, latest 16 Nov) — run ./update.sh*, *newer version from FreeDV — run ./install_rade.sh, then restart the receiver*, or *up to date*. **↻ check now** asks at once. The panel knows the station's version from `update.sh`, which notes it after every update; a station that was cloned with git and never updated is compared from git, and any other is asked to run `./update.sh` once.
 - **Disk & log folders** — free space on the disk that holds the installation (amber from 80 % used, red from 90 %), and the size of `logs/`, `logproxy/` and each `instances/<id>/logs/`.
 - **Recent alerts** — what the alert monitor has seen since the panel started (see [Alerts](#alerts-email--telegram)), whether or not a message was sent.
@@ -673,7 +673,7 @@ All themes use the same fonts and sizes; only colours and finish change. *On air
 | Proxy broke after a network change | Only relevant if `sdr_host` still holds a LAN IP — set it to `127.0.0.1` and [restart the panel](#restarting-the-panel) |
 | Chat delete button has no effect | Check write permission on the chat log file: `ls -l ~/PhantomSDR-Plus/chat.jsonl` |
 | Waterfall message not appearing | Confirm the proxy is running (`./manage_admin.sh status`) and the frontend is on a recent build that includes the overlay renderer |
-| Waterfall message lost after restart | Expected — message state is in-memory only; re-send it after restarting the admin panel |
+| Waterfall message shows on one receiver only | Each receiver has its own message: pick **All receivers** under RECEIVER, or send it to each receiver in turn |
 | Spot Reporting "Start" fails / daemon exits immediately | Check `autorun.log`. Usually the missing `autorun/node_modules` symlink (`ln -sfn ../frontend/node_modules autorun/node_modules`) or `taskset` not installed (`sudo apt install -y util-linux`). |
 | Spot Reporting: daemon runs but `decodes` stays 0 and `autorun.log` shows `504` / `tap closed 1006` | The audio tap can't reach spectrumserver. The daemon auto-detects the port from the **running** server's config; the `[autorun] tap backend: HOST:PORT` log line must match your `[server] port`. If it's wrong (or the server wasn't running at start), pin it in `autorun.json`: `"server": { "host": "127.0.0.1", "port": 9001 }`, then Stop→Start. |
 | **SAVE CONFIG** refused: "N slots at once exceeds cap of M (UTC hour …)" | MAX SLOTS limits the slots running at the same time. Raise it, or take hours away in the SCHEDULE where the AT ONCE row is red. |

@@ -36,7 +36,7 @@ PhantomSDR-Plus
 ├── instances                  # επιπλέον δέκτες, ένας φάκελος ο καθένας (όχι στο git) — δείτε docs/MULTI_RECEIVER.md
 ├── jsdsp
 ├── proxy.py                   # η μία δημόσια θύρα: η σελίδα, /admin, /rade, /stats, /relay και δέκτες ?rx=
-├── rade_helper.py             # το RADE sidecar: V1 μέσω ~/radae, V2 (beta) μέσω ~/rade_c
+├── rade_helper.py             # το RADE sidecar: V1 μέσω ~/radae, V2 μέσω ~/rade_c
 ├── recompile.sh               # μεταγλώττιση· με --backend / --frontend / --both δεν ρωτά τίποτα
 ├── receivers.toml.example     # λίστα δεκτών για το proxy.py — αντιγράψτε σε receivers.toml
 ├── setup-https.sh             # https:// μπροστά: Caddy στην 443 με πιστοποιητικό Let's Encrypt — δείτε docs/HTTPS.md
@@ -195,7 +195,7 @@ PhantomSDR-Plus
 - Δομή διάταξης
 - Ενορχήστρωση στοιχείων
 - **Σειρά κουμπιών αποκωδικοποιητών** — ένα κουμπί ανά αποκωδικοποιητή στον κύριο πίνακα, ακριβώς κάτω από τον επιλογέα τρόπων· ένα πάτημα ξεκινά τον αποκωδικοποιητή και ανοίγει το παράθυρό του, δεύτερο πάτημα τον σταματά. Αντικατέστησε την παλιά σειρά Bandwidth. Τα RADE-v2U/RADE-v1L/RADE-v1U βρίσκονται στο `lib/ModesSelector.svelte`, δίπλα στον επιλογέα τρόπων και μέσα στα αναδυόμενα παράθυρα **Modes** και **Bands**.
-- **Γραμμή έκδοσης** — «PhantomSDR+ | v6.2.0 original from github.com/sv1btl/PhantomSDR-Plus», με τη διεύθυνση ως σύνδεσμο· η ίδια γραμμή υπάρχει και στη σελίδα /mobile. Ο αριθμός έκδοσης και η διεύθυνση βρίσκονται στο `lib/version.js`· η γραμμή είναι αναφορά δημιουργού που καλύπτεται από το `ADDITIONAL_TERMS.md`.
+- **Γραμμή έκδοσης** — «PhantomSDR+ | v6.3.0 original from github.com/sv1btl/PhantomSDR-Plus», με τη διεύθυνση ως σύνδεσμο· η ίδια γραμμή υπάρχει και στη σελίδα /mobile. Ο αριθμός έκδοσης και η διεύθυνση βρίσκονται στο `lib/version.js`· η γραμμή είναι αναφορά δημιουργού που καλύπτεται από το `ADDITIONAL_TERMS.md`.
 - **Σμικρυμένη σελίδα desktop** — σε παράθυρα πλάτους 640–1379 px το `lib/uiZoom.js` σμικρύνει όλη τη διάταξη desktop ώστε να χωρά, αντί να γυρίζει στη στενή διάταξη· το `frontend/postcss-desk-scaled.cjs` κρατά εκεί σε ισχύ τους κανόνες Tailwind `md:`/`lg:` της φαρδιάς διάταξης, και οι θέσεις του δείκτη διαιρούνται με τον λόγο ζουμ
 
 #### 2. Οθόνη καταρράκτη (`waterfall.js` + `lib/`)

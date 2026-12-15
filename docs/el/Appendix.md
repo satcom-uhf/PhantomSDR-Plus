@@ -81,7 +81,7 @@
 | `./update.sh --apply --yes` | Ενημερώνει χωρίς ερωτήσεις· κάθε αρχείο που επεξεργαστήκατε διατηρείται. | [Οδηγός εγκατάστασης](INSTALLATION.md#άλλες-επιλογές) |
 | `./update.sh --apply --prune` | Προτείνει επίσης τη διαγραφή αρχείων που αφαιρέθηκαν από το αποθετήριο. | [Οδηγός εγκατάστασης](INSTALLATION.md#εκτέλεση) |
 | `./update.sh --from FILE` | Παίρνει τη νέα έκδοση από `.zip`/`.tar.gz` ή φάκελο — χωρίς δίκτυο. | [Οδηγός εγκατάστασης](INSTALLATION.md#άλλες-επιλογές) |
-| `./update.sh --ref v6.2.0` | Ενημερώνει σε tag, branch ή commit αντί για το τρέχον δέντρο. | [Οδηγός εγκατάστασης](INSTALLATION.md#άλλες-επιλογές) |
+| `./update.sh --ref v6.3.0` | Ενημερώνει σε tag, branch ή commit αντί για το τρέχον δέντρο. | [Οδηγός εγκατάστασης](INSTALLATION.md#άλλες-επιλογές) |
 | `./update.sh --list-excludes` | Εμφανίζει τα αρχεία που ο updater δεν αγγίζει ποτέ. | [Οδηγός εγκατάστασης](INSTALLATION.md#άλλες-επιλογές) |
 | `./update.sh --verbose` | Εμφανίζει όλα τα αρχεία, όχι μόνο τα πρώτα 40. | [Οδηγός εγκατάστασης](INSTALLATION.md#άλλες-επιλογές) |
 | `./update.sh --restore LAST` | Επαναφέρει τα αρχεία που αντικατέστησε η τελευταία ενημέρωση. | [Οδηγός εγκατάστασης](INSTALLATION.md#αναίρεση-μιας-ενημέρωσης) |
@@ -155,7 +155,7 @@
 | `sudo journalctl -u sdr-stats.service -f` | Παρακολουθεί το log του. | [Διακομιστής στατιστικών](../sdr-stats/readme_el.md#διαχείριση-υπηρεσίας) |
 | `curl http://localhost:9011/api/system-stats` | Ελέγχει ότι απαντά. | [Διακομιστής στατιστικών](../sdr-stats/readme_el.md#δοκιμή-1-έλεγχος-του-σημείου-πρόσβασης-api) |
 | `./install_rade.sh` | Εγκαθιστά το RADE / FreeDV sidecar (`install_rade_ubuntu22.sh` σε Ubuntu 22.04). | [RADE README](RADE_README.md#η-εγκατάσταση--ο-σύντομος-δρόμος) |
-| `cd ~/rade_c && git pull && cmake --build build` | Ενημερώνει το rade_c, τον αποκωδικοποιητή RADE V2 (beta)· οι νέες συνδέσεις RADE2 χρησιμοποιούν τη νέα έκδοση. | [RADE README](RADE_README.md#rade-v2-beta--rade2) |
+| `cd ~/rade_c && git pull && cmake --build build` | Ενημερώνει το rade_c, τον αποκωδικοποιητή RADE V2· οι νέες συνδέσεις RADE2 χρησιμοποιούν τη νέα έκδοση. | [RADE README](RADE_README.md#rade-v2--rade2) |
 | `./rade.sh start` | Ξεκινά το RADE sidecar με τον επιτηρητή του. | [RADE README](RADE_README.md#έλεγχος-του-sidecar) |
 | `./rade.sh stop` | Το σταματά, μαζί με τον επιτηρητή και τις διεργασίες αποκωδικοποίησης. | [RADE README](RADE_README.md#έλεγχος-του-sidecar) |
 | `./rade.sh restart` | Το σταματά και το ξεκινά καθαρά. | [RADE README](RADE_README.md#έλεγχος-του-sidecar) |

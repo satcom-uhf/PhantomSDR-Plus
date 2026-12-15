@@ -22,7 +22,7 @@ export const DEMOD_DEFAULTS = {
   WBFM:    { type: 'FM',   offsets: [80000, 80000] },
   RADEL:   { type: 'LSB',  offsets: [2200, -700] },  // RADE v1, 700–2200 Hz below carrier
   RADEU:   { type: 'USB',  offsets: [-700, 2200] },  // RADE v1, 700–2200 Hz above carrier
-  RADE2:   { type: 'USB',  offsets: [-1040, 1930] }  // RADE V2 (beta), USB on every band, 1040–1930 Hz (see App.svelte)
+  RADE2:   { type: 'USB',  offsets: [-1040, 1930] }  // RADE V2, USB on every band, 1040–1930 Hz (see App.svelte)
 }
 
 /** Modes offered in the mobile mode picker, in display order.

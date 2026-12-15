@@ -370,14 +370,14 @@ else
 fi
 
 # =============================================================================
-# STEP 3b — rade_c: FreeDV's C port, for RADE V2 (beta)
+# STEP 3b — rade_c: FreeDV's C port, for RADE V2
 # =============================================================================
 # The RADE2 button decodes V2 with rade_c's radae_rx --v2. It lives in its own
 # tree, so the V1 install above is never touched, and a failure here only
 # leaves V2 unavailable: V1 keeps working, so nothing in this step stops the
 # script. Re-running the installer updates it, which is also how a station
 # follows V2 to the final FreeDV 3.0 release.
-section "Step 3b — rade_c (RADE V2, beta)"
+section "Step 3b — rade_c (RADE V2)"
 RADE_C_DIR="$HOME/rade_c"
 RADE_C_BUILD=false
 if [[ -d "$RADE_C_DIR/.git" ]]; then
@@ -566,9 +566,9 @@ echo -e "  ${RED}✘${NC}  lpcnet_demo           NOT FOUND"
 fi
 
 if [[ -x "$HOME/rade_c/build/src/rade_rx_iq" || -x "$HOME/rade_c/build/src/radae_rx" ]]; then
-echo -e "  ${GREEN}✔${NC}  RADE V2 (beta)        $HOME/rade_c  (RADE2 button)"
+echo -e "  ${GREEN}✔${NC}  RADE V2               $HOME/rade_c  (RADE2 button)"
 else
-echo -e "  ${YELLOW}!${NC}  RADE V2 (beta)        not built — RADE2 unavailable, V1 unaffected"
+echo -e "  ${YELLOW}!${NC}  RADE V2               not built — RADE2 unavailable, V1 unaffected"
 fi
 
 if [[ -f "$RADAE_DIR/$MODEL_CHECKPOINT" ]]; then

@@ -6,7 +6,7 @@
 
 Ovaj dokument obrađuje potpunu integraciju prijama RADE v1 u PhantomSDR-Plus, izvedenu kao sidecar proces u Pythonu (`rade_helper.py`) koji povezuje preglednik s lancem dekodiranja `radae_rxe.py` + `lpcnet_demo`.
 
-Dekodira i **RADE V2 (beta)**, novi valni oblik FreeDV-a 3.0, gumbom **RADE-v2U** — pogledajte [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
+Dekodira i **RADE V2**, novi valni oblik FreeDV-a 3.0, gumbom **RADE-v2U** — pogledajte [RADE V2 — RADE2](#rade-v2--rade2).
 
 ## Instalacija — kraći put
 
@@ -15,7 +15,7 @@ cd ~/PhantomSDR-Plus
 ./install_rade.sh
 ```
 
-To je cijela instalacija. Skripta instalira sistemske pakete preko upravitelja paketa koji stroj ima (apt, pacman, dnf ili zypper), za ono što distribucija ne isporučuje poseže za pipom, nadograđuje `websockets` ako je verzija iz distribucije starija od 11.0 koju sidecar treba, klonira i gradi radae, provjerava težine modela, ponovno gradi frontend i pokreće sidecar. Na Ubuntuu 22.04 predaje posao skripti `install_rade_ubuntu22.sh`. `./install.sh` nudi da je pokrene u sklopu normalne instalacije, pa je na svježem stroju RADE već tu. Gradi i FreeDV-ov rade_c za RADE V2 (beta); ako taj korak ne uspije, RADE V1 se svejedno instalira.
+To je cijela instalacija. Skripta instalira sistemske pakete preko upravitelja paketa koji stroj ima (apt, pacman, dnf ili zypper), za ono što distribucija ne isporučuje poseže za pipom, nadograđuje `websockets` ako je verzija iz distribucije starija od 11.0 koju sidecar treba, klonira i gradi radae, provjerava težine modela, ponovno gradi frontend i pokreće sidecar. Na Ubuntuu 22.04 predaje posao skripti `install_rade_ubuntu22.sh`. `./install.sh` nudi da je pokrene u sklopu normalne instalacije, pa je na svježem stroju RADE već tu. Gradi i FreeDV-ov rade_c za RADE V2; ako taj korak ne uspije, RADE V1 se svejedno instalira.
 
 **Ovaj dokument objašnjava kako RADE radi i kako se koristi.** Instalaciju uvijek obavlja `./install_rade.sh` (ili `./install.sh`, koji je nudi).
 
@@ -27,7 +27,7 @@ To je cijela instalacija. Skripta instalira sistemske pakete preko upravitelja p
 2. [Kako to radi](#kako-to-radi)
 3. [Pregled arhitekture](#pregled-arhitekture)
 4. [RADEL naspram RADEU](#radel-naspram-radeu)
-   - [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2)
+   - [RADE V2 — RADE2](#rade-v2--rade2)
 5. [Preduvjeti](#preduvjeti)
 6. [Upravljanje sidecarom](#upravljanje-sidecarom)
 7. [Vrata 9012](#vrata-9012)
@@ -109,16 +109,16 @@ RADE v1 uvijek se prenosi putem SSB-a. Prema konvenciji:
 
 ---
 
-## RADE V2 (beta) — RADE2
+## RADE V2 — RADE2
 
-**RADE V2** je novi valni oblik FreeDV-a 3.0: širok oko 800 Hz umjesto 1500 Hz, bez pilotskih simbola i oko 3 dB osjetljiviji pri niskom SNR-u. **U FreeDV-u je još u beta fazi** — šalju ga samo postaje koje testiraju FreeDV 3.0, a signal se do izlaska još može promijeniti. PhantomSDR-Plus ga dekodira uz RADE V1:
+**RADE V2** je novi valni oblik FreeDV-a 3.0: širok oko 800 Hz umjesto 1500 Hz, bez pilotskih simbola i oko 3 dB osjetljiviji pri niskom SNR-u. Zasad ga šalju samo postaje koje testiraju FreeDV 3.0, a signal se do izlaska još može promijeniti. PhantomSDR-Plus ga dekodira uz RADE V1:
 
 | Gumb | Verzija | Bočni pojas | Filtar |
 |---|---|---|---|
-| **RADE-v2U** (RADE2) | RADE V2 (beta) | USB na svakom pojasu | 1040–1930 Hz |
+| **RADE-v2U** (RADE2) | RADE V2 | USB na svakom pojasu | 1040–1930 Hz |
 | **RADE-v1L** / **RADE-v1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
 
-V2 se dekodira na poslužitelju FreeDV-ovim prijenosom u C, **rade_c** (`rade_rx_iq --v2` i njegov vlastiti `lpcnet_demo`), izgrađenim u vlastitoj mapi `~/rade_c`, tako da se V1 instalacija u `~/radae` nikada ne dira. `./install_rade.sh` ga preuzima i gradi (korak „rade_c (RADE V2, beta)”); ako taj korak ne uspije, samo upozorava, a RADE V1 se svejedno instalira. `rade_helper.py` koristi rade_c od sljedeće RADE2 veze — ponovno pokretanje nije potrebno — a bez njega RADE2 slušatelju javlja „RADE V2 is not installed on this station yet”. Dekodiranje V2 stoji oko 1 % jedne CPU jezgre po slušatelju (V1: oko 70–80 %).
+V2 se dekodira na poslužitelju FreeDV-ovim prijenosom u C, **rade_c** (`rade_rx_iq --v2` i njegov vlastiti `lpcnet_demo`), izgrađenim u vlastitoj mapi `~/rade_c`, tako da se V1 instalacija u `~/radae` nikada ne dira. `./install_rade.sh` ga preuzima i gradi (korak „rade_c (RADE V2)”); ako taj korak ne uspije, samo upozorava, a RADE V1 se svejedno instalira. `rade_helper.py` koristi rade_c od sljedeće RADE2 veze — ponovno pokretanje nije potrebno — a bez njega RADE2 slušatelju javlja „RADE V2 is not installed on this station yet”. Dekodiranje V2 stoji oko 1 % jedne CPU jezgre po slušatelju (V1: oko 70–80 %).
 
 **U eteru**
 
@@ -193,7 +193,7 @@ ss -tlnp | grep 9012
 2. Aktivne postaje potražite na **[qso.freedv.org](https://qso.freedv.org)**
 3. Ugodite se na prikazanu frekvenciju postaje
 4. U **Decoder Options** odaberite:
-   - **RADE v2 · RADE2** za RADE V2 (beta), USB na svakom pojasu
+   - **RADE v2 · RADE2** za RADE V2, USB na svakom pojasu
    - **RADE v1 — RADEL (LSB)** za 40 m / 80 m / 160 m
    - **RADE v1 — RADEU (USB)** za 20 m / 17 m / 15 m / 12 m / 10 m
 5. Kliknite **Decoder: ON**
@@ -208,7 +208,7 @@ Korake 4 i 5 može zamijeniti jedan pritisak. Par gumba **RADE-v1L** / **RADE-v1
 
 Pritisak odabire dekoder, uključuje dekoder (ON), zatvara skočni prozor u kojem ste ga pritisnuli i dovodi RADE ploču na zaslon. Gumb je plav dok RADE radi. **Ponovni pritisak na isti gumb isključuje RADE** — ploča se zatvara, a način rada i propusni pojas vraćaju se kako je opisano niže. Gumbi, padajući izbornik **Decoder Options** i gumb ON/OFF dijele isto stanje.
 
-Gumb **RADE-v2U** stoji ispred RADE-v1L i RADE-v1U na ista tri mjesta (i gumb RADE2 na `/mobile`); pokreće RADE V2 (beta) u USB-u — pogledajte [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
+Gumb **RADE-v2U** stoji ispred RADE-v1L i RADE-v1U na ista tri mjesta (i gumb RADE2 na `/mobile`); pokreće RADE V2 u USB-u — pogledajte [RADE V2 — RADE2](#rade-v2--rade2).
 
 Odabir drugog načina rada dok RADE radi — gumb načina rada (LSB, USB, AM, FM, CW …), skočni prozor Modes ili tipke **l**, **u**, **a**, **q** i **f** — isključuje RADE, kao da ste ponovno pritisnuli njegov gumb, a prijemnik prelazi na odabrani način rada. Drugi gumb RADE i dalje mijenja između RADE dekodera, a promjene načina rada koje stranica napravi sama (plan pojasa pri ugađanju, poveznica) ostavljaju RADE da radi.
 

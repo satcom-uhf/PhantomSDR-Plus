@@ -6,7 +6,7 @@
 
 This document covers the complete integration of RADE v1 receive support into PhantomSDR-Plus, implemented as a Python sidecar (`rade_helper.py`) that bridges the browser to the `radae_rxe.py` + `lpcnet_demo` decode pipeline.
 
-It also decodes **RADE V2 (beta)**, the new waveform of FreeDV 3.0, with the **RADE-v2U** button — see [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
+It also decodes **RADE V2**, the new waveform of FreeDV 3.0, with the **RADE-v2U** button — see [RADE V2 — RADE2](#rade-v2--rade2).
 
 ## Installing it — the short way
 
@@ -15,7 +15,7 @@ cd ~/PhantomSDR-Plus
 ./install_rade.sh
 ```
 
-That is the whole installation. The script installs the system packages through whichever package manager the machine has (apt, pacman, dnf or zypper), falls back to pip for anything a distribution does not ship, upgrades `websockets` if the distro version is older than the 11.0 the sidecar needs, clones and builds radae, checks the model weights, rebuilds the frontend and starts the sidecar. On Ubuntu 22.04 it hands over to `install_rade_ubuntu22.sh` for you. `./install.sh` offers to run it as part of the normal PhantomSDR-Plus installation, so on a fresh machine RADE is already there. It also builds FreeDV's rade_c for RADE V2 (beta); if that step fails, RADE V1 is installed anyway.
+That is the whole installation. The script installs the system packages through whichever package manager the machine has (apt, pacman, dnf or zypper), falls back to pip for anything a distribution does not ship, upgrades `websockets` if the distro version is older than the 11.0 the sidecar needs, clones and builds radae, checks the model weights, rebuilds the frontend and starts the sidecar. On Ubuntu 22.04 it hands over to `install_rade_ubuntu22.sh` for you. `./install.sh` offers to run it as part of the normal PhantomSDR-Plus installation, so on a fresh machine RADE is already there. It also builds FreeDV's rade_c for RADE V2; if that step fails, RADE V1 is installed anyway.
 
 **This document explains how RADE works and how to run it.** The installation is always done by `./install_rade.sh` (or by `./install.sh`, which offers it).
 
@@ -27,7 +27,7 @@ That is the whole installation. The script installs the system packages through 
 2. [How It Works](#how-it-works)
 3. [Architecture Overview](#architecture-overview)
 4. [RADEL vs RADEU](#radel-vs-radeu)
-   - [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2)
+   - [RADE V2 — RADE2](#rade-v2--rade2)
 5. [Prerequisites](#prerequisites)
 6. [Sidecar control](#sidecar-control)
 7. [Port 9012](#port-9012)
@@ -109,16 +109,16 @@ RADE v1 is always transmitted over SSB. By convention:
 
 ---
 
-## RADE V2 (beta) — RADE2
+## RADE V2 — RADE2
 
-**RADE V2** is the new waveform of FreeDV 3.0: about 800 Hz wide instead of 1500 Hz, with no pilot symbols, and about 3 dB more sensitive at low SNR. It is **still a beta at FreeDV** — only stations testing FreeDV 3.0 send it, and the signal may still change before the release. PhantomSDR-Plus decodes it next to RADE V1:
+**RADE V2** is the new waveform of FreeDV 3.0: about 800 Hz wide instead of 1500 Hz, with no pilot symbols, and about 3 dB more sensitive at low SNR. So far only stations testing FreeDV 3.0 send it, and the signal may still change before the release. PhantomSDR-Plus decodes it next to RADE V1:
 
 | Button | Version | Sideband | Filter |
 |---|---|---|---|
-| **RADE-v2U** (RADE2) | RADE V2 (beta) | USB on every band | 1040–1930 Hz |
+| **RADE-v2U** (RADE2) | RADE V2 | USB on every band | 1040–1930 Hz |
 | **RADE-v1L** / **RADE-v1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
 
-V2 is decoded on the server by FreeDV's C port **rade_c** (`rade_rx_iq --v2` and its own `lpcnet_demo`), built in its own folder `~/rade_c`, so the V1 installation in `~/radae` is never touched. `./install_rade.sh` clones and builds it (step "rade_c (RADE V2, beta)"); if that step fails it only warns, and RADE V1 is installed anyway. `rade_helper.py` uses rade_c from the next RADE2 connection — no restart is needed — and without it RADE2 tells the listener "RADE V2 is not installed on this station yet". A V2 decode costs about 1 % of one CPU core per listener (V1: about 70–80 %).
+V2 is decoded on the server by FreeDV's C port **rade_c** (`rade_rx_iq --v2` and its own `lpcnet_demo`), built in its own folder `~/rade_c`, so the V1 installation in `~/radae` is never touched. `./install_rade.sh` clones and builds it (step "rade_c (RADE V2)"); if that step fails it only warns, and RADE V1 is installed anyway. `rade_helper.py` uses rade_c from the next RADE2 connection — no restart is needed — and without it RADE2 tells the listener "RADE V2 is not installed on this station yet". A V2 decode costs about 1 % of one CPU core per listener (V1: about 70–80 %).
 
 **On the air**
 
@@ -193,7 +193,7 @@ ss -tlnp | grep 9012
 2. Find active stations at **[qso.freedv.org](https://qso.freedv.org)**
 3. Tune to the station's dial frequency
 4. In **Decoder Options**, select:
-   - **RADE v2 · RADE2** for RADE V2 (beta), USB on every band
+   - **RADE v2 · RADE2** for RADE V2, USB on every band
    - **RADE v1 — RADEL (LSB)** for 40 m / 80 m / 160 m
    - **RADE v1 — RADEU (USB)** for 20 m / 17 m / 15 m / 12 m / 10 m
 5. Click **Decoder: ON**
@@ -208,7 +208,7 @@ Steps 4 and 5 can be replaced by a single press. A pair of **RADE-v1L** / **RADE
 
 Pressing one selects the decoder, switches the decoder ON, closes the popup you pressed it in, and scrolls the RADE panel into view. The button turns blue while RADE is running. **Press the same button again to switch RADE off** — the panel closes and mode and passband revert as described below. The buttons, the **Decoder Options** dropdown and the ON/OFF button all share the same state.
 
-A **RADE-v2U** button sits before RADE-v1L and RADE-v1U in the same three places (and a RADE2 button on `/mobile`); it starts RADE V2 (beta) on USB — see [RADE V2 (beta) — RADE2](#rade-v2-beta--rade2).
+A **RADE-v2U** button sits before RADE-v1L and RADE-v1U in the same three places (and a RADE2 button on `/mobile`); it starts RADE V2 on USB — see [RADE V2 — RADE2](#rade-v2--rade2).
 
 Choosing another mode while RADE runs — a mode button (LSB, USB, AM, FM, CW …), the Modes pop-up or the **l**, **u**, **a**, **q** and **f** keys — switches RADE off, as pressing its button again would, and the receiver goes to the mode you chose. Another RADE button still switches between the RADE decoders, and mode changes the page makes by itself (the band plan while tuning, a link) leave RADE running.
 

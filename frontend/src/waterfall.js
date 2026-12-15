@@ -400,7 +400,8 @@ export default class SpectrumWaterfall {
               f: marker.frequency,
               d: marker.name,
               m: marker.mode,
-              s: marker.source || ""   // "hfcc" for the HFCC broadcasters
+              s: marker.source || "",  // "hfcc" for the HFCC broadcasters
+              c: marker.color || ""    // the sysop's own colour (admin Markers), "" = default yellow
             }));
             this.addMarkersToComponent();
           }

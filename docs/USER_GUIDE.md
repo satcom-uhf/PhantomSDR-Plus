@@ -143,7 +143,7 @@ Select demodulation mode:
 - **QUAM**: C-QUAM AM stereo — the label turns green when a stereo pilot is detected
 - **IQ**: raw I/Q — 12 kHz of the band as it arrives, for recording or for another program (see the IQ section below)
 
-Next to the **Modes** heading sit the **RADE-v2U**, **RADE-v1L** and **RADE-v1U** buttons, which start RADE digital voice in one press — see [Digital Decoders](#digital-decoders). **RADE-v2U** starts RADE V2 (beta), always on USB; **RADE-v1L** and **RADE-v1U** start RADE v1.
+Next to the **Modes** heading sit the **RADE-v2U**, **RADE-v1L** and **RADE-v1U** buttons, which start RADE digital voice in one press — see [Digital Decoders](#digital-decoders). **RADE-v2U** starts RADE V2, always on USB; **RADE-v1L** and **RADE-v1U** start RADE v1.
 
 ### 5. Control Panel
 
@@ -405,6 +405,8 @@ Mutes audio when no signal is present:
 
 **Use when**: Monitoring a frequency for activity.
 
+**In FM the squelch switches on by itself.** Picking FM lights SQ with the threshold 2 dB above the channel's noise, as SQ does when you press it on an empty channel. If a station is already on frequency, SQ stays open until the channel goes quiet, then sets the threshold, so nothing you are hearing is cut off. Another mode switches it off again, unless you pressed SQ or moved its slider in the meantime. The simplified /mobile page does the same; with no waterfall there, it tells an empty channel by the FM hiss it hears.
+
 While SQ is off, the threshold number beside the slider is shown in grey.
 
 ### AI Noise Reduction (AI)
@@ -464,7 +466,7 @@ The **Zoom** slider has 20 steps, shown as ×1 to ×20 (the step, not a magnific
 
 **Use when**: You need to see signals more clearly or tune precisely.
 
-**To Band** shows the whole band of the frequency you are on, with 5 kHz to spare at each edge.
+**To Band** shows the whole band of the frequency you are on, with 5 kHz to spare at each edge. The Zoom slider moves with it to the band's view, so the next move of the slider zooms on from the band instead of from the whole receiver. The band buttons move the slider the same way. **In** and **Out** move it one step, **Max** puts it at ×20 and **Min** at ×1, so the slider always shows how far you are zoomed. Zooming with the mouse wheel (or a pinch on a phone) moves it too, to the nearest step.
 
 ### Auto Adj. (waterfall)
 
@@ -638,7 +640,7 @@ PhantomSDR-Plus includes built-in decoders for digital modes. For a complete gui
 
 The quickest way in is the **Decoders** button row on the main panel, just below **Wheel Tuning Steps**: ten buttons — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — that each start their decoder, switch the master Decoder toggle ON and scroll the decoder's window into view in a single press. The button stays blue while the decoder runs; press it again to stop the decoder and close its window. The **Decoder Options** dropdown still works exactly as before and stays in sync with the buttons.
 
-**RADE-v2U**, **RADE-v1L** and **RADE-v1U** (RADE digital voice) have their own buttons next to the **Modes** heading and inside the **Modes** and **Bands** popup windows, and work the same press-on / press-off way. **RADE-v2U** starts RADE V2 (beta), always on USB; **RADE-v1L** and **RADE-v1U** start RADE v1.
+**RADE-v2U**, **RADE-v1L** and **RADE-v1U** (RADE digital voice) have their own buttons next to the **Modes** heading and inside the **Modes** and **Bands** popup windows, and work the same press-on / press-off way. **RADE-v2U** starts RADE V2, always on USB; **RADE-v1L** and **RADE-v1U** start RADE v1.
 
 ---
 
@@ -749,6 +751,8 @@ There are two ways to use the receiver on a phone:
 - **The extended view** — the main interface's own phone layout, with the waterfall and the full set of controls.
 
 Switch between them with the buttons at the bottom of `/mobile` (**Mobile extended view**, **Full desktop view**) and the **Simplified mobile** button in the extended layout.
+
+**On a phone the frequency stays in the middle.** In the extended view the tuned frequency is always in the centre of the waterfall: a tap, typed digits, a band button or a link slides the view, at the zoom you chose, so the new frequency is centred. A finger drag on the waterfall turns the frequency like a knob — the band slides under the fixed indicator. The desktop layout is unchanged.
 
 **Your frequency follows you.** Switching view keeps you on the same signal — the frequency and mode travel in the link, so you no longer land back on the receiver's default frequency. The address bar tracks your tuning as well, which means reloading the page, bookmarking it, or sending the link to someone else all return to that exact frequency.
 

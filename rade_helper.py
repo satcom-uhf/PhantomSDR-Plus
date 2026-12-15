@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-rade_helper.py — RADE sidecar for PhantomSDR-Plus (V1, and V2 beta via rade_c)
+rade_helper.py — RADE sidecar for PhantomSDR-Plus (V1, and V2 via rade_c)
 =====================================================
 
 PER-CONNECTION ARCHITECTURE
@@ -70,7 +70,7 @@ RADE_MODEL    = os.environ.get(
 )
 LPCNET_DEMO   = os.environ.get("LPCNET_DEMO", str(RADAE_DIR / "build" / "src" / "lpcnet_demo"))
 USE_AUXDATA   = os.environ.get("RADE_AUXDATA", "1") != "0"
-# RADE V2 (beta) runs on FreeDV's C port, kept in its own tree so the V1
+# RADE V2 runs on FreeDV's C port, kept in its own tree so the V1
 # install above is never touched. A client asks for it with "version": 2 in
 # its init frame; without rade_c that client gets an error and V1 is unaffected.
 RADE_C_DIR    = Path(os.environ.get("RADE_C_DIR", Path.home() / "rade_c")).expanduser()
@@ -80,7 +80,7 @@ RADE_C_DIR    = Path(os.environ.get("RADE_C_DIR", Path.home() / "rade_c")).expan
 _RADE_C_BIN   = RADE_C_DIR / "build" / "src"
 RADE_C_RX     = os.environ.get("RADE_C_RX", str(_RADE_C_BIN / "rade_rx_iq") if (_RADE_C_BIN / "rade_rx_iq").exists() else str(_RADE_C_BIN / "radae_rx"))
 RADE_C_LPCNET = os.environ.get("RADE_C_LPCNET", str(RADE_C_DIR / "build" / "src" / "lpcnet_demo"))
-# V2 (beta) false-locks on busy LSB phone traffic heard on USB: on 40 m it sat
+# V2 false-locks on busy LSB phone traffic heard on USB: on 40 m it sat
 # in "sync" 65 % of the time at -12..-1 dB and played garbled speech, where V1
 # never synced on the same audio. Below this SNR its audio is dropped and the
 # panel says "Searching"; it blocked 97 % of that false-lock time.
@@ -102,7 +102,12 @@ V2_WEAK_SNR   = float(os.environ.get("RADE_V2_WEAK_SNR", "-6"))
 # control towards this target (0 = off); a normal-level decode is left as is.
 # -16 dBFS is where a normal V1 decode sits: -12 was tried first and, with the
 # page's 2.65x RADE gain (0.20 x volume), clipped 2-3 % of the samples.
-V2_TARGET_DB  = float(os.environ.get("RADE_V2_TARGET_DB", "-16"))
+# Since 2026-12-13 for V1 too: both decoders give the same speech level out
+# of FARGAN (~-25.7 dBFS on the same test over), and with the level on V2
+# only, V1 played ~5 dB quieter than V2 (measured; the "-16 is where V1 sits"
+# above did not hold). RADE_TARGET_DB sets it for both, RADE_V2_TARGET_DB is
+# still read for older setups.
+V2_TARGET_DB  = float(os.environ.get("RADE_TARGET_DB", os.environ.get("RADE_V2_TARGET_DB", "-16")))
 # PyTorch/OpenBLAS threads per radae_rxe.py instance.
 # 1 thread = ~70-80% of one core, sufficient for real-time RADE decode.
 # 2 threads = ~100% of one core, use if you hear dropouts with 1 thread.
@@ -226,7 +231,7 @@ class _V2Mute:
 
 
 class _SpeechLevel:
-    """Slow level control for decoded V2 speech. A level follower that rises
+    """Slow level control for decoded speech (V1 and V2). A level follower that rises
     fast on speech and falls back slowly (pauses between words do not pull it
     down) sets the gain towards target_db: never below unity, at most +24 dB,
     ramped across each chunk, with a hard limit against clipping."""
@@ -454,7 +459,8 @@ async def handle_client(websocket):
     # on its own; continuously it decoded 25 points more of the speech right
     # on the 2026-10-30 bench (AWGN -3 dB 30 -> 82 %, poor-HF fading 2 dB
     # 41 -> 74 %, disturbed 4 dB 58 -> 86 %).
-    v2_level = _SpeechLevel(V2_TARGET_DB) if version == 2 and V2_TARGET_DB != 0 else None
+    # the decoded speech towards V2_TARGET_DB, V1 and V2 alike
+    v2_level = _SpeechLevel(V2_TARGET_DB) if V2_TARGET_DB != 0 else None
     v2_input = _InputLevel() if version == 2 else None
     from fractions import Fraction
     r = Fraction(SPS_RADAE, max(1, int(input_sps))).limit_denominator(50)
@@ -626,7 +632,7 @@ async def main():
     print("[RADE] torch threads  : %s per instance (RADE_TORCH_THREADS to override)" % TORCH_THREADS, file=sys.stderr)
     print("[RADE] architecture   : per-connection (each user tunes independently)", file=sys.stderr)
     v2_ok = Path(RADE_C_RX).exists() and Path(RADE_C_LPCNET).exists()
-    print("[RADE] V2 (beta)      : %s" % (("rade_c at %s, muted below %.1f dB SNR (%.1f dB when it looks like real V2), speech level %s" % (RADE_C_DIR, V2_MIN_SNR, V2_WEAK_SNR, ("towards %.0f dBFS" % V2_TARGET_DB) if V2_TARGET_DB != 0 else "off")) if v2_ok
+    print("[RADE] V2             : %s" % (("rade_c at %s, muted below %.1f dB SNR (%.1f dB when it looks like real V2), speech level (V1 and V2) %s" % (RADE_C_DIR, V2_MIN_SNR, V2_WEAK_SNR, ("towards %.0f dBFS" % V2_TARGET_DB) if V2_TARGET_DB != 0 else "off")) if v2_ok
           else "not installed (no %s)" % RADE_C_RX), file=sys.stderr)
 
     for label, path in [("radae_rxe.py", RADAE_RX),

@@ -26,7 +26,7 @@ PhantomSDR-Plus ist ein Fork von PhantomSDR und stellt einen leistungsstarken So
 - **Mehrere Empfänger, eine Seite**: Ein Rechner kann zwei oder mehr Empfänger gleichzeitig betreiben — etwa einen RX-888 für Kurzwelle und einen RTL-SDR für 2 m — und die Hörer wechseln mit Schaltflächen im Seitenkopf zwischen ihnen. Jeder Empfänger behält seinen eigenen Wasserfall, Chat, Markierungen, Hörerliste und Stationsangaben, und oberhalb von 30 MHz zeigt das S-Meter VHF-S-Stufen (S9 = −93 dBm); mit **Show All** laufen die anderen Empfänger live unter dem Wasserfall, ein Klick öffnet einen dort abgestimmt, und eine Frequenz, die nur ein anderer Empfänger abdeckt, öffnet diesen von selbst (siehe [Mehrere Empfänger](MULTI_RECEIVER.md))
 
 ### Signalverarbeitung
-- **Mehrere Demodulationsarten**: AM, FM, USB, LSB, CW und mehr. Ein RADE-Decoder der Version 1 wurde ebenfalls implementiert. Auch RADE V2 (beta), die neue Wellenform von FreeDV 3.0, wird dekodiert, mit der Taste RADE-v2U.
+- **Mehrere Demodulationsarten**: AM, FM, USB, LSB, CW und mehr. Ein RADE-Decoder der Version 1 wurde ebenfalls implementiert. Auch RADE V2, die neue Wellenform von FreeDV 3.0, wird dekodiert, mit der Taste RADE-v2U.
 - **Synchrone AM-Demodulation**: verbesserte AM-Empfangsqualität
 - **Rauschminderung**: NR (spektral), NB (Störaustaster), NS (Grundrauschunterdrückung) und AN (automatische Notch) — sämtlich am Hörweg, nie an den Decodern
 - **AGC-Optionen**: mehrere Betriebsarten der automatischen Verstärkungsregelung

@@ -66,7 +66,7 @@ Oznaka frekvencije (žute oznake iznad vodopada, iz `markers.json`) inače ugađ
 | `PSK63`, `PSK125`, `BPSK31`/`63`/`125`, `QPSK31`/`63`/`125`, `CONTESTIA` | FLDIGI u toj inačici i tom podnačinu | kao gore |
 | `PACKET`, `APRS` | FLDIGI u toj inačici | kanal; 300 Bd (USB) ispod 30 MHz, 1200 Bd (FM) iznad |
 | `RADEU`, `RADE`, `FREEDV` / `RADEL` | FreeDV RADE V1 na gornjem / donjem bočnom pojasu (`RADE` i `FREEDV` znače gornji) | frekvencija dial-a |
-| `RADE2` | FreeDV RADE V2 (beta), uvijek gornji bočni pojas | frekvencija dial-a |
+| `RADE2` | FreeDV RADE V2, uvijek gornji bočni pojas | frekvencija dial-a |
 | `HFDL` | SERVICES · HFDL | frekvencija skale (USB; HFDL signal je 1440 Hz iznad nje) |
 | `DSC`, `SELCALL` | SERVICES na DSC ili HF Selcall | DSC frekvencija ili Selcall kanal (skala ide 1,7 kHz niže) |
 | `TIME`, `DCF77`, `MSF`, `RWM`, `WWV`, `WWVH` | SERVICES na Time Signals, s tom postajom | nosilac (skala ide 1 kHz niže) |

@@ -26,7 +26,7 @@ PhantomSDR-Plus je fork projekta PhantomSDR koji pruža web-poslužitelj softver
 - **Više prijemnika, jedna stranica**: jedno računalo može istodobno pokretati dva ili više prijemnika — na primjer RX-888 za kratki val i RTL-SDR za 2 m — a slušatelji prelaze s jednog na drugi gumbima u zaglavlju stranice. Svaki prijemnik zadržava vlastiti vodopad, chat, oznake, popis slušatelja i podatke o stanici, a iznad 30 MHz S-metar pokazuje VHF S-jedinice (S9 = −93 dBm); uz **Show All** ostali prijemnici teku uživo ispod vodopada, klik otvara jedan ugođen na tom mjestu, a frekvencija koju pokriva samo drugi prijemnik sama otvara taj prijemnik (vidi [Više prijemnika](MULTI_RECEIVER.md))
 
 ### Obrada signala
-- **Više načina demodulacije**: AM, FM, USB, LSB, CW i drugi. Također je implementiran RADE dekoder verzije 1. Dekodira se i RADE V2 (beta), novi valni oblik FreeDV-a 3.0, gumbom RADE-v2U.
+- **Više načina demodulacije**: AM, FM, USB, LSB, CW i drugi. Također je implementiran RADE dekoder verzije 1. Dekodira se i RADE V2, novi valni oblik FreeDV-a 3.0, gumbom RADE-v2U.
 - **Sinkrona AM detekcija**: bolja kvaliteta AM prijema
 - **Smanjenje šuma**: NR (spektralno), NB (prigušivač impulsnog šuma), NS (potiskivanje pozadinskog šuma) i AN (automatski notch) — svi na putu slušanja, nikada na dekoderima
 - **AGC mogućnosti**: više načina automatske regulacije pojačanja

@@ -2946,6 +2946,7 @@
     } else {
       // Normal zoom behavior when no modifier keys are pressed
       waterfall.canvasWheel(e);
+      _syncZoomSliderToView(...waterfall.getWaterfallRange()); // the Zoom slider follows the wheel
       passbandTunerComponent.updatePassbandLimits();
       updatePassband();
       frequencyMarkerComponent.updateFrequencyMarkerPositions();
@@ -3983,7 +3984,7 @@
   // What the helper said when it refused (e.g. "RADE V2 is not installed…");
   // empty when the helper simply could not be reached.
   let radeError = "";
-  // RADE V2 (beta): FreeDV 3.0's new waveform, decoded by the helper's rade_c
+  // RADE V2: FreeDV 3.0's new waveform, decoded by the helper's rade_c
   // pipeline. Its own RADE2 button and mode; always USB, as FreeDV sends it.
   $: radeVersion = selectedDecoder === "rade2" ? 2 : 1;
 
@@ -6333,7 +6334,7 @@
     WBFM: { type: "FM", offsets: [80000, 80000] },
     RADEL: { type: "LSB", offsets: [2200, -700] }, // RADE v1 Lower sideband — 700 Hz to 2200 Hz from carrier
     RADEU: { type: "USB", offsets: [-700, 2200] }, // RADE v1 Upper sideband — 700 Hz to 2200 Hz from carrier
-    RADE2: { type: "USB", offsets: [-1040, 1930] }, // RADE V2 (beta), USB on every band — 1040 Hz to 1930 Hz: its 1076–1896 Hz signal plus room for the ±30 Hz it tolerates. Narrower than the 1000–2000 Hz it had: a strong neighbour reaching 30–70 Hz into those edges cut V2 to 20–50 % of the speech (bench 2026-10-30)
+    RADE2: { type: "USB", offsets: [-1040, 1930] }, // RADE V2, USB on every band — 1040 Hz to 1930 Hz: its 1076–1896 Hz signal plus room for the ±30 Hz it tolerates. Narrower than the 1000–2000 Hz it had: a strong neighbour reaching 30–70 Hz into those edges cut V2 to 20–50 % of the speech (bench 2026-10-30)
     DRM: { type: "AM", offsets: [5000, 5000] }, // DRM decoder: AM to the server, the whole 10 kHz channel
     IQ: { type: "IQ", offsets: [6000, 6000] }, // raw zero-IF I/Q, the full ±6 kHz the audio rate carries (±12 / ±24 kHz in a wide IQ, see setIqWidth)
   };
@@ -6607,6 +6608,7 @@
   // Demodulation controls
   function handleDemodulationChange(e, changed) {
     passbandTunerComponent.setMode(demodulation);
+    _fmAutoSquelch(demodulation);
     // CATsync: every mode change - a button, the band plan, a decoder, a
     // bookmark - passes through here, so this is where the tool hears of it.
     window.__catsync_state = window.__catsync_state || { hz: null, mode: null };
@@ -7074,7 +7076,7 @@
     } else if (d === "radel" || d === "radeu" || d === "rade2") {
       radeEnabled = true;
       radeError = "";
-      // RADE2 is V2 (beta) and always USB; RADEL/RADEU are V1.
+      // RADE2 is V2 and always USB; RADEL/RADEU are V1.
       const sideband = d === "radel" ? "LSB" : "USB";
       demodulation = d === "radel" ? "RADEL" : d === "rade2" ? "RADE2" : "RADEU";
       // NOTE: handleDemodulationChange is intentionally deferred — do NOT call
@@ -7536,7 +7538,8 @@
 
     // If m is close to current frequency (< 1000 Hz), it's wheel - don't recalculate!
     // If m is far from current frequency (> 1000 Hz), it's click - recalculate!
-    const isWheel = frequencyChange < 1000;
+    // (a finger drag on the Rigstation's phone page follows the finger: no snap)
+    const isWheel = frequencyChange < 1000 || !!passband.detail.drag;
 
     if (!isWheel) {
       // CLICK - recalculate, snapped within each 1 kHz block to .00 or .50:
@@ -7701,15 +7704,14 @@
     switch (type) {
       case "max":
         m = Math.min(waterfall.waterfallMaxSize - 512, Math.max(512, m));
-        l = Math.floor(m - 512);
-        r = Math.ceil(m + 512);
-        break;
+        // Max: the slider's last step (×20), so Max, In/Out and the
+        // slider share one scale
+        _zoomViewToStep(ZOOM_STEPS);
+        return;
       case "+":
-        e.coords = { x: offset };
-        e.scale = -1;
-        waterfall.canvasWheel(e);
-        updatePassband();
-        frequencyMarkerComponent.updateFrequencyMarkerPositions();
+        // In and Out: one step of the Zoom slider, on its scale, so the
+        // slider always shows the zoom (brightness stays as it is).
+        _zoomViewToStep(Math.min(ZOOM_STEPS, zoomStep + 1));
         return;
       case "go":
         e.coords = { x: offset };
@@ -7719,15 +7721,14 @@
         frequencyMarkerComponent.updateFrequencyMarkerPositions();
         return;
       case "-":
-        e.coords = { x: offset };
-        e.scale = 1;
-        waterfall.canvasWheel(e);
-        updatePassband();
-        frequencyMarkerComponent.updateFrequencyMarkerPositions();
+        _zoomViewToStep(Math.max(1, zoomStep - 1));
         return;
       case "min":
         l = 0;
         r = waterfall.waterfallMaxSize;
+        // Min: the slider all the way out
+        zoomStep = 1;
+        zoomStepEnabled = false;
         min_waterfall = -30;
         max_waterfall = 110;
         handleMinMove(-30);
@@ -7766,6 +7767,7 @@
     const band = bandArray[currentBand];
     const [l, r] = _bandViewRange(band);
     waterfall.setWaterfallRange(l, r);
+    _syncZoomSliderToView(l, r);
     min_waterfall = parseInt(band.min);
     max_waterfall = parseInt(band.max);
     handleMinMove();
@@ -8224,7 +8226,72 @@
     handleVolumeChange();
   }
 
+  // FM switches the squelch on by itself (SQ lit, as if pressed), with the
+  // threshold 2 dB above the channel's noise, as SQ sets it by hand on an
+  // empty channel. The noise is read when the channel is quiet (the
+  // waterfall's local SNR under 3 dB); with a station on frequency the
+  // squelch stays open until it goes quiet, then the threshold is set, so
+  // nobody already heard is muted. Leaving FM switches it off again unless
+  // the listener has touched SQ since. Not on the Rigstation pages (the
+  // radio has its own squelch).
+  let _fmAutoSqTimer = null;
+  let _fmAutoSqOn = false; // the squelch is on because FM turned it on
+  let _fmAutoSqWait = 0;
+  let _fmPrevDemod = null;
+  function _fmAutoSquelchCancel() {
+    if (_fmAutoSqTimer) clearTimeout(_fmAutoSqTimer);
+    _fmAutoSqTimer = null;
+    _fmAutoSqOn = false;
+  }
+  function _fmAutoSquelchStep() {
+    _fmAutoSqTimer = null;
+    if (demodulation !== "FM" || !audio) return;
+    if (squelchEnable && !_fmAutoSqOn) return; // the listener's own squelch
+    const p = audio.getPowerDb();
+    const w = waterfall && typeof waterfall.getSnrEstimate === "function" ? waterfall.getSnrEstimate() : null;
+    const gate = w && Number.isFinite(w.gateSnrDb) ? w.gateSnrDb : 0;
+    if (Number.isFinite(p) && gate < 3) {
+      // quiet: the noise is what is heard now
+      squelch = Math.round(p) + 2;
+      squelchEnable = true;
+      audio.setSquelch(true);
+      audio.setSquelchThreshold(squelch);
+      _fmAutoSqOn = true;
+      return;
+    }
+    // a station on frequency: SQ on but open, look again shortly (2 minutes at most)
+    if (!squelchEnable && Number.isFinite(p)) {
+      squelch = Math.round(p) - 30;
+      squelchEnable = true;
+      audio.setSquelch(true);
+      audio.setSquelchThreshold(squelch);
+      _fmAutoSqOn = true;
+    }
+    if (++_fmAutoSqWait < 240) _fmAutoSqTimer = setTimeout(_fmAutoSquelchStep, 500);
+  }
+  function _fmAutoSquelch(mode) {
+    const prev = _fmPrevDemod;
+    _fmPrevDemod = mode;
+    if (rigStation || !audio || mode === prev) return;
+    if (mode === "FM") {
+      if (squelchEnable) return; // already on: the listener's own threshold stays
+      if (_fmAutoSqTimer) clearTimeout(_fmAutoSqTimer);
+      _fmAutoSqWait = 0;
+      // a moment for the meters to read the new passband
+      _fmAutoSqTimer = setTimeout(_fmAutoSquelchStep, 1200);
+    } else if (prev === "FM") {
+      if (_fmAutoSqTimer) clearTimeout(_fmAutoSqTimer);
+      _fmAutoSqTimer = null;
+      if (_fmAutoSqOn && squelchEnable) {
+        squelchEnable = false;
+        audio.setSquelch(false);
+      }
+      _fmAutoSqOn = false;
+    }
+  }
+
   function handleSquelchChange() {
+    _fmAutoSquelchCancel(); // SQ pressed by hand: the listener's from now on
     squelchEnable = !squelchEnable;
     audio.setSquelch(squelchEnable);
     squelch = Math.round(audio.getPowerDb()) + 2;
@@ -8232,6 +8299,7 @@
   }
 
   function handleSquelchMove() {
+    if (_fmAutoSqTimer) { clearTimeout(_fmAutoSqTimer); _fmAutoSqTimer = null; } // the slider moved by hand: no more automatic threshold
     audio.setSquelchThreshold(squelch);
   }
 
@@ -9303,6 +9371,7 @@
     handleVolumeChange();
 
     // Set Squelch
+    _fmAutoSquelchCancel(); // the bookmark's own squelch wins over FM's
     audio.setSquelch(false);
     squelch = bookmark.squelch;
     squelchEnable = bookmark.squelchEnable;
@@ -10591,6 +10660,44 @@
     return Math.max(ZOOM_MIN_HALF, Math.round(full * Math.pow(ZOOM_MIN_HALF / full, t)));
   }
 
+  // The slider set to the view a band framing gave ("To Band", the rig's band
+  // change): the step whose span is nearest to it, on the same scale as
+  // _zoomHalfSpan, so the next slider move zooms on from the band instead
+  // of from the whole receiver. Only the slider moves: the view stays.
+  // (Rigstation and the receiver page alike.)
+  function _syncZoomSliderToView(l, r) {
+    if (!waterfall || !(r > l)) return;
+    const full = waterfall.waterfallMaxSize / 2;
+    if (!(full > ZOOM_MIN_HALF)) return;
+    const half = Math.max(ZOOM_MIN_HALF, Math.min(full, (r - l) / 2));
+    const t = Math.log(half / full) / Math.log(ZOOM_MIN_HALF / full);
+    zoomStep = Math.max(1, Math.min(ZOOM_STEPS, Math.round(1 + t * (ZOOM_STEPS - 1))));
+    zoomStepEnabled = zoomStep !== 1;
+    zwaterfallSpan = half;
+  }
+
+  // The view zoomed to a slider step around the dial, the slider moved
+  // with it (the Zoom In / Out buttons). Step 1 = the whole receiver.
+  function _zoomViewToStep(step) {
+    if (!waterfall || !audio) return;
+    zoomStep = step;
+    zoomStepEnabled = step !== 1;
+    let l, r;
+    if (step === 1) {
+      l = 0;
+      r = waterfall.waterfallMaxSize;
+    } else {
+      zwaterfallSpan = _zoomHalfSpan(step);
+      let [, m] = audio.getAudioRange();
+      m = Math.min(waterfall.waterfallMaxSize - 512, Math.max(512, m));
+      l = Math.floor(m - zwaterfallSpan);
+      r = Math.ceil(m + zwaterfallSpan);
+    }
+    waterfall.setWaterfallRange(l, r);
+    if (frequencyMarkerComponent) frequencyMarkerComponent.updateFrequencyMarkerPositions();
+    updatePassband();
+  }
+
   function handleZoomStepMove(e, newZoomStep) {
     if (newZoomStep > ZOOM_STEPS) {
       newZoomStep = 1;
@@ -10696,6 +10803,7 @@
     frequencyInputComponent.setFrequency(centerFreq);
     handleFrequencyChange({ detail: centerFreq });
     waterfall.setWaterfallRange(l, r);
+    _syncZoomSliderToView(...waterfall.getWaterfallRange()); // the slider follows, as with To Band
     frequencyMarkerComponent.updateFrequencyMarkerPositions();
     updatePassband();
     currentBand = newBand;
@@ -10763,6 +10871,7 @@
     frequencyInputComponent.setFrequency(centerFreq);
     handleFrequencyChange({ detail: centerFreq });
     waterfall.setWaterfallRange(l, r);
+    _syncZoomSliderToView(...waterfall.getWaterfallRange()); // the slider follows, as with To Band
     frequencyMarkerComponent.updateFrequencyMarkerPositions();
     updatePassband();
     currentBand = newBand;
@@ -11129,12 +11238,66 @@
     evt.deltaY = -Math.sign(diff);
     evt.scaleAmount = scale;
     waterfall.canvasWheel(evt);
+    _syncZoomSliderToView(...waterfall.getWaterfallRange()); // and the pinch
     updatePassband();
     // Prevent mouseup event from firing
     waterfallDragTotal += 2;
   }
+  // On a phone (the receiver page and the Rigstation alike): the tuned
+  // frequency stays in the middle of the view. Every change of frequency (a tap, digits, a band, the rig's own
+  // knob) slides the view, same width, so the passband is centred (not past
+  // the receiver's edges); a finger drag on the waterfall or on the strips
+  // under the markers turns the frequency like a knob instead of moving the
+  // view or the passband: the band slides under the fixed indicator.
+  $: centreTuning = Device.isMobile;
+  function _centreViewOn(hz) {
+    if (!waterfall || !passbandTunerComponent || !audio || !(hz > 0)) return;
+    const [l, r] = waterfall.getWaterfallRange();
+    const w = r - l;
+    if (!(w > 0) || w >= waterfall.waterfallMaxSize) return;
+    const c = frequencyToFFTOffset(hz);
+    if (!Number.isFinite(c)) return;
+    const nl = Math.round(Math.max(0, Math.min(waterfall.waterfallMaxSize - w, c - w / 2)));
+    if (nl === l) return;
+    waterfall.setWaterfallRange(nl, nl + w);
+    if (frequencyMarkerComponent) frequencyMarkerComponent.updateFrequencyMarkerPositions();
+    updatePassband();
+  }
+  $: if (centreTuning && waterfall && frequency) _centreViewOn(parseFloat(frequency) * 1e3);
+
+  // A finger moved dx CSS px: the frequency moves the other way by the
+  // view's Hz per px (drag left = up), sent at most every 40 ms.
+  let _knobPx = 0;
+  let _knobTimer = null;
+  function knobDrag(dx) {
+    _knobPx += dx;
+    if (_knobTimer) return;
+    _knobTimer = setTimeout(() => {
+      _knobTimer = null;
+      const px = _knobPx;
+      _knobPx = 0;
+      if (!px || !waterfall || !waterfallCanvas || !frequencyInputComponent) return;
+      const [l, r] = waterfall.getWaterfallRange();
+      const width = waterfallCanvas.getBoundingClientRect().width;
+      if (!(width > 0)) return;
+      const hzPerPx = (FFTOffsetToFrequency(r) - FFTOffsetToFrequency(l)) / width;
+      const hz = Math.round(frequencyInputComponent.getFrequency() - px * hzPerPx);
+      if (!(hz > 0)) return;
+      frequencyInputComponent.setFrequency(hz);
+      handleFrequencyChange({ detail: hz });
+    }, 40);
+  }
+  let _panLastX = 0;
+  function handleWaterfallPanStart(e) { _panLastX = e.detail.deltaX || 0; }
+
   // Pan = Mousewheel = waterfall dragging
   function handleWaterfallPanMove(e) {
+    if (centreTuning && e.detail.srcEvent.pointerType === "touch") {
+      const x = e.detail.deltaX || 0;
+      knobDrag(x - _panLastX);
+      _panLastX = x;
+      return;
+    }
     if (e.detail.srcEvent.pointerType === "touch") {
       waterfall.mouseMove(e.detail.srcEvent);
       updatePassband();
@@ -12047,7 +12210,7 @@
                     <ul style="font-size: 0.91rem; text-align: left;">
                     <b>Setup &amp; Configuration:</b>
                       <img
-                        src="https://img.shields.io/badge/version-6.2.0-cyan?logo=github"
+                        src="https://img.shields.io/badge/version-6.3.0-cyan?logo=github"
                         alt="Version"
                         class="inline-block align-middle ml-2"
                       />
@@ -16056,7 +16219,7 @@ Slider: share of denoised audio, the rest is the original"
                     <IqDemodPanel {audio} dialKhz={frequency} on:width={(e) => setIqWidth(e.detail)} />
                   {/if}
 
-                  <!-- ── RADE Digital Voice Panel (V1 / V2 beta) ──────────────────────── -->
+                  <!-- ── RADE Digital Voice Panel (V1 / V2) ──────────────────────── -->
                   {#if decoderOn && radeEnabled}
                     <div
                       class="w-full rounded-lg p-4 mt-6 text-left decoder-window decoder-panel"
@@ -18449,6 +18612,7 @@ Slider: share of denoised audio, the rest is the original"
                       on:click={passbandTunerComponent.handlePassbandClick}
                       on:mousedown={(e) =>
                         passbandTunerComponent.handleMoveStart(e, 1)}
+                      style:touch-action={centreTuning ? "pan-y" : null}
                       on:touchstart={passbandTunerComponent.handleTouchStart}
                       on:touchmove={passbandTunerComponent.handleTouchMove}
                       on:touchend={passbandTunerComponent.handleTouchEnd}
@@ -18486,6 +18650,7 @@ Slider: share of denoised audio, the rest is the original"
                       on:pinchstart={handleWaterfallPinchStart}
                       on:pinchmove={handleWaterfallPinchMove}
                       use:pan
+                      on:panstart={handleWaterfallPanStart}
                       on:panmove={handleWaterfallPanMove}
                       on:wheel={handleWaterfallWheel}
                       on:mousedown={handleWaterfallMouseDown}
@@ -18522,6 +18687,7 @@ Slider: share of denoised audio, the rest is the original"
                       on:click={passbandTunerComponent.handlePassbandClick}
                       on:mousedown={(e) =>
                         passbandTunerComponent.handleMoveStart(e, 1)}
+                      style:touch-action={centreTuning ? "pan-y" : null}
                       on:touchstart={passbandTunerComponent.handleTouchStart}
                       on:touchmove={passbandTunerComponent.handleTouchMove}
                       on:touchend={passbandTunerComponent.handleTouchEnd}
@@ -18529,6 +18695,9 @@ Slider: share of denoised audio, the rest is the original"
                       height="20"
                     ></canvas>
                     <PassbandTuner
+                      smoothDrag={centreTuning}
+                      centreMode={centreTuning}
+                      on:knob={(e) => knobDrag(e.detail)}
                       on:change={handlePassbandChange}
                       on:wheel={handleWaterfallWheel}
                       bind:this={passbandTunerComponent}
@@ -18540,6 +18709,7 @@ Slider: share of denoised audio, the rest is the original"
                       on:click={passbandTunerComponent.handlePassbandClick}
                       on:mousedown={(e) =>
                         passbandTunerComponent.handleMoveStart(e, 1)}
+                      style:touch-action={centreTuning ? "pan-y" : null}
                       on:touchstart={passbandTunerComponent.handleTouchStart}
                       on:touchmove={passbandTunerComponent.handleTouchMove}
                       on:touchend={passbandTunerComponent.handleTouchEnd}
@@ -18569,6 +18739,7 @@ Slider: share of denoised audio, the rest is the original"
                         on:mouseleave={(e) => (e.currentTarget.title = "")}
                         on:mousedown={(e) =>
                           passbandTunerComponent.handleMoveStart(e, 1)}
+                        style:touch-action={centreTuning ? "pan-y" : null}
                         on:touchstart={passbandTunerComponent.handleTouchStart}
                         on:touchmove={passbandTunerComponent.handleTouchMove}
                         on:touchend={passbandTunerComponent.handleTouchEnd}
@@ -21583,7 +21754,7 @@ Slider: share of denoised audio, the rest is the original"
                     <IqDemodPanel {audio} dialKhz={frequency} on:width={(e) => setIqWidth(e.detail)} />
                   {/if}
 
-                  <!-- ── RADE Digital Voice Panel (V1 / V2 beta) ──────────────────────── -->
+                  <!-- ── RADE Digital Voice Panel (V1 / V2) ──────────────────────── -->
                   {#if decoderOn && radeEnabled}
                     <div
                       class="w-full rounded-lg p-4 mt-6 text-left decoder-window decoder-panel"
